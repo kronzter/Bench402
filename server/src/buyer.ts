@@ -432,6 +432,21 @@ export async function buyHardwareRun(options: {
   let existingPurchase = await readJsonOrNull<PersistedPurchaseIntent>(purchasePath);
   let existingReserved = await readJsonOrNull<PersistedPurchaseReservation>(reservedPath);
 
+  if (!existingPurchase && !existingReserved && !resolved.health.hardwareDispatchAvailable) {
+    throw Error('Bench health reports hardwareDispatchAvailable=false; refusing to open session or reserve');
+  }
+  if (existingPurchase) {
+    if (existingPurchase.image !== options.image || existingPurchase.admittedSha256 !== admittedSha256) {
+      throw Error(`Persisted purchase for ${jobId} disagrees with requested image or SHA-256`);
+    }
+    if (options.sessionId !== undefined && existingPurchase.sessionId !== options.sessionId.toString()) {
+      throw Error(`Persisted purchase for ${jobId} is bound to session ${existingPurchase.sessionId}, not ${options.sessionId.toString()}`);
+    }
+  }
+  if (existingReserved && options.sessionId !== undefined && existingReserved.sessionId !== options.sessionId.toString()) {
+    throw Error(`Persisted reservation for ${jobId} is bound to session ${existingReserved.sessionId}, not ${options.sessionId.toString()}`);
+  }
+
   let sessionId = options.sessionId;
   if (!existingReserved) {
     if (sessionId === undefined && existingPurchase) {
@@ -445,7 +460,7 @@ export async function buyHardwareRun(options: {
       if (s.buyer.toLowerCase() !== options.chain.buyerAddress.toLowerCase()) {
         throw Error(`Session ${sessionId.toString()} does not belong to buyer ${options.chain.buyerAddress}`);
       }
-      if (s.closed || s.available < BLE_ADV_AMOUNT || s.runCount >= 2) {
+      if (!existingPurchase && (s.closed || s.available < BLE_ADV_AMOUNT || s.runCount >= 2)) {
         throw Error(`Session ${sessionId.toString()} cannot fund another ${BLE_ADV_AMOUNT.toString()} run`);
       }
     }

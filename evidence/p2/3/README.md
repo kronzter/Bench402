@@ -4,7 +4,7 @@
 
 ## Scope & Environment Attribution
 
-- **Code & drill revision:** `604df44` (`main`; drill proof JSONs recorded at `5530412`)
+- **Code & live drill revision:** `604df44` (`main`; drill proof JSONs recorded at `5530412`; post-review server hardening & doc fixes verified locally/Anvil at current HEAD)
 - **Contract / ENS setup revision:** `d39b583` (`SessionGuard` Signet deployment & Sepolia `bench402.eth` update)
 - **Tool versions (verified `2026-12-05T22:13:55Z`):**
   - `node`: `v25.2.1`
@@ -19,10 +19,10 @@
 
 | Layer | Environment | Tested Revision | Result | Primary Artifact / Proof |
 | :--- | :--- | :--- | :--- | :--- |
-| Contracts (`TestUSD`, `SessionGuard`) | `LOCAL_PASS` | `604df44` | 26 / 26 Forge tests (`fuzz-runs 512`) + `forge fmt --check` pass | [SessionGuard.sol](../../../contracts/src/SessionGuard.sol) |
-| Server typecheck & unit/integration tests | `LOCAL_PASS` | `604df44` / `5530412` | `tsc --noEmit` + 57 / 57 tests pass (incl. duplicate `POST /runs`, 0-retry refusal, crash recovery) | [server/src/lab-service.ts](../../../server/src/lab-service.ts) |
-| Real-client Anvil E2E harness | `LOCAL_PASS` (Anvil only) | `604df44` | M2 (`anvil-check.ts`) + M3 (`anvil-m3-check.ts`) pass (0-tx refusal, refund, `RunCapExceeded` revert, timeout `deadline-1` vs `deadline`) | [server/src/anvil-m3-check.ts](../../../server/src/anvil-m3-check.ts) |
-| Sepolia `bench402.eth` discovery & HTTPS health | `LIVE_TESTNET` + `LIVE_HARDWARE` | `d39b583` / `604df44` | Published block `12278082`; live `ens:resolve` validates ENSIP-11 (`3561179209`), `agent-context`, and `https://bench402.kronzter.dev/health` (`hardwareDispatchAvailable: true`) | [ens-profile-proof.json](ens-profile-proof.json) |
+| Contracts (`TestUSD`, `SessionGuard`) | `LOCAL_PASS` | Post-review HEAD | 26 / 26 Forge tests (`fuzz-runs 512`) + `forge fmt --check` pass | [SessionGuard.sol](../../../contracts/src/SessionGuard.sol) |
+| Server typecheck & unit/integration tests | `LOCAL_PASS` | Post-review HEAD | `tsc --noEmit` + 59 / 59 tests pass (incl. duplicate `POST /runs`, 0-retry refusal, BUSY slot retention, crash/reconcile recovery) | [server/src/lab-service.ts](../../../server/src/lab-service.ts) |
+| Real-client Anvil E2E harness | `LOCAL_PASS` (Anvil only) | Post-review HEAD | M2 (`anvil-check.ts`) + M3 (`anvil-m3-check.ts`) pass (0-tx refusal, refund, `RunCapExceeded` revert, timeout `deadline-1` vs `deadline`) | [server/src/anvil-m3-check.ts](../../../server/src/anvil-m3-check.ts) |
+| Sepolia `bench402.eth` discovery & HTTPS health | `LIVE_TESTNET` + `LIVE_HARDWARE` | `d39b583` / `604df44` | Published block `12278082` ([ens-profile-proof.json](ens-profile-proof.json) snapshot recorded at `d39b583` with `hardwareDispatchAvailable: false`); live `ens:resolve` validates ENSIP-11 (`3561179209`), `agent-context`, and `https://bench402.kronzter.dev/health` (`hardwareDispatchAvailable: true` after M3 enablement) | [ens-profile-proof.json](ens-profile-proof.json) |
 | `SessionGuard` Signet deploy | `LIVE_TESTNET` | `d39b583` | Committed at `0xef65be3595288ea84e261c83da91c860bc411094` (height `2094814`, `leaseDuration = 240` s) | [guard-deploy-proof.json](guard-deploy-proof.json) |
 | Drill 1 (initial): `p2-m3-live-refund-01` | `LIVE_TESTNET + LIVE_HARDWARE` | `604df44` | Session 1, Run 1: restore serial disconnect -> `INFRA_ERROR / RESTORE_FAILED` -> automatic `RunRefunded` + `SessionClosedEvent` (`buyer: 60000`, `lab: 0`, `guard: 0`) | [drill-1-refund.json](drill-1-refund.json) |
 | Drill 1 (re-run): `p2-m3-live-refund-03` | `LIVE_TESTNET + LIVE_HARDWARE` | `604df44` | Session 2, Run 2: Board B unplugged mid-capture -> `INFRA_ERROR / CAPTURE_INTERRUPTED` -> automatic `RunRefunded` + `SessionClosedEvent` (`buyer: 60000`, `lab: 0`, `guard: 0`) | [drill-1-capture-interrupted.json](drill-1-capture-interrupted.json) |
@@ -58,8 +58,8 @@
   2. `Session 1` opened (`openSession(60000)` tx [`b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93`](https://signet.tachibtcscan.com/tx/b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93), height `2095584`, `budget: 60000`, `expiresAt: 1796510823`).
   3. Unpaid `POST /runs` returned HTTP `402` quote with `quoteHash: 0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be`, `jobIdHash: 0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3`, approved SHA-256 `517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c`, `amount: 20000`.
   4. Buyer verified quote terms locally and committed `reserve(1, ...)` (tx [`3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8`](https://signet.tachibtcscan.com/tx/3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8), height `2095631`, `runId: 1`, `leaseDeadline: 1796507722`). Server verified on-chain `RunReserved` at `2026-12-05T21:51:31.850Z` before bench dispatch.
-  5. Bench serial connection dropped during golden restore (`completedAt: 2026-12-05T21:52:15.688Z`), emitting `INFRA_ERROR` / `RESTORE_FAILED` (flashed digest omitted in sparse `INFRA_ERROR` output per schema).
-  6. Private lab worker froze `frozenRefundReason` -> `reasonHash: 0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0`, and committed `refundRun(1, reasonHash)` -> `RunRefunded` (tx [`34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750`](https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750), height `2095699`, `settledAt: 2026-12-05T21:57:19.919Z`).
+  5. Bench serial connection dropped during golden restore (`completedAt: 2026-12-05T21:52:15.688Z`), emitting `INFRA_ERROR` / `RESTORE_FAILED`. Because capture completed prior to restore failure, `drill-1-refund.json` records `flashedSha256: 517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c` and 43 primary capture packets (unlike `p2-m3-live-refund-03`, where mid-capture unplug omitted `flashedSha256` and `capture`).
+  6. Private lab worker froze `frozenRefundReason` -> `reasonHash: 0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0`, and committed `SessionGuard.refund(1, reasonHash)` -> `RunRefunded` (tx [`34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750`](https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750), height `2095699`, `settledAt: 2026-12-05T21:57:19.919Z`), transferring `20000` directly to buyer's wallet.
   7. Buyer closed Session 1 (`closeSession(1)` tx [`63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b`](https://signet.tachibtcscan.com/tx/63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b), height `2095702`, `SessionClosedEvent(returnedAmount: 40000)`).
   8. **Balances after Session 1 close:** `buyer: 60000`, `lab: 0`, `guard: 0` (net `0` fee charged on `INFRA_ERROR`).
 
@@ -84,29 +84,31 @@
   3. `POST /runs` HTTP `402` quote: `quoteHash: 0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582`, `jobIdHash: 0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90`, approved SHA-256 `517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c`, `amount: 20000`.
   4. Buyer reserved `runId: 3` (tx [`00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6`](https://signet.tachibtcscan.com/tx/00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6), height `2095840`, `leaseDeadline: 1796508802`, server-verified `2026-12-05T22:09:31.026Z`).
   5. **Duplicate `POST /runs` delivery:** Two identical paid requests with `jobId: p2-m3-live-fail-01` and identical `X-PAYMENT` completed with the exact same `capture.startedAt: 2026-12-05T22:09:56.533Z` and `completedAt: 2026-12-05T22:10:16.632Z` (single 5000 ms capture window, `control.goldenBeaconSeen: true`, `flashedSha256: 517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c`, 43 primary packets `020106` from `94:A9:90:1C:80:52`, `outcome: FAIL`, `finding.code: ADV_NAME_MISSING`). Zero-additional-execution serialization is verified locally in [server/test/lab-service.test.ts](../../../server/test/lab-service.test.ts); physical flash count = `1` in host `esptool.log` awaits P1's [evidence/p1/3/](../../p1/3/README.md) commit.
-  6. Worker froze `frozenEvidence` -> `evidenceHash: 0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11` and committed `settleRun(3, 2, evidenceHash)` -> `RunSettled(runId: 3, outcome: 2)` (tx [`2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8`](https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8), height `2095852`, `settledAt: 2026-12-05T22:10:31.237Z`).
+  6. Worker froze `frozenEvidence` -> `evidenceHash: 0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11` and committed `SessionGuard.settle(3, 2, evidenceHash)` -> `RunSettled(runId: 3, outcome: 2)` (tx [`2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8`](https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8), height `2095852`, `settledAt: 2026-12-05T22:10:31.237Z`).
   7. **Balances & M4 carryover after Drill 2:** `buyer: 0`, `lab: 20000`, `guard: 40000`. Session 3 remains open for M4 (`available: 40000`, `expiresAt: 1796512105`, `runCount: 1`, `liveReservations: 0`, `closed: false`).
 
 ---
 
 ## Re-run Checks & Wallet-Free Reproduction Commands
 
-### 1. Local contracts (`LOCAL_PASS`, `2026-12-05T22:14Z`)
+### 1. Local contracts (`LOCAL_PASS`, `2026-12-05T22:37Z`)
 - **cwd:** `/home/arnav/bench402/contracts`
 - **Command:** `forge fmt --check && forge test --fuzz-runs 512`
 - **Observed:** `0 failed, 0 skipped` across 26 tests (`TestUSDTest`: 6, `SessionGuardTest`: 20, including `testFuzzTransferConservation` and `testFuzzTerminalConservation` at 512 runs).
 - **Limitation:** Pure EVM simulation in Foundry; does not test Signet network latency or serial hardware.
 
-### 2. Server typecheck, unit/integration suite, and Anvil E2E (`LOCAL_PASS`, `2026-12-05T22:12Z–22:14Z`)
+### 2. Server typecheck, unit/integration suite, and Anvil E2E (`LOCAL_PASS`, `2026-12-05T22:37Z`)
 - **cwd:** `/home/arnav/bench402`
 - **Command:** `npm --prefix server run check && npm --prefix server test`
-- **Observed:** `tsc --noEmit` clean; `57` tests passed, `0` failed, `0` skipped (`duration_ms 8312.564674`).
+- **Observed:** `tsc --noEmit` clean; `59` tests passed, `0` failed, `0` skipped (`duration_ms 5168.780593`, incl. malformed URL handling, `BUSY` slot lock until refund envelope, buyer reconcile retry, and worker publish retry).
+- **Command:** `npm --prefix server run bench:verify-host`
+- **Observed:** `fixtureHostVerified: true`, `replayedOnRestart: true`.
 - **Command:** `npm --prefix server run test:anvil`
 - **Observed:** `anvil-check.ts` and `anvil-m3-check.ts` passed (`LOCAL_PASS` / `ANVIL_M3`: client refusal 0 tx, post-reserve refund, `RunCapExceeded` simulation vs committed revert, `deadline - 1` vs `exact deadline` timeout claim, competing worker skip, exact balances `lab=40000`, `buyer=140000`, `guard=0`).
 - **Limitation:** Uses Anvil and `mock-bench.sh` / fixture lab sources for local boundary coverage (buyer timeout path and pending-operation crash recovery are proved in Anvil + server tests rather than forced live on Signet).
 
-### 3. Wallet-free live ENS, HTTP `/runs`, Signet state, and hash reproduction (`LIVE_TESTNET + LIVE_HARDWARE`, `2026-12-05T22:15Z–22:17Z`)
-Any reader without Signet/Sepolia wallets or worker bearer tokens can reproduce discovery, public run records, on-chain contract/session/run state, and evidence/reason digests:
+### 3. Wallet-free live ENS, HTTP `/runs`, Signet state, and hash reproduction (`LIVE_TESTNET + LIVE_HARDWARE`, `2026-12-05T22:15Z–22:17Z`; tunnel status `22:38Z`)
+Any reader without Signet/Sepolia wallets or worker bearer tokens can reproduce discovery, public run records (when P1's Cloudflare Tunnel is active — live drill verification ran at `22:15Z`; at `22:38Z` the tunnel was offline with Cloudflare error `1033`), on-chain contract/session/run state, and evidence/reason digests:
 
 ```bash
 # 1. Resolve bench402.eth live on Sepolia and verify live HTTPS /health identity match

@@ -215,6 +215,40 @@ test('executeSignetWrite persists intent+signed before send, blocks restart unti
     assert.equal(proof.contract.toLowerCase(), expectedGuard.toLowerCase());
     assert.equal(proof.leaseDuration, '180');
     assert.equal(pendingThenCommitted.calls.filter(c => c === 'sendEvmTx').length, 1);
+
+    // Re-running executeSignetWrite with same operationId + matching terms idempotently returns verified proof without resending
+    const idempotentProof = await executeSignetWrite({
+      client: pendingThenCommitted.client as never,
+      signer,
+      operationsDir: opsDir,
+      mode: 'deploy-guard',
+      operationId: 'op-pending',
+      data,
+      metadata: { token, lab: signer.sender, leaseDuration: '180' },
+      pollAttempts: 1,
+      pollIntervalMs: 1,
+      verifyCommitted: async ({ hash }) => ({ reused: true, hash }),
+    });
+    assert.equal(idempotentProof.reused, true);
+    assert.equal(pendingThenCommitted.calls.filter(c => c === 'sendEvmTx').length, 1);
+
+    // Re-using same operationId with changed calldata must still reject
+    const changedData = encodeDeployData({ abi: guardAbi, bytecode: guardBytecode, args: [token, signer.sender, 240n] });
+    await assert.rejects(
+      executeSignetWrite({
+        client: pendingThenCommitted.client as never,
+        signer,
+        operationsDir: opsDir,
+        mode: 'deploy-guard',
+        operationId: 'op-pending',
+        data: changedData,
+        metadata: { token, lab: signer.sender, leaseDuration: '240' },
+        pollAttempts: 1,
+        pollIntervalMs: 1,
+        verifyCommitted: async () => ({ reused: false }),
+      }),
+      /conflict|mismatch/i,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -361,6 +361,47 @@ test('worker settles P1 FAIL/PASS, refunds INFRA_ERROR and unhonorable slots, su
     const rUnhonor = await wUnhonor.refundUnhonorableReservation('p2-m3-unhonorable-01', 'BENCH_UNAVAILABLE_AFTER_RESERVE', 'Scanner disconnected before dispatch');
     assert.equal(rUnhonor.action, 'refunded');
     assert.equal(chainUnhonor.sends.length, 1);
+
+    // 8) Dispatch failure (BENCH_BUSY) in bundle automatically triggers refund once + transient publishEnvelope error retries safely
+    let publishFailures = 1;
+    let publishedCount = 0;
+    currentBundle = {
+      ...makeBundle({ jobId: 'p2-m3-dispatch-busy-01', image: 'buggy', runId: '9', source: 'hardware' }),
+      dispatchFailure: {
+        version: 1,
+        jobId: 'p2-m3-dispatch-busy-01',
+        state: 'busy',
+        code: 'BENCH_BUSY',
+        detail: 'Another job held bench',
+        recordedAt: '2026-12-05T22:00:00.000Z',
+      },
+    };
+    const chainBusy = makeWorkerChain(() => currentBundle, 1);
+    const wBusy = createLabWorker({
+      workerDir: join(dir, 'w-busy'),
+      profile,
+      chain: chainBusy.adapter,
+      source: {
+        listBoundJobs: async () => [],
+        getJobBundle: async () => currentBundle,
+        publishEnvelope: async () => {
+          if (publishFailures > 0) {
+            publishFailures -= 1;
+            throw Error('Simulated transient publish failure');
+          }
+          publishedCount += 1;
+        },
+      },
+    });
+    await assert.rejects(wBusy.processJob('p2-m3-dispatch-busy-01'), /Simulated transient publish failure/);
+    assert.equal(chainBusy.sends.length, 1);
+    const retryPublish = await wBusy.processJob('p2-m3-dispatch-busy-01');
+    assert.equal(retryPublish.action, 'refunded');
+    assert.equal(chainBusy.sends.length, 1); // no second tx!
+    assert.equal(publishedCount, 1);
+    const settledAfterPublish = await wBusy.processJob('p2-m3-dispatch-busy-01');
+    assert.equal(settledAfterPublish.action, 'already-settled');
+    assert.equal(publishedCount, 1);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

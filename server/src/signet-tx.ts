@@ -135,6 +135,59 @@ export async function executeSignetWrite<TProof>(options: ExecuteSignetWriteOpti
   return withSignerLock(root, signer.pubKey, async () => {
     await assertNoUnresolved(root, signer.pubKey);
     const operationId = options.operationId ?? randomUUID();
+    const readJsonIfExists = async <T>(p: string): Promise<T | null> => {
+      try {
+        return JSON.parse(await readFile(p, 'utf8')) as T;
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+        throw err;
+      }
+    };
+    const intentPath = join(root, `${operationId}.intent.json`);
+    const signedPath = join(root, `${operationId}.signed.json`);
+    const completePath = join(root, `${operationId}.complete.json`);
+    const existingComplete = options.operationId
+      ? await readJsonIfExists<{ hash?: string; receipt?: EVMReceipt & { contract_address?: string; from?: string; to?: string } }>(completePath)
+      : null;
+    if (existingComplete) {
+      const existingIntent = await readJsonIfExists<{
+        mode?: string;
+        pubKey?: string;
+        sender?: string;
+        contract?: string;
+        data?: string;
+        network?: { chainId?: number };
+      }>(intentPath);
+      if (
+        !existingIntent ||
+        existingIntent.mode !== mode ||
+        existingIntent.pubKey !== signer.pubKey ||
+        existingIntent.sender?.toLowerCase() !== signer.sender.toLowerCase() ||
+        (existingIntent.contract ?? '').toLowerCase() !== (contract ?? '').toLowerCase() ||
+        existingIntent.data !== data ||
+        existingIntent.network?.chainId !== network.chainId
+      ) {
+        throw Error(`Operation ${operationId} conflict: completed terms mismatch`);
+      }
+      const existingSigned = await readSignedOperation(signedPath);
+      const receipt =
+        existingComplete.receipt ??
+        ((await c.getEvmReceipt(existingSigned.hash)) as EVMReceipt & {
+          contract_address?: string;
+          from?: string;
+          to?: string;
+        });
+      return options.verifyCommitted({
+        operationId,
+        hash: existingSigned.hash,
+        receipt,
+        state: 'committed',
+        nonce: BigInt(existingSigned.nonce ?? 0),
+        sender: signer.sender,
+        ...(existingSigned.predictedContract ? { predictedContract: existingSigned.predictedContract as Hex } : {}),
+      });
+    }
+
     const terms = {
       operationId,
       mode,
@@ -146,7 +199,7 @@ export async function executeSignetWrite<TProof>(options: ExecuteSignetWriteOpti
       network,
       createdAt: new Date().toISOString(),
     };
-    await durableCreate(join(root, `${operationId}.intent.json`), terms);
+    await durableCreate(intentPath, terms);
 
     const est = await estimateSignetTx(c, {
       from: signer.sender,

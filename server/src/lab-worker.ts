@@ -18,7 +18,7 @@ import {
 import { durableCreate } from './operations.ts';
 import { TACHI_CHAIN_ID } from './discovery.ts';
 import { freezeEvidenceRecord, freezeRefundReasonRecord, type FrozenReservationRef } from './evidence-hash.ts';
-import type { PersistedReservationBinding, PersistedServerQuote } from './lab-service.ts';
+import type { PersistedDispatchFailure, PersistedReservationBinding, PersistedServerQuote } from './lab-service.ts';
 import { BLE_ADV_AMOUNT, BLE_ADV_PARAMS_HASH, buildBleAdvQuote } from './runs-protocol.ts';
 import { decodeGuardEvents, guardAbi, guardRead, verifyGuardTx, verifyNetwork } from './signet.ts';
 import { executeSignetWrite, reconcileSignetOperation, type LoadedSigner, type SignetRpcClient } from './signet-tx.ts';
@@ -46,6 +46,7 @@ export interface WorkerJobBundle {
         activeDispatcher: boolean;
       };
   envelope: Record<string, unknown> | null;
+  dispatchFailure?: PersistedDispatchFailure | null;
 }
 
 export interface LabJobSource {
@@ -131,9 +132,6 @@ export function createSignetWorkerChain(options: {
   const { client: c, signer, operationsDir, guardAddress, tokenAddress } = options;
   const pollAttempts = options.pollAttempts ?? 90;
   const pollIntervalMs = options.pollIntervalMs ?? 1000;
-  if (signer.sender.toLowerCase() !== options.signer.sender.toLowerCase()) {
-    throw Error('Worker signer mismatch');
-  }
 
   return {
     chainId: BigInt(TACHI_CHAIN_ID),
@@ -366,6 +364,7 @@ export function createLabWorker(options: {
   async function finalizeEnvelope(
     jobId: string,
     settlementPath: string,
+    publishedPath: string,
     envelope: Record<string, unknown>,
   ) {
     try {
@@ -374,6 +373,76 @@ export function createLabWorker(options: {
       if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
     }
     await options.source.publishEnvelope(jobId, envelope);
+    try {
+      await durableCreate(publishedPath, { jobId, publishedAt: new Date().toISOString() });
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+    }
+  }
+
+  async function executeRefundAction(params: {
+    jobId: string;
+    key: string;
+    runId: bigint;
+    settlementPath: string;
+    publishedPath: string;
+    actionPath: string;
+    reservationRef: FrozenReservationRef;
+    approvedSha256: string;
+    code: string;
+    detail: string;
+    intent?: BenchIntent;
+    profile?: BenchProfile;
+    record?: BenchInfraErrorRecord;
+    reason?: string;
+  }) {
+    const frozenPath = join(workerDir, `${params.key}.refund.frozen.json`);
+    const frozen = await freezeRefundReasonRecord({
+      outPath: frozenPath,
+      reservation: params.reservationRef,
+      approvedSha256: params.approvedSha256,
+      code: params.code,
+      detail: params.detail,
+      ...(params.intent && params.profile && params.record
+        ? { intent: params.intent, profile: params.profile, record: params.record }
+        : { reason: params.reason ?? params.detail }),
+    });
+    const operationId = randomUUID();
+    await durableCreate(params.actionPath, {
+      version: 1,
+      jobId: params.jobId,
+      runId: params.runId.toString(),
+      kind: 'refund',
+      operationId,
+      code: frozen.code,
+      reasonHash: frozen.reasonHash,
+      createdAt: new Date().toISOString(),
+    } satisfies PersistedWorkerAction);
+    const sent = await options.chain.refund({
+      runId: params.runId,
+      reasonHash: frozen.reasonHash,
+      operationId,
+    });
+    const envelope = {
+      version: 1,
+      kind: 'refund',
+      jobId: params.jobId,
+      runId: params.runId.toString(),
+      code: frozen.code,
+      reasonHash: frozen.reasonHash,
+      txHash: sent.hash,
+      state: sent.state,
+      explorer: sent.explorer,
+      settledAt: new Date().toISOString(),
+    };
+    await finalizeEnvelope(params.jobId, params.settlementPath, params.publishedPath, envelope);
+    return {
+      action: 'refunded' as const,
+      jobId: params.jobId,
+      code: frozen.code,
+      reasonHash: frozen.reasonHash,
+      txHash: sent.hash,
+    };
   }
 
   return {
@@ -393,11 +462,32 @@ export function createLabWorker(options: {
       return withMutex(async () => {
         await mkdir(workerDir, { recursive: true, mode: 0o700 });
         const settlementPath = join(workerDir, `${key}.settlement.json`);
+        const publishedPath = join(workerDir, `${key}.settlement-published.json`);
         const actionPath = join(workerDir, `${key}.worker-action.json`);
 
         const existingSettlement = await readJsonOrNull<Record<string, unknown>>(settlementPath);
         if (existingSettlement) {
-          return { action: 'already-settled', jobId, envelope: existingSettlement };
+          const alreadyPublished = await readJsonOrNull<Record<string, unknown>>(publishedPath);
+          if (alreadyPublished) {
+            return { action: 'already-settled', jobId, envelope: existingSettlement };
+          }
+          await finalizeEnvelope(jobId, settlementPath, publishedPath, existingSettlement);
+          if (existingSettlement.kind === 'settlement') {
+            return {
+              action: 'settled',
+              jobId,
+              outcome: existingSettlement.outcome as 'PASS' | 'FAIL',
+              evidenceHash: existingSettlement.evidenceHash as Hex,
+              txHash: String(existingSettlement.txHash),
+            };
+          }
+          return {
+            action: 'refunded',
+            jobId,
+            code: String(existingSettlement.code ?? 'INFRA_ERROR'),
+            reasonHash: existingSettlement.reasonHash as Hex,
+            txHash: String(existingSettlement.txHash),
+          };
         }
 
         const existingAction = await readJsonOrNull<PersistedWorkerAction>(actionPath);
@@ -417,7 +507,7 @@ export function createLabWorker(options: {
             explorer: reconciled.explorer,
             settledAt: new Date().toISOString(),
           };
-          await finalizeEnvelope(jobId, settlementPath, envelope);
+          await finalizeEnvelope(jobId, settlementPath, publishedPath, envelope);
           if (existingAction.kind === 'settlement') {
             return {
               action: 'settled',
@@ -459,6 +549,21 @@ export function createLabWorker(options: {
         }
 
         if (bundle.jobStatus.state === 'not_found') {
+          if (bundle.dispatchFailure && !bundle.jobStatus.activeDispatcher) {
+            return executeRefundAction({
+              jobId,
+              key,
+              runId,
+              settlementPath,
+              publishedPath,
+              actionPath,
+              reservationRef: verified.reservationRef,
+              approvedSha256: verified.quote.admittedSha256,
+              code: bundle.dispatchFailure.code,
+              detail: bundle.dispatchFailure.detail,
+              reason: bundle.dispatchFailure.detail,
+            });
+          }
           return { action: 'pending-execution', jobId };
         }
 
@@ -511,7 +616,7 @@ export function createLabWorker(options: {
             explorer: sent.explorer,
             settledAt: new Date().toISOString(),
           };
-          await finalizeEnvelope(jobId, settlementPath, envelope);
+          await finalizeEnvelope(jobId, settlementPath, publishedPath, envelope);
           return {
             action: 'settled',
             jobId,
@@ -522,10 +627,14 @@ export function createLabWorker(options: {
         }
 
         if (record.outcome === 'INFRA_ERROR') {
-          const frozenPath = join(workerDir, `${key}.refund.frozen.json`);
-          const frozen = await freezeRefundReasonRecord({
-            outPath: frozenPath,
-            reservation: verified.reservationRef,
+          return executeRefundAction({
+            jobId,
+            key,
+            runId,
+            settlementPath,
+            publishedPath,
+            actionPath,
+            reservationRef: verified.reservationRef,
             approvedSha256: verified.quote.admittedSha256,
             code: record.finding.code,
             detail: record.finding.detail,
@@ -533,42 +642,6 @@ export function createLabWorker(options: {
             profile: options.profile,
             record,
           });
-          const operationId = randomUUID();
-          await durableCreate(actionPath, {
-            version: 1,
-            jobId,
-            runId: verified.reservation.runId,
-            kind: 'refund',
-            operationId,
-            code: frozen.code,
-            reasonHash: frozen.reasonHash,
-            createdAt: new Date().toISOString(),
-          } satisfies PersistedWorkerAction);
-          const sent = await options.chain.refund({
-            runId,
-            reasonHash: frozen.reasonHash,
-            operationId,
-          });
-          const envelope = {
-            version: 1,
-            kind: 'refund',
-            jobId,
-            runId: verified.reservation.runId,
-            code: frozen.code,
-            reasonHash: frozen.reasonHash,
-            txHash: sent.hash,
-            state: sent.state,
-            explorer: sent.explorer,
-            settledAt: new Date().toISOString(),
-          };
-          await finalizeEnvelope(jobId, settlementPath, envelope);
-          return {
-            action: 'refunded',
-            jobId,
-            code: frozen.code,
-            reasonHash: frozen.reasonHash,
-            txHash: sent.hash,
-          };
         }
 
         return { action: 'suspended', jobId, reason: 'Unexpected BUSY completion record' };
@@ -581,10 +654,22 @@ export function createLabWorker(options: {
       return withMutex(async () => {
         await mkdir(workerDir, { recursive: true, mode: 0o700 });
         const settlementPath = join(workerDir, `${key}.settlement.json`);
+        const publishedPath = join(workerDir, `${key}.settlement-published.json`);
         const actionPath = join(workerDir, `${key}.worker-action.json`);
         const existingSettlement = await readJsonOrNull<Record<string, unknown>>(settlementPath);
         if (existingSettlement) {
-          return { action: 'already-settled' as const, jobId, envelope: existingSettlement };
+          const alreadyPublished = await readJsonOrNull<Record<string, unknown>>(publishedPath);
+          if (alreadyPublished) {
+            return { action: 'already-settled' as const, jobId, envelope: existingSettlement };
+          }
+          await finalizeEnvelope(jobId, settlementPath, publishedPath, existingSettlement);
+          return {
+            action: 'refunded' as const,
+            jobId,
+            code: String(existingSettlement.code ?? code),
+            reasonHash: existingSettlement.reasonHash as Hex,
+            txHash: String(existingSettlement.txHash),
+          };
         }
         const existingAction = await readJsonOrNull<PersistedWorkerAction>(actionPath);
         if (existingAction) {
@@ -604,47 +689,19 @@ export function createLabWorker(options: {
         if (onChainRun.status !== 1) {
           return { action: 'already-terminal' as const, jobId, runStatus: onChainRun.status };
         }
-        const frozenPath = join(workerDir, `${key}.refund.frozen.json`);
-        const frozen = await freezeRefundReasonRecord({
-          outPath: frozenPath,
-          reservation: verified.reservationRef,
+        return executeRefundAction({
+          jobId,
+          key,
+          runId,
+          settlementPath,
+          publishedPath,
+          actionPath,
+          reservationRef: verified.reservationRef,
           approvedSha256: verified.quote.admittedSha256,
           code,
           detail,
           reason: detail,
         });
-        const operationId = randomUUID();
-        await durableCreate(actionPath, {
-          version: 1,
-          jobId,
-          runId: verified.reservation.runId,
-          kind: 'refund',
-          operationId,
-          code: frozen.code,
-          reasonHash: frozen.reasonHash,
-          createdAt: new Date().toISOString(),
-        } satisfies PersistedWorkerAction);
-        const sent = await options.chain.refund({ runId, reasonHash: frozen.reasonHash, operationId });
-        const envelope = {
-          version: 1,
-          kind: 'refund',
-          jobId,
-          runId: verified.reservation.runId,
-          code: frozen.code,
-          reasonHash: frozen.reasonHash,
-          txHash: sent.hash,
-          state: sent.state,
-          explorer: sent.explorer,
-          settledAt: new Date().toISOString(),
-        };
-        await finalizeEnvelope(jobId, settlementPath, envelope);
-        return {
-          action: 'refunded' as const,
-          jobId,
-          code: frozen.code,
-          reasonHash: frozen.reasonHash,
-          txHash: sent.hash,
-        };
       });
     },
   };

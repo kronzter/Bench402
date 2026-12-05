@@ -118,7 +118,7 @@ test('buyer refuses mismatched payee/guard config before token approval and refu
     const sha = FIXTURE_IMAGES.buggy.admittedSha256;
     const tamperedFetcher = async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith('/health')) return Response.json(health);
+      if (url.endsWith('/health')) return Response.json({ ...health, hardwareDispatchAvailable: true });
       if (url.endsWith('/runs') && init?.method === 'POST') {
         const built = buildBleAdvQuote({
           chainId: CHAIN_ID,
@@ -176,7 +176,7 @@ test('buyer opens 60k session, reserves once, persists purchase intent, and reus
 
     const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
-      if (url.endsWith('/health')) return Response.json(health);
+      if (url.endsWith('/health')) return Response.json({ ...health, hardwareDispatchAvailable: true });
       if (url.endsWith('/runs') && init?.method === 'POST') {
         const headers = new Headers(init.headers);
         const xPay = headers.get('x-payment');
@@ -312,4 +312,134 @@ test('buyerStatus, buyerClaimTimeout (deadline - 1 vs exact deadline), and buyer
   // Now closeSession succeeds and returns 40,000
   const closedRes = await buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 1n, fetcher });
   assert.equal(closedRes.returnedAmount, '40000');
+});
+
+test('buyer refuses disabled hardwareDispatchAvailable before opening session and completes retry after reconciled 2nd reserve', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-buyer-rec-'));
+  try {
+    const sha = FIXTURE_IMAGES.buggy.admittedSha256;
+    const { adapter, calls } = makeFakeChain();
+    const disabledFetcher = (async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url.endsWith('/health')) return Response.json({ ...health, hardwareDispatchAvailable: false });
+      throw Error(`Unexpected fetch ${url}`);
+    }) as typeof fetch;
+
+    await assert.rejects(
+      buyHardwareRun({
+        name: 'bench402.eth',
+        ensReader: makeEnsReader(),
+        chain: adapter,
+        purchaseDir: join(dir, 'p-disabled'),
+        image: 'buggy',
+        jobId: 'p2-m3-disabled-01',
+        admittedSha256: sha,
+        fetcher: disabledFetcher,
+      }),
+      /hardwareDispatchAvailable=false/i,
+    );
+    assert.equal(calls.length, 0);
+
+    // Crash after quote + 2nd reserve committed on-chain (runCount is already 2, <job>.reserved.json not written yet)
+    let sessionRunCount = 1;
+    let firstReserveFailAfterCommit = true;
+    const recAdapter: BuyerChainAdapter = {
+      ...adapter,
+      getSession: async () => ({
+        buyer: BUYER,
+        available: sessionRunCount === 1 ? 40_000n : 20_000n,
+        expiresAt: 1796506600n,
+        runCount: sessionRunCount,
+        liveReservations: sessionRunCount === 1 ? 0 : 1,
+        closed: false,
+      }),
+      reserve: async (guard, quote, opId) => {
+        sessionRunCount = 2;
+        if (firstReserveFailAfterCommit) {
+          firstReserveFailAfterCommit = false;
+          throw Error('Pending: reconcile original hash; do not create another transaction');
+        }
+        return {
+          hash: '0x' + '99'.repeat(32),
+          runId: 2n,
+          sessionId: quote.sessionId,
+          leaseDeadline: 1796503240n,
+          quoteHash: hashQuote(CHAIN_ID, guard, quote),
+        };
+      },
+    };
+    const recFetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/health')) return Response.json({ ...health, hardwareDispatchAvailable: true });
+      if (url.endsWith('/runs') && init?.method === 'POST') {
+        const headers = new Headers(init.headers);
+        if (!headers.get('x-payment')) {
+          const body = JSON.parse(String(init.body)) as { jobId: string; sessionId: string };
+          const built = buildBleAdvQuote({
+            chainId: CHAIN_ID,
+            guard: GUARD,
+            quoteId: `0x${'ef'.repeat(32)}`,
+            sessionId: BigInt(body.sessionId),
+            buyer: BUYER,
+            jobId: body.jobId,
+            firmwareSha256: sha,
+            expiresAt: 1796503120n,
+            payee: LAB,
+          });
+          return Response.json(
+            build402Envelope({
+              source: 'fixture',
+              resource: 'https://bench402.kronzter.dev/runs',
+              token: TOKEN,
+              guard: GUARD,
+              chainId: CHAIN_ID,
+              jobId: body.jobId,
+              firmwareSha256: sha,
+              quote: built.quote,
+              quoteHash: built.quoteHash,
+            }),
+            { status: 402 },
+          );
+        }
+        return Response.json({ jobId: 'p2-m3-rec-02', status: 'running', reservation: { runId: '2' } }, { status: 202 });
+      }
+      if (url.endsWith('/runs/p2-m3-rec-02')) {
+        return Response.json({ jobId: 'p2-m3-rec-02', status: 'completed', outcome: 'FAIL' });
+      }
+      throw Error(`Unexpected fetch ${url}`);
+    }) as typeof fetch;
+
+    const pDir = join(dir, 'p-rec');
+    await assert.rejects(
+      buyHardwareRun({
+        name: 'bench402.eth',
+        ensReader: makeEnsReader(),
+        chain: recAdapter,
+        purchaseDir: pDir,
+        image: 'buggy',
+        jobId: 'p2-m3-rec-02',
+        admittedSha256: sha,
+        sessionId: 1n,
+        fetcher: recFetcher,
+        pollIntervalMs: 1,
+      }),
+      /Pending/,
+    );
+
+    const recovered = await buyHardwareRun({
+      name: 'bench402.eth',
+      ensReader: makeEnsReader(),
+      chain: recAdapter,
+      purchaseDir: pDir,
+      image: 'buggy',
+      jobId: 'p2-m3-rec-02',
+      admittedSha256: sha,
+      sessionId: 1n,
+      fetcher: recFetcher,
+      pollIntervalMs: 1,
+    });
+    assert.equal(recovered.runId, '2');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });

@@ -166,6 +166,15 @@ interface QuoteSlotFile {
   createdAt: string;
 }
 
+export interface PersistedDispatchFailure {
+  version: 1;
+  jobId: string;
+  state: 'busy' | 'rejected' | 'failed' | 'error';
+  code: string;
+  detail: string;
+  recordedAt: string;
+}
+
 export interface LabRunsConfig {
   chainId: bigint;
   token: Address;
@@ -207,8 +216,12 @@ async function readJsonOrNull<T>(path: string): Promise<T | null> {
   }
 }
 
+function normalizeTxHash(hash: string): string {
+  return hash.replace(/^0x/i, '').toLowerCase();
+}
+
 function txHashKey(hash: string): string {
-  return createHash('sha256').update(hash.toLowerCase()).digest('hex');
+  return createHash('sha256').update(normalizeTxHash(hash)).digest('hex');
 }
 
 export function createLabRunsService(options: {
@@ -223,6 +236,7 @@ export function createLabRunsService(options: {
   const runIdsDir = join(storeDir, 'run-ids');
   const txHashesDir = join(storeDir, 'tx-hashes');
   const settlementsDir = join(storeDir, 'settlements');
+  const dispatchFailuresDir = join(storeDir, 'dispatch-failures');
   const slotPath = join(storeDir, 'quote-slot.json');
   const quoteTtl = BigInt(options.config.quoteTtlSeconds ?? DEFAULT_QUOTE_TTL_SECONDS);
   const minLeaseRemaining = BigInt(options.config.minRemainingLeaseSeconds ?? 120);
@@ -244,6 +258,7 @@ export function createLabRunsService(options: {
       mkdir(runIdsDir, { recursive: true, mode: 0o700 }),
       mkdir(txHashesDir, { recursive: true, mode: 0o700 }),
       mkdir(settlementsDir, { recursive: true, mode: 0o700 }),
+      mkdir(dispatchFailuresDir, { recursive: true, mode: 0o700 }),
     ]);
   }
 
@@ -253,10 +268,11 @@ export function createLabRunsService(options: {
     reservation: PersistedReservationBinding | null,
     jobStatus: Awaited<ReturnType<typeof options.benchJobs.status>>,
     envelope: Record<string, unknown> | null = null,
+    dispatchFailure: PersistedDispatchFailure | null = null,
   ) {
     let status: 'quoted' | 'running' | 'completed' | 'unresolved';
-    if (jobStatus.state === 'completed') status = 'completed';
-    else if (jobStatus.state === 'unresolved' && !jobStatus.activeDispatcher && !inFlightJobs.has(jobIdCanonicalKey(jobId))) status = 'unresolved';
+    if (envelope || jobStatus.state === 'completed') status = 'completed';
+    else if ((jobStatus.state === 'unresolved' || dispatchFailure) && !jobStatus.activeDispatcher && !inFlightJobs.has(jobIdCanonicalKey(jobId))) status = 'unresolved';
     else if (reservation || jobStatus.activeDispatcher || inFlightJobs.has(jobIdCanonicalKey(jobId))) status = 'running';
     else status = 'quoted';
 
@@ -303,11 +319,13 @@ export function createLabRunsService(options: {
             completedAt: jobStatus.completedAt,
           }
         : {}),
-      ...(jobStatus.state === 'unresolved' && status === 'unresolved'
+      ...(status === 'unresolved'
         ? {
-            uncertainty: jobStatus.uncertainty
+            uncertainty: jobStatus.state === 'unresolved' && jobStatus.uncertainty
               ? { reason: jobStatus.uncertainty.reason, recordedAt: jobStatus.uncertainty.recordedAt }
-              : { reason: 'Job execution unresolved; pending reconciliation' },
+              : dispatchFailure
+                ? { reason: dispatchFailure.detail, recordedAt: dispatchFailure.recordedAt }
+                : { reason: 'Job execution unresolved; pending reconciliation' },
           }
         : {}),
       ...(envelope ? { settlement: envelope } : {}),
@@ -418,9 +436,8 @@ export function createLabRunsService(options: {
         const slotKey = jobIdCanonicalKey(activeSlot.jobId);
         const slotRes = await readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${slotKey}.json`));
         const slotJobStatus = await options.benchJobs.status(activeSlot.jobId);
-        const slotReleased =
-          slotJobStatus.state === 'completed' ||
-          (slotRes !== null && slotJobStatus.state === 'not_found' && !inFlightJobs.has(slotKey));
+        const slotSettlement = await readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${slotKey}.json`));
+        const slotReleased = slotJobStatus.state === 'completed' || slotSettlement !== null;
         if (!slotReleased && (slotRes !== null || chainTime < BigInt(activeSlot.expiresAt))) {
           return {
             status: 409,
@@ -530,15 +547,18 @@ export function createLabRunsService(options: {
       const existingRes = await readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`));
       if (existingRes) {
         if (
-          existingRes.reserveTx.toLowerCase() !== decoded.payload.reserveTx.toLowerCase() ||
+          normalizeTxHash(existingRes.reserveTx) !== normalizeTxHash(decoded.payload.reserveTx) ||
           existingRes.runId !== decoded.payload.runId
         ) {
           return { status: 409, body: { error: 'Job already bound to a different reservation proof' } };
         }
-        const jobStatus = await options.benchJobs.status(jobId);
-        const env = await readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`));
-        const pub = sanitizePublicRun(jobId, quote, existingRes, jobStatus, env);
-        return { status: jobStatus.state === 'completed' ? 200 : 202, body: pub };
+        const [jobStatus, env, dispatchFailure] = await Promise.all([
+          options.benchJobs.status(jobId),
+          readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`)),
+          readJsonOrNull<PersistedDispatchFailure>(join(dispatchFailuresDir, `${key}.json`)),
+        ]);
+        const pub = sanitizePublicRun(jobId, quote, existingRes, jobStatus, env, dispatchFailure);
+        return { status: pub.status === 'completed' || pub.status === 'unresolved' ? 200 : 202, body: pub };
       }
 
       // Check whether this txHash or runId was already bound to another job
@@ -635,14 +655,51 @@ export function createLabRunsService(options: {
 
       // Verify approved file and start runner in background (duplicate retries coalesce cleanly)
       await admitImage(quote.image, options.config.source);
+      const failurePath = join(dispatchFailuresDir, `${key}.json`);
+      const persistDispatchFailure = async (failure: PersistedDispatchFailure) => {
+        try {
+          await durableCreate(failurePath, failure);
+        } catch (err) {
+          if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+        }
+      };
       const runPromise = options.benchJobs
         .run({
           jobId,
           image: quote.image,
           expectedName: quote.expectedName,
         })
-        .catch((err: unknown) => {
-          console.error(`Bench dispatch error for ${jobId}:`, err instanceof Error ? err.message : String(err));
+        .then(async outcome => {
+          if (outcome.state === 'busy' || outcome.state === 'rejected' || outcome.state === 'failed') {
+            await persistDispatchFailure({
+              version: 1,
+              jobId,
+              state: outcome.state,
+              code:
+                outcome.state === 'busy'
+                  ? 'BENCH_BUSY'
+                  : outcome.state === 'rejected'
+                    ? 'DISPATCH_REJECTED'
+                    : 'DISPATCH_FAILED',
+              detail:
+                outcome.state === 'rejected'
+                  ? outcome.diagnostic
+                  : outcome.reason,
+              recordedAt: new Date().toISOString(),
+            });
+          }
+        })
+        .catch(async (err: unknown) => {
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`Bench dispatch error for ${jobId}:`, msg);
+          await persistDispatchFailure({
+            version: 1,
+            jobId,
+            state: 'error',
+            code: 'DISPATCH_ERROR',
+            detail: msg,
+            recordedAt: new Date().toISOString(),
+          }).catch(() => {});
         })
         .finally(() => {
           inFlightJobs.delete(key);
@@ -650,8 +707,9 @@ export function createLabRunsService(options: {
       inFlightJobs.set(key, runPromise);
 
       const currentStatus = await options.benchJobs.status(jobId);
-      const pub = sanitizePublicRun(jobId, quote, binding, currentStatus);
-      return { status: currentStatus.state === 'completed' ? 200 : 202, body: pub };
+      const dispatchFailure = await readJsonOrNull<PersistedDispatchFailure>(failurePath);
+      const pub = sanitizePublicRun(jobId, quote, binding, currentStatus, null, dispatchFailure);
+      return { status: pub.status === 'completed' || pub.status === 'unresolved' ? 200 : 202, body: pub };
     });
   }
 
@@ -672,16 +730,17 @@ export function createLabRunsService(options: {
         return { status: 400, body: { error: (err as Error).message } };
       }
       const key = jobIdCanonicalKey(jobId);
-      const [quote, reservation, jobStatus, envelope] = await Promise.all([
+      const [quote, reservation, jobStatus, envelope, dispatchFailure] = await Promise.all([
         readJsonOrNull<PersistedServerQuote>(join(quotesDir, `${key}.json`)),
         readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`)),
         options.benchJobs.status(jobId),
         readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`)),
+        readJsonOrNull<PersistedDispatchFailure>(join(dispatchFailuresDir, `${key}.json`)),
       ]);
       if (!quote && !reservation && jobStatus.state === 'not_found') {
         return { status: 404, body: { error: `Unknown job ${jobId}` } };
       }
-      return { status: 200, body: sanitizePublicRun(jobId, quote, reservation, jobStatus, envelope) };
+      return { status: 200, body: sanitizePublicRun(jobId, quote, reservation, jobStatus, envelope, dispatchFailure) };
     },
     async listBoundJobs() {
       let entries: string[];
@@ -710,11 +769,12 @@ export function createLabRunsService(options: {
     async readBoundJobRecord(jobIdRaw: string) {
       const jobId = validateJobId(jobIdRaw);
       const key = jobIdCanonicalKey(jobId);
-      const [quote, reservation, jobStatus, envelope] = await Promise.all([
+      const [quote, reservation, jobStatus, envelope, dispatchFailure] = await Promise.all([
         readJsonOrNull<PersistedServerQuote>(join(quotesDir, `${key}.json`)),
         readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`)),
         options.benchJobs.status(jobId),
         readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`)),
+        readJsonOrNull<PersistedDispatchFailure>(join(dispatchFailuresDir, `${key}.json`)),
       ]);
       const sanitizedJobStatus =
         jobStatus.state === 'completed'
@@ -733,7 +793,7 @@ export function createLabRunsService(options: {
                 uncertainty: jobStatus.uncertainty,
               }
             : jobStatus;
-      return { quote, reservation, jobStatus: sanitizedJobStatus, envelope };
+      return { quote, reservation, jobStatus: sanitizedJobStatus, envelope, dispatchFailure };
     },
     async recordSettlementEnvelope(jobIdRaw: string, envelope: Record<string, unknown>) {
       const jobId = validateJobId(jobIdRaw);
@@ -812,49 +872,81 @@ export function createLabHttpServer(options: {
   workerAuthToken?: string;
 }) {
   const dispatchAvailable = options.hardwareDispatchAvailable ?? Boolean(options.runsService);
-  return createServer(async (request, response) => {
-    response.setHeader('content-type', 'application/json');
-    response.setHeader('cache-control', 'no-store');
-    const urlPath = (request.url ?? '/').split('?')[0];
-
-    if (request.method === 'GET' && urlPath === '/health') {
-      sendJson(response, 200, { ...BASE_HEALTH, hardwareDispatchAvailable: dispatchAvailable });
-      return;
+  const safeDecodeSegment = (raw: string): string | null => {
+    try {
+      return decodeURIComponent(raw);
+    } catch {
+      return null;
     }
+  };
+  return createServer(async (request, response) => {
+    try {
+      response.setHeader('content-type', 'application/json');
+      response.setHeader('cache-control', 'no-store');
+      const urlPath = (request.url ?? '/').split('?')[0];
 
-    if (options.runsService && options.workerAuthToken && urlPath.startsWith('/internal/')) {
-      if (!isWorkerAuthorized(request, options.workerAuthToken)) {
-        sendJson(response, 401, { error: 'Unauthorized' });
+      if (request.method === 'GET' && urlPath === '/health') {
+        sendJson(response, 200, { ...BASE_HEALTH, hardwareDispatchAvailable: dispatchAvailable });
         return;
       }
-      if (request.method === 'GET' && urlPath === '/internal/jobs') {
-        sendJson(response, 200, { jobs: await options.runsService.listBoundJobs() });
-        return;
-      }
-      if (request.method === 'GET' && urlPath.startsWith('/internal/jobs/')) {
-        const jobId = decodeURIComponent(urlPath.slice('/internal/jobs/'.length));
-        if (!jobId || jobId.includes('/')) {
-          sendJson(response, 404, { error: 'Not found' });
+
+      if (options.runsService && options.workerAuthToken && urlPath.startsWith('/internal/')) {
+        if (!isWorkerAuthorized(request, options.workerAuthToken)) {
+          sendJson(response, 401, { error: 'Unauthorized' });
           return;
         }
-        try {
-          const bundle = await options.runsService.readBoundJobRecord(jobId);
-          if (!bundle.quote && !bundle.reservation) {
-            sendJson(response, 404, { error: `Unknown job ${jobId}` });
+        if (request.method === 'GET' && urlPath === '/internal/jobs') {
+          sendJson(response, 200, { jobs: await options.runsService.listBoundJobs() });
+          return;
+        }
+        if (request.method === 'GET' && urlPath.startsWith('/internal/jobs/')) {
+          const jobId = safeDecodeSegment(urlPath.slice('/internal/jobs/'.length));
+          if (jobId === null) {
+            sendJson(response, 400, { error: 'Invalid URL encoding' });
             return;
           }
-          sendJson(response, 200, bundle);
-        } catch (err) {
-          sendJson(response, 400, { error: err instanceof Error ? err.message : 'Invalid jobId' });
-        }
-        return;
-      }
-      if (request.method === 'POST' && urlPath.startsWith('/internal/jobs/') && urlPath.endsWith('/envelope')) {
-        const jobId = decodeURIComponent(urlPath.slice('/internal/jobs/'.length, -'/envelope'.length));
-        if (!jobId || jobId.includes('/')) {
-          sendJson(response, 404, { error: 'Not found' });
+          if (!jobId || jobId.includes('/')) {
+            sendJson(response, 404, { error: 'Not found' });
+            return;
+          }
+          try {
+            const bundle = await options.runsService.readBoundJobRecord(jobId);
+            if (!bundle.quote && !bundle.reservation) {
+              sendJson(response, 404, { error: `Unknown job ${jobId}` });
+              return;
+            }
+            sendJson(response, 200, bundle);
+          } catch (err) {
+            sendJson(response, 400, { error: err instanceof Error ? err.message : 'Invalid jobId' });
+          }
           return;
         }
+        if (request.method === 'POST' && urlPath.startsWith('/internal/jobs/') && urlPath.endsWith('/envelope')) {
+          const jobId = safeDecodeSegment(urlPath.slice('/internal/jobs/'.length, -'/envelope'.length));
+          if (jobId === null) {
+            sendJson(response, 400, { error: 'Invalid URL encoding' });
+            return;
+          }
+          if (!jobId || jobId.includes('/')) {
+            sendJson(response, 404, { error: 'Not found' });
+            return;
+          }
+          let body: Record<string, unknown>;
+          try {
+            body = await readJsonBody(request);
+          } catch (err) {
+            sendJson(response, 400, { error: (err as Error).message });
+            return;
+          }
+          const res = await options.runsService.recordSettlementEnvelope(jobId, body);
+          sendJson(response, res.status, res.body);
+          return;
+        }
+        sendJson(response, 404, { error: 'Not found' });
+        return;
+      }
+
+      if (options.runsService && request.method === 'POST' && urlPath === '/runs') {
         let body: Record<string, unknown>;
         try {
           body = await readJsonBody(request);
@@ -862,47 +954,34 @@ export function createLabHttpServer(options: {
           sendJson(response, 400, { error: (err as Error).message });
           return;
         }
-        const res = await options.runsService.recordSettlementEnvelope(jobId, body);
-        sendJson(response, res.status, res.body);
-        return;
-      }
-      sendJson(response, 404, { error: 'Not found' });
-      return;
-    }
-
-    if (options.runsService && request.method === 'POST' && urlPath === '/runs') {
-      let body: Record<string, unknown>;
-      try {
-        body = await readJsonBody(request);
-      } catch (err) {
-        sendJson(response, 400, { error: (err as Error).message });
-        return;
-      }
-      const xPayment = typeof request.headers['x-payment'] === 'string' ? request.headers['x-payment'] : undefined;
-      try {
+        const xPayment = typeof request.headers['x-payment'] === 'string' ? request.headers['x-payment'] : undefined;
         const res = await options.runsService.handlePostRuns(body, xPayment);
         sendJson(response, res.status, res.body);
-      } catch (err) {
-        sendJson(response, 500, { error: err instanceof Error ? err.message : 'Internal error' });
-      }
-      return;
-    }
-
-    if (options.runsService && request.method === 'GET' && urlPath.startsWith('/runs/')) {
-      const jobId = decodeURIComponent(urlPath.slice('/runs/'.length));
-      if (!jobId || jobId.includes('/')) {
-        sendJson(response, 404, { error: 'Not found' });
         return;
       }
-      try {
+
+      if (options.runsService && request.method === 'GET' && urlPath.startsWith('/runs/')) {
+        const jobId = safeDecodeSegment(urlPath.slice('/runs/'.length));
+        if (jobId === null) {
+          sendJson(response, 400, { error: 'Invalid URL encoding' });
+          return;
+        }
+        if (!jobId || jobId.includes('/')) {
+          sendJson(response, 404, { error: 'Not found' });
+          return;
+        }
         const res = await options.runsService.handleGetRun(jobId);
         sendJson(response, res.status, res.body);
-      } catch (err) {
-        sendJson(response, 500, { error: err instanceof Error ? err.message : 'Internal error' });
+        return;
       }
-      return;
-    }
 
-    sendJson(response, 404, { error: 'Not found' });
+      sendJson(response, 404, { error: 'Not found' });
+    } catch (err) {
+      if (!response.headersSent) {
+        sendJson(response, 500, { error: err instanceof Error ? err.message : 'Internal error' });
+      } else if (!response.writableEnded) {
+        response.end();
+      }
+    }
   });
 }

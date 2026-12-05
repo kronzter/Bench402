@@ -502,3 +502,109 @@ test('POST /runs paid retry rejects every bad proof with 0 runner executions, ex
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('GET /runs/%ZZ returns 400 without crashing and non-terminal BUSY dispatch stays unresolved + holds quote slot until refunded', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-busy-'));
+  try {
+    const scriptPath = join(dir, 'busy-mock.mjs');
+    await writeFile(
+      scriptPath,
+      `
+      const args = process.argv.slice(2);
+      if (args[0] === 'health') {
+        process.stdout.write(JSON.stringify({ version: 1, source: 'fixture', command: 'health', status: 'READY', benchId: 'bench402-fixture-01' }) + '\\n');
+        process.exit(0);
+      }
+      const jobId = args[args.indexOf('--job') + 1];
+      process.stdout.write(JSON.stringify({
+        version: 1,
+        source: 'fixture',
+        command: 'run',
+        jobId,
+        recipe: 'ble.adv',
+        expectedName: 'LabSensor',
+        outcome: 'BUSY',
+        finding: { code: 'BENCH_BUSY', detail: 'Another run holds the bench' },
+      }) + '\\n');
+      process.exit(0);
+      `,
+      { mode: 0o755 },
+    );
+
+    const storeDir = join(dir, 'store');
+    const runnerConfig = { ...createMockRunnerConfig(), executable: process.execPath, prefixArgs: [scriptPath] };
+    const benchJobs = createBenchJobService({ storeDir, runnerConfig });
+    const chain = makeChainMock({ chainTime: 1796503000n });
+    const svc = createLabRunsService({
+      storeDir,
+      benchJobs,
+      chain: chain.verifier,
+      config: { chainId: CHAIN_ID, token: TOKEN, guard: GUARD, payee: LAB, publicOrigin: ORIGIN, source: 'fixture' },
+    });
+    const server = createLabHttpServer({ runsService: svc, hardwareDispatchAvailable: true, workerAuthToken: 'tok-secret' });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    const addr = server.address() as { port: number };
+    const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+    try {
+      // Malformed percent encoding must return 400 cleanly and keep server alive
+      const badUriResp = await fetch(`${baseUrl}/runs/%ZZ`);
+      assert.equal(badUriResp.status, 400);
+      const healthResp = await fetch(`${baseUrl}/health`);
+      assert.equal(healthResp.status, 200);
+
+      // Quote + reserve a run whose bench returns BUSY
+      const q = await svc.handlePostRuns({ buyer: BUYER, sessionId: '1', image: 'buggy', expectedName: 'LabSensor', jobId: 'p2-m3-busy-01' });
+      assert.equal(q.status, 402);
+      const qExtra = (q.body as { accepts: Array<{ extra: { quoteHash: Hex } }> }).accepts[0].extra;
+      chain.setLastQuote(qExtra.quoteHash, 'p2-m3-busy-01', `0x${FIXTURE_IMAGES.buggy.admittedSha256}` as Hex);
+
+      const reserveTx = 'aa'.repeat(32);
+      const paid = await svc.handlePostRuns(
+        { jobId: 'p2-m3-busy-01' },
+        encodePaymentHeader({ reserveTx, runId: '1', sessionId: '1', quoteHash: qExtra.quoteHash, jobId: 'p2-m3-busy-01' }),
+      );
+      assert.equal(paid.status, 202);
+      await svc.waitForInFlight('p2-m3-busy-01');
+
+      // Duplicate retry using 0x prefix must normalize identically
+      const replay0x = await svc.handlePostRuns(
+        { jobId: 'p2-m3-busy-01' },
+        encodePaymentHeader({ reserveTx: `0x${reserveTx}`, runId: '1', sessionId: '1', quoteHash: qExtra.quoteHash, jobId: 'p2-m3-busy-01' }),
+      );
+      assert.equal(replay0x.status, 200);
+
+      const getAfterBusy = await svc.handleGetRun('p2-m3-busy-01');
+      assert.equal(getAfterBusy.status, 200);
+      assert.equal((getAfterBusy.body as { status: string }).status, 'unresolved');
+
+      const bundle = await svc.readBoundJobRecord('p2-m3-busy-01');
+      assert.equal(bundle.dispatchFailure?.code, 'BENCH_BUSY');
+
+      // Quote slot MUST remain held while BUSY reservation has no refund envelope yet
+      const qBlocked = await svc.handlePostRuns({ buyer: BUYER2, sessionId: '2', image: 'buggy', expectedName: 'LabSensor', jobId: 'p2-m3-busy-02' });
+      assert.equal(qBlocked.status, 409);
+
+      // Once refund envelope is recorded, status moves to completed AND quote slot releases
+      const envRes = await svc.recordSettlementEnvelope('p2-m3-busy-01', {
+        version: 1,
+        kind: 'refund',
+        jobId: 'p2-m3-busy-01',
+        runId: '1',
+        code: 'BENCH_BUSY',
+        txHash: 'bb'.repeat(32),
+        state: 'committed',
+      });
+      assert.equal(envRes.status, 200);
+      const getAfterRefund = await svc.handleGetRun('p2-m3-busy-01');
+      assert.equal((getAfterRefund.body as { status: string }).status, 'completed');
+
+      const qAfterRefund = await svc.handlePostRuns({ buyer: BUYER2, sessionId: '2', image: 'buggy', expectedName: 'LabSensor', jobId: 'p2-m3-busy-02' });
+      assert.equal(qAfterRefund.status, 402);
+    } finally {
+      await new Promise<void>((r, e) => server.close(err => err ? e(err) : r()));
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
