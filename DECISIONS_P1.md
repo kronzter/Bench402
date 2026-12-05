@@ -118,6 +118,7 @@ Template:
   - P2 then dispatches `run --image <imagePath>` as in M3.
   - P2's server needs a third admission kind beside `buggy` and `fixed` (`server/src/bench-record.ts`, `APPROVED_HARDWARE_DIGESTS`).
   - Built images make D-P1-009 reachable: a buyer could build firmware that advertises an empty payload.
+  - **Schema gap (found 2026-12-06):** `schema/bench-v1.schema.json` (Gate 0) defines only `health` and `run`. The `build` and `count` records are not in it, so they fail its `oneOf`, and P2's `validateAgainstSchema` would reject them. All `run` records to date still validate (7 FAIL, 9 PASS, 4 INFRA_ERROR). Proposal: after the M3 drills, which freeze the schema, add `build` and `count` branches with fixtures, agreed with P2 and checked by both the runner and the consumer (TRACKER_P1).
 
 ## D-P1-011 · Runtime admitted list beside the committed `approved.json`
 
