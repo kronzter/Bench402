@@ -14,7 +14,7 @@
 | Chip | ESP32-S3 (QFN56), revision v0.2, 40 MHz crystal |
 | PSRAM | 8 MB embedded, AP_3v3 |
 | Flash | 8 MB, quad, 3.3 V by eFuse (module ESP32-S3-WROOM-1-N8R8) |
-| RGB LED | GPIO38 per DevKitC-1 v1.1; v1.0 boards use GPIO48. The chip cannot report which. `CONFIG_SCANNER_LED_GPIO` selects it (-1 disables) |
+| RGB LED | GPIO38 (confirmed by eye, so the board is DevKitC-1 v1.1; v1.0 boards use GPIO48). `CONFIG_SCANNER_LED_GPIO` selects it (-1 disables) |
 
 ## Runs
 
@@ -27,6 +27,6 @@
 | 5 | GPIO38 | 8 s idle, then one 10 s scan window | 182 packets from A |
 | 6 | GPIO38 | Same 20-window soak | golden seen 20/20; uptime 62984 → 108549 ms, never reset; `health` READY |
 
-**Human verification:** pending. The owner reported no light on the GPIO48 build. The GPIO38 build has not yet been confirmed by eye. If it stays dark, set `CONFIG_SCANNER_LED_GPIO=-1` or reflash the previous scanner build.
+**Human verification (2026-12-05):** the bench owner watched B. On the GPIO48 build there was no light. On the GPIO38 build B showed solid blue during the scan windows (runs 5–6), then green blinks while idle.
 
 **Effect on earlier evidence:** none. The 1A and M2 records were captured with the earlier scanner image, whose hash they record in `meta.json`. The runner does not pin B's image hash.
