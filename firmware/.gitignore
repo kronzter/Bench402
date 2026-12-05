@@ -9,3 +9,4 @@ bin/
 coverage.out
 build-*/
 __pycache__/
+runner/state/

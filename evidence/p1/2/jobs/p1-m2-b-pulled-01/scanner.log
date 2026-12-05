@@ -1,0 +1,3 @@
+1796474242.488 > self_report
+1796474242.591 {"ev":"self","fw":"bench402-scanner","proto":1,"elf_sha256":"f6afa0397648ce661d16ce017ace7753bed04de9d1bb8705e212b0b6691eeb44","addr":"94:A9:90:1C:82:22","ready":true,"scanning":false,"uptime_ms":14723}
+1796474254.010 > scan ctl-pre-1796474253 3000 94:A9:90:1C:80:52

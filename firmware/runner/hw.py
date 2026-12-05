@@ -28,11 +28,11 @@ class BenchError(RuntimeError):
         self.code, self.detail = code, detail
 
 
-def port_for(bridge_serial: str) -> str:
+def port_for(bridge_serial: str, missing_code: str = "BOARD_ID_MISMATCH") -> str:
     """Resolve a board by its USB-to-UART bridge serial, never by COM number."""
     hits = [p.device for p in list_ports.comports() if (p.serial_number or "").upper() == bridge_serial.upper()]
     if len(hits) != 1:
-        raise BenchError("BOARD_ID_MISMATCH", f"bridge {bridge_serial[:8]}... found on {hits or 'no port'}")
+        raise BenchError(missing_code, f"bridge {bridge_serial[:8]}... found on {hits or 'no port'}")
     return hits[0]
 
 
@@ -133,10 +133,23 @@ class Scanner:
 
 # ---------------------------------------------------------------- DUT (A)
 
-def flash(port: str, build_dir: pathlib.Path, log: list[str]) -> None:
-    """Write bootloader, partition table and app from build_dir/flash_args; no reset afterwards."""
+APP_OFFSET = "0x10000"
+
+
+def flash(port: str, build_dir: pathlib.Path, log: list[str], app: pathlib.Path | None = None) -> None:
+    """Write bootloader, partition table and app from build_dir/flash_args; no reset afterwards.
+
+    With app, that file replaces the build's own app at APP_OFFSET (bootloader and partition
+    table still come from build_dir)."""
+    if app is None:
+        write_args = ["@flash_args"]
+    else:
+        tokens = (build_dir / "flash_args").read_text(encoding="utf-8").split()
+        write_args = [str(app.resolve()) if i and tokens[i - 1] == APP_OFFSET else t for i, t in enumerate(tokens)]
+        if str(app.resolve()) not in write_args:
+            raise BenchError("FLASH_FAILED", f"no app entry at {APP_OFFSET} in {build_dir / 'flash_args'}")
     cmd = [sys.executable, "-m", "esptool", "--chip", "esp32s3", "-p", port, "-b", "460800",
-           "--before", "default_reset", "--after", "no_reset", "write_flash", "@flash_args"]
+           "--before", "default_reset", "--after", "no_reset", "write_flash", *write_args]
     log.append("$ " + " ".join(cmd) + f"   (cwd {build_dir})")
     proc = subprocess.run(cmd, cwd=build_dir, capture_output=True, text=True)
     log.append(proc.stdout + proc.stderr)
@@ -168,7 +181,11 @@ class UartTap:
         reset_board(self.s)
 
     def stop(self) -> list[str]:
+        """Safe to call whether or not start_and_reset() ran or succeeded; always releases the port."""
         self._stop.set()
-        self._t.join(timeout=1)
-        self.s.close()
+        try:
+            if self._t.ident is not None:
+                self._t.join(timeout=1)
+        finally:
+            self.s.close()
         return self.lines

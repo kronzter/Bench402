@@ -52,3 +52,35 @@ Template:
 - We do instead: Do not record AI assistance in evidence, trackers, READMEs or commits. Keep recording human verification of hardware and on-chain claims.
 - Why: The team's reading is that ETHGlobal encourages AI use and expects it, so a disclosure log adds no value.
 - Impact on P2 / interface: P2 drops the AI usage log from its evidence too. No code or interface change.
+
+## D-P1-006 · Runner exits 0 for every printed record, including INFRA_ERROR and BUSY
+
+- Date / status: 2026-12-05 · PROPOSED
+- Plan says: TRACKER.md Gate 0, "A valid FAIL exits zero. Invalid arguments exit 2." Exit codes for INFRA_ERROR and BUSY are not specified; the 1A capture tool used 3 for INFRA_ERROR.
+- We do instead: `firmware/runner/bench.py` exits 0 whenever it prints a bench v1 record (PASS, FAIL, INFRA_ERROR, BUSY, and every health status). 2 means bad arguments or an image that failed admission (D-P1-007), with nothing on stdout. 1 means a runner bug, with nothing on stdout.
+- Why: The consumer's rule becomes "exit 0 means parse stdout and read `outcome`". Money decisions follow `outcome`, never the exit code.
+- Impact on P2 / interface: The daemon must not treat INFRA_ERROR or BUSY as a crashed subprocess. It reads `outcome`; non-zero exit means no record was produced.
+
+## D-P1-007 · Admission rejection is exit 2 with no record
+
+- Date / status: 2026-12-05 · PROPOSED
+- Plan says: BUILD_V1.md §4.6/A2, a structured `REJECTED` result for a bad image before payment; MVP plan milestone 2, "free fixture precheck". Bench v1 has no `REJECTED` run record.
+- We do instead: Before taking the lock, `bench.py run` checks the image: it exists, `esptool image_info` reports an ESP32-S3 app with valid checksum and hash, it fits the 1 MB factory partition, and its SHA-256 is in `firmware/runner/approved.json` (the controlled demo builds, AGENTS.md rule 6). A failure exits 2 with the reason on stderr and nothing on stdout; no job ID is claimed and the bench is not touched.
+- Why: Keeps the locked v1 schema unchanged. Rejection happens before any money should move, so P2 can map exit 2 to its own pre-quote rejection.
+- Impact on P2 / interface: P2 should run the same admission before quoting (for example by checking the digest against the approved list) and never reserve for an image the runner would reject. A `REJECTED` record would need a schema change, agreed first.
+
+## D-P1-008 · `filelock` added to the bench host Python environment
+
+- Date / status: 2026-12-05 · LOCAL
+- Plan says: D-P1-001 listed only the standard library, `pyserial` and `esptool`.
+- We do instead: The single-bench lock uses the maintained `filelock` package (`pip install filelock` into the ESP-IDF Python environment; see `firmware/runner/requirements.txt`).
+- Why: The OS releases the lock if the runner process dies, so a crash cannot leave the bench locked; a hand-written lock would have to solve stale locks itself.
+- Impact on P2 / interface: None beyond the bench host setup.
+
+## D-P1-009 · Empty advertising payload cannot be recorded in bench v1
+
+- Date / status: 2026-12-05 · PROPOSED (schema change needs P2 agreement; not adopted)
+- Plan says: bench v1 `primaryPackets[].payloadHex` must match `^(?:[a-fA-F0-9]{2})+$` (at least one byte).
+- We do instead: Nothing yet. The decoder classifies a zero-length primary payload as FAIL / ADV_PAYLOAD_MALFORMED, but the resulting record carries `payloadHex: ""` and fails the schema. The approved demo images cannot produce it, so the MVP bench cannot hit this case. Proposal: relax the pattern to `^(?:[a-fA-F0-9]{2})*$` in a v1.1 schema when buyer-built images are admitted (milestone 4).
+- Why: Found in code review of milestone 2. A buyer firmware that advertises nothing but an empty PDU is a genuine buyer fault and should be paid as FAIL, not refunded.
+- Impact on P2 / interface: If agreed, P2's parser must accept an empty `payloadHex`. Until then, unchanged.

@@ -1,0 +1,1 @@
+{"version":1,"source":"hardware","command":"run","jobId":"p1-m2-busy-second-01","recipe":"ble.adv","expectedName":"LabSensor","outcome":"BUSY","finding":{"code":"BENCH_BUSY","detail":"Another job holds the bench; nothing was flashed."}}
