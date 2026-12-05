@@ -79,3 +79,19 @@ Board A has no visible indicator: its images (golden, demo, example) do not driv
 
 These two runs make the local `count --since 2026-12-05T20:00:00Z` **4** (example-01, repair-01, -02, -03). The "count stays at two" check belongs to the paid session in step 6, which starts a fresh `--since`.
 - The agent rehearsal (step 6) needs P2's M3, the buyer tools, and P2 accepting built images (D-P1-010/011).
+
+## 8. Re-run with the Board A LED (example `8354774`, D-P1-012)
+
+The example now lights Board A's LED, so its digest changed. The [repro proof](repro.md) was repeated: five builds give `efe4178d…`. `bench.json` pins `8354774b399a10b85958f195bffe9b5774083665`.
+
+| Command | Observed |
+|---|---|
+| `bench.py build --base 8354774… --diff <empty file>` | `ADMITTED`, `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a`, 141 s. The base changed, so the kept build and `sdkconfig` were cleared and `led_strip` downloaded ([record](build-led-empty-diff.json)) |
+| `bench.py build --base 8354774… --diff repair-led.patch` | `ADMITTED`, `f6667abce43fb38d331f110d92e7872c6a2c369254654c35e7346041ec0535a0`, 20 s. [repair-led.patch](repair-led.patch) is the same four lines as before ([record](build-repair-led.json)) |
+| `run --job p1-m4-example-02` (21:20:31–21:21:17Z) | **FAIL / ADV_NAME_MISSING**; primary payload `020106`; flashed `efe4178d…` |
+| `run --job p1-m4-repair-04` (21:21:18–21:22:04Z) | **PASS / ADV_NAME_MATCH**; primary payload `0201060a094c616253656e736f72`; flashed `f6667abc…` |
+| `verify.py --pair …example-02 …repair-04` | OK. Both re-decode from raw `scanner.log` (44 and 46 primary packets). Distinct job IDs and digests, same boards, opposite outcomes |
+| `count --since 2026-12-05T21:20:00Z` | **2** ([count-led.json](count-led.json)) |
+| `health` before and after | `READY`. The new golden (LED heartbeat) passes the golden check |
+
+These are the current M4 digests. The earlier sections (`134b2750…`, `33dadf3f…`) are the pre-LED example at `2a7240d`; the human check in §7 was done on that version.

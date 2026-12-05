@@ -1,0 +1,1 @@
+{"version":1,"command":"count","count":2,"jobs":[{"jobId":"p1-m4-example-02","imageSha256":"efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a","outcome":"FAIL"},{"jobId":"p1-m4-repair-04","imageSha256":"f6667abce43fb38d331f110d92e7872c6a2c369254654c35e7346041ec0535a0","outcome":"PASS"}],"since":"2026-12-05T21:20:00Z"}

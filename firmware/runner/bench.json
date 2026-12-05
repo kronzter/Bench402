@@ -13,7 +13,7 @@
   },
   "goldenMarkerHex": "ffff48494c3430322d474f4c44454e",
   "example": {
-    "commit": "2a7240deda1ea7d94053ba415f0cef4985947d9b",
+    "commit": "8354774b399a10b85958f195bffe9b5774083665",
     "dir": "firmware/example",
     "idfPath": "C:/Users/harsh/esp/v5.5.2/esp-idf"
   }

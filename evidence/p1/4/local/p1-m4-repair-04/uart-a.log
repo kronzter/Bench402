@@ -1,0 +1,35 @@
+1796505704.094 ESP-ROM:esp32s3-20210327
+1796505704.202 Build:Mar 27 2021
+1796505704.202 rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)
+1796505704.202 SPIWP:0xee
+1796505704.202 mode:DIO, clock div:1
+1796505704.202 load:0x3fce2820,len:0x158c
+1796505704.202 load:0x403c8700,len:0xd24
+1796505704.202 load:0x403cb700,len:0x2f34
+1796505704.202 entry 0x403c8924
+1796505704.202 I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader
+1796505704.202 I (25) boot: compile time Dec  5 2026 17:14:02
+1796505704.202 I (25) boot: Multicore bootloader
+1796505704.202 I (25) boot: chip revision: v0.2
+1796505704.202 I (28) boot: efuse block revision: v1.3
+1796505704.202 I (31) boot.esp32s3: Boot SPI Speed : 80MHz
+1796505704.202 I (35) boot.esp32s3: SPI Mode       : DIO
+1796505704.202 I (39) boot.esp32s3: SPI Flash Size : 2MB
+1796505704.202 I (43) boot: Enabling RNG early entropy source...
+1796505704.202 I (47) boot: Partition Table:
+1796505704.202 I (50) boot: ## Label            Usage          Type ST Offset   Length
+1796505704.202 I (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000
+1796505704.202 I (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000
+1796505704.202 I (69) boot:  2 factory          factory app      00 00 00010000 00100000
+1796505704.202 I (76) boot: End of partition table
+1796505704.202 I (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=12d8ch ( 77196) map
+1796505704.202 I (100) esp_image: segment 1: paddr=00022db4 vaddr=3fc9af00 size=04168h ( 16744) load
+1796505704.202 I (104) esp_image: segment 2: paddr=00026f24 vaddr=40374000 size=090f4h ( 37108) load
+1796505704.311 I (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=53748h (341832) map
+1796505704.311 I (173) esp_image: segment 4: paddr=00083770 vaddr=4037d0f4 size=0dd90h ( 56720) load
+1796505704.311 I (185) esp_image: segment 5: paddr=00091508 vaddr=50000000 size=00020h (    32) load
+1796505704.311 I (194) boot: Loaded app from partition at offset 0x10000
+1796505704.311 I (195) boot: Disabling RNG early entropy source...
+1796505704.419 W (215) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.
+1796505704.419 ble-sensor-demo addr=94:A9:90:1C:80:52 name=LabSensor
+1796505704.419 advertising started
