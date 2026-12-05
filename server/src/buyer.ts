@@ -156,7 +156,7 @@ export function createSignetBuyerChain(options: {
     },
     async openSession(guard, expiresAt, operationId) {
       const data = encodeFunctionData({ abi: guardAbi, functionName: 'openSession', args: [expiresAt] });
-      return executeSignetWrite({
+      const res = await executeSignetWrite({
         client: c,
         signer,
         operationsDir,
@@ -174,16 +174,25 @@ export function createSignetBuyerChain(options: {
           const args = ev.args as { sessionId?: bigint; budget?: bigint; expiresAt?: bigint };
           return {
             hash,
-            sessionId: BigInt(args.sessionId!),
-            budget: BigInt(args.budget!),
-            expiresAt: BigInt(args.expiresAt!),
+            state: verified.state,
+            receipt: verified.receipt,
+            sessionId: String(args.sessionId!),
+            budget: String(args.budget!),
+            expiresAt: String(args.expiresAt!),
+            explorer: verified.explorer,
           };
         },
       });
+      return {
+        hash: res.hash,
+        sessionId: BigInt(res.sessionId),
+        budget: BigInt(res.budget),
+        expiresAt: BigInt(res.expiresAt),
+      };
     },
     async reserve(guard, quote, operationId) {
       const data = encodeFunctionData({ abi: guardAbi, functionName: 'reserve', args: [quote] });
-      return executeSignetWrite({
+      const res = await executeSignetWrite({
         client: c,
         signer,
         operationsDir,
@@ -206,17 +215,27 @@ export function createSignetBuyerChain(options: {
           };
           return {
             hash,
-            runId: BigInt(args.runId!),
-            sessionId: BigInt(args.sessionId!),
-            leaseDeadline: BigInt(args.leaseDeadline!),
+            state: verified.state,
+            receipt: verified.receipt,
+            runId: String(args.runId!),
+            sessionId: String(args.sessionId!),
+            leaseDeadline: String(args.leaseDeadline!),
             quoteHash: args.quoteHash!,
+            explorer: verified.explorer,
           };
         },
       });
+      return {
+        hash: res.hash,
+        runId: BigInt(res.runId),
+        sessionId: BigInt(res.sessionId),
+        leaseDeadline: BigInt(res.leaseDeadline),
+        quoteHash: res.quoteHash,
+      };
     },
     async claimTimeout(guard, runId, operationId) {
       const data = encodeFunctionData({ abi: guardAbi, functionName: 'claimTimeout', args: [runId] });
-      return executeSignetWrite({
+      const res = await executeSignetWrite({
         client: c,
         signer,
         operationsDir,
@@ -231,13 +250,14 @@ export function createSignetBuyerChain(options: {
           const verified = await verifyGuardTx(c, { hash, contract: guard, sender: signer.sender });
           const ev = decodeGuardEvents(verified.receipt, guard).find(e => e.eventName === 'RunTimedOut');
           if (!ev) throw Error('Missing RunTimedOut event');
-          return { hash };
+          return verified;
         },
       });
+      return { hash: res.hash };
     },
     async closeSession(guard, sessionId, operationId) {
       const data = encodeFunctionData({ abi: guardAbi, functionName: 'closeSession', args: [sessionId] });
-      return executeSignetWrite({
+      const res = await executeSignetWrite({
         client: c,
         signer,
         operationsDir,
@@ -253,9 +273,16 @@ export function createSignetBuyerChain(options: {
           const ev = decodeGuardEvents(verified.receipt, guard).find(e => e.eventName === 'SessionClosedEvent');
           if (!ev) throw Error('Missing SessionClosedEvent');
           const args = ev.args as { returnedAmount?: bigint };
-          return { hash, returnedAmount: BigInt(args.returnedAmount ?? 0n) };
+          return {
+            hash,
+            state: verified.state,
+            receipt: verified.receipt,
+            returnedAmount: String(args.returnedAmount ?? 0n),
+            explorer: verified.explorer,
+          };
         },
       });
+      return { hash: res.hash, returnedAmount: BigInt(res.returnedAmount) };
     },
   };
 }

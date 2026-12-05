@@ -219,7 +219,10 @@ export function checkGuardTx(
   if (!receipt.to || receipt.to.toLowerCase() !== expected.contract.toLowerCase()) {
     throw Error('Transaction contract mismatch');
   }
-  const events = decodeGuardEvents(receipt, expected.contract);
+  const events = decodeGuardEvents(receipt, expected.contract).map(ev => ({
+    ...ev,
+    args: JSON.parse(JSON.stringify(ev.args, (_k, v) => (typeof v === 'bigint' ? v.toString() : v))) as Record<string, unknown>,
+  }));
   return {
     hash: expected.hash,
     contract: expected.contract,

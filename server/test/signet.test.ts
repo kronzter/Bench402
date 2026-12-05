@@ -81,6 +81,7 @@ test('guard tx verification enforces network, committed status, sender, contract
   const ok = checkGuardTx({ hash: '0xtx1', contract: guardAddr, sender: recipient }, txReceipt, 'committed');
   assert.equal(ok.events.length, 1);
   assert.equal(ok.events[0].eventName, 'SessionOpened');
+  assert.doesNotThrow(() => JSON.stringify(ok));
   assert.throws(() => checkGuardTx({ hash: '0xtx1', contract: guardAddr, sender: lab }, txReceipt, 'committed'), /sender/i);
   assert.throws(() => checkGuardTx({ hash: '0xtx1', contract: recipient, sender: recipient }, txReceipt, 'committed'), /contract/i);
   assert.throws(() => checkGuardTx({ hash: '0xtx1', contract: guardAddr, sender: recipient }, { ...txReceipt, status: 0 }, 'committed'), /failed/i);
