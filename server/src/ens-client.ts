@@ -5,7 +5,7 @@ import { receivingCoinType } from './discovery.ts';
 const universalAbi = parseAbi(['function resolveWithGateways(bytes name,bytes data,string[] gateways) view returns (bytes,address)']);
 const hasAbi = parseAbi(['function hasAddr(bytes32 node,uint256 coinType) view returns (bool)']);
 export function ensClient() {
-  const publicClient = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL) });
+  const publicClient = createPublicClient({ chain: sepolia, transport: http(process.env.SEPOLIA_RPC_URL || undefined) });
   return {
     getChainId: publicClient.getChainId,
     getEnsAddress: publicClient.getEnsAddress,

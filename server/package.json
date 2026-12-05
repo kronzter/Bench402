@@ -13,6 +13,8 @@
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
     "ens:publish": "node --import tsx src/ens-publish.ts",
     "signet:deploy": "node --import tsx src/signet-write.ts deploy",
+    "signet:estimate-guard": "node --import tsx src/signet-write.ts estimate-guard",
+    "signet:deploy-guard": "node --import tsx src/signet-write.ts deploy-guard",
     "signet:mint": "node --import tsx src/signet-write.ts mint",
     "signet:verify": "node --import tsx src/signet-verify.ts",
     "signet:preflight": "node --import tsx src/signet-preflight.ts",
