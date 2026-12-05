@@ -58,3 +58,14 @@ Template:
 - We do instead: Prepare the P2 milestone 2 handoff now, complete its local runner/daemon integration first, then resume live 1B. The user will supply the four outstanding items afterward: Sepolia ENS setup, funded buyer/lab Signet wallets, stable public HTTPS endpoint and local signer configuration.
 - Why: Milestone 2 can use the locked mock interface and P1's existing real output captures without network credentials, hosting or funding. This changes sequencing, not the acceptance criteria.
 - Impact on P1 / interface: None. No producer interface or physical workflow changes. P2 milestone 2 remains TODO until implemented and verified; 1B remains LOCAL_PASS until independent live proofs and human verification exist. Complete both before the joined paid milestone 3.
+
+## D-P2-007 · Private M2 bench CLI, durable retry/reconciliation and P1 exit/admission contract
+- Date / status: 2026-12-05 · LOCAL (acknowledges D-P1-006 and D-P1-007)
+- Plan says: Implement free fixture precheck, single-bench serialization, durable intent/retry handling, bounded subprocess invocation, and replay P1's real outputs.
+- We do instead:
+  - Expose private CLI `npm run bench -- health | run | status | reconcile` in `server/` backed by `bench-record.ts`, `bench-runner.ts`, `bench-jobs.ts`, and `bench-cli.ts`, using fixture dispatch (`scripts/mock-bench.sh`) while keeping public HTTP `/health` read-only (`hardwareDispatchAvailable: false`).
+  - Compile `schema/bench-v1.schema.json` (Draft 2020-12) once via Ajv 8.20.0 (`Ajv2020`, `ajv-formats` 3.0.1) with `strict: true`, `strictTypes: false` (because the locked schema pairs `unevaluatedProperties: false` with `allOf` without a redundant top-level `type`), `coerceTypes: false`, `useDefaults: false`, and `removeAdditional: false`.
+  - Validate job IDs (1–128 chars, generated lowercase `p2-m2-<uuid>`, rejecting Windows device names incl. extensions, trailing dots, and case-only collisions), admit only `buggy` / `fixed`, persist immutable intent in `server/.bench-jobs/` (separate from `server/.operations/`) before spawning with `shell: false` and secret-free env, release the attempt slot on valid `BUSY`, preserve unresolved intent on uncertainty/crash until `reconcile --job <id>`, and revalidate stored completions on read.
+  - Acknowledge D-P1-006 and D-P1-007 in `DECISIONS_P1.md`; carry forward D-P1-001 (`AGREED`). Keep D-P1-009 deferred (v1 rejects empty `payloadHex`) and D-P1-005 unaccepted under AGENTS rule 7.
+- Why: Keeps Gate 0 locked, prevents duplicate flashing or silent classification of uncertain runs, and verifies the exact parser/decoder against both `mock-bench.sh` and P1's captured hardware outputs.
+- Impact on P1 / interface: None to the Gate 0 CLI or schema. Updates D-P1-006 and D-P1-007 to `AGREED`.
