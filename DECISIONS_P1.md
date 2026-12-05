@@ -84,3 +84,45 @@ Template:
 - We do instead: Nothing yet. The decoder classifies a zero-length primary payload as FAIL / ADV_PAYLOAD_MALFORMED, but the resulting record carries `payloadHex: ""` and fails the schema. The approved demo images cannot produce it, so the MVP bench cannot hit this case. Proposal: relax the pattern to `^(?:[a-fA-F0-9]{2})*$` in a v1.1 schema when buyer-built images are admitted (milestone 4).
 - Why: Found in code review of milestone 2. A buyer firmware that advertises nothing but an empty PDU is a genuine buyer fault and should be paid as FAIL, not refunded.
 - Impact on P2 / interface: If agreed, P2's parser must accept an empty `payloadHex`. Until then, unchanged.
+
+## D-P1-010 · `bench.py build`: the lab builds the buyer's repair from a diff
+
+- Date / status: 2026-12-06 · PROPOSED (new command P2 calls; P2's server change in the M4 plan §2.5)
+- Plan says: MVP plan, repair admission: "authorize a controlled build from the demo repo with a constrained repair to the advertising code. Register the actual build digest before quoting. Preserve the diff". HIL402_TWO_PERSON_PLAN.md: P1 supplies "the build command" and "a reproducible example repo".
+- We do instead: `bench.py build --base <commit> --diff <file.patch>` prints one JSON line and exits 0:
+  - **The example lives in bench402** at `firmware/example/` (the user decided this on 2026-12-06, instead of the separate repo proposed in the M4 plan). `--base` is a bench402 commit, and the diff may change only `firmware/example/main/ble_adv.c`. The lab builds in `state/build-work/`, a clone of bench402. `bench.json` `example: {commit, dir, idfPath}` pins it: `commit` is a full 40-character bench402 commit id, `dir` defaults to the repo root, and `idfPath` falls back to `IDF_PATH`. A changed `commit` clears the kept `sdkconfig` and `build/`. Until it is set, `build` answers `UNAVAILABLE / LAB_NOT_CONFIGURED`.
+    - **Consequence:** the agent can read `firmware/demo/main/ble_adv.c`, including the `DEMO_FIXED` repair. If the agent copies it, label the run a prepared repair (MVP plan, "Model or repair is slow").
+  - Fields: `version`, `command: "build"`, `base`, `diffSha256` and `status`.
+  - **`ADMITTED`** adds `imageSha256` and `imagePath`. **`REJECTED`** and **`UNAVAILABLE`** add `reason: {code, detail}`.
+  - `REJECTED` means the diff's fault: `BASE_NOT_PINNED`, `DIFF_POLICY`, `DIFF_DOES_NOT_APPLY`, `COMPILE_ERROR` (with an excerpt, local paths redacted) or `IMAGE_INVALID`. Build-stage rejections are stored, so a retry gets the same answer without a rebuild.
+  - `UNAVAILABLE` means the lab's fault or a transient one: `LAB_NOT_CONFIGURED`, `BUILD_BUSY`, `BUILD_TIMEOUT` (180 s; the compiler process tree is killed), `BUILD_ENV` or `LAB_INTERNAL` (any unexpected error). The record is not stored; retry later.
+  - Exit 2 for bad arguments, the same as `run`.
+  - The diff may change only the example's `main/ble_adv.c` (`firmware/example/main/ble_adv.c`), by at most 40 changed lines. Paths are relative to the bench402 root, as `git diff` prints them from a bench402 clone; a diff made inside a standalone copy of the example (`a/main/ble_adv.c`) is rejected as `DIFF_POLICY`.
+  - Added lines are split into C tokens and checked against an allow-list, not a ban list.
+    - No `#` or `%:` (so no preprocessor), no trigraphs, no block comments, and no backslash outside a string literal.
+    - Each identifier must appear in the base file, be a safe C word (`const`, `uint8_t`, `strlen`, `sizeof`, …), follow `.` or `->`, or be a new short local name with no underscore or capitals.
+    - `asm`, `volatile`, `goto`, `extern` and similar keywords are refused, along with attribute names (`gnu`, `weakref`, `alias`, `section`, …).
+    - No `[[`, `::` or digraphs (`<:`, `:>`, `<%`, `%>`). A C23 attribute such as `[[gnu::weakref("esp_flash_erase_chip")]]` names any symbol from inside a string. The second review compiled this with the installed GCC.
+    - Integer literals only, each at most 0xFFFF. A character constant may hold only one character, since `'\x60\x00\x80\x00'` is a 32-bit address.
+    - No backslash at the end of a line, even inside a `//` comment. LF line endings only.
+  - After applying, `git status` must show only that file changed.
+  - A policy rejection is not stored. The cache key carries a policy version.
+  - Builds run in one warm workspace (`state/build-work`, reset to the base each time) under `state/build.lock`, separately from the bench lock.
+  - The diff, build log and image are kept in `state/builds/p<policy version>-<base12>-<diffSha256>/`. The image itself is never returned to the buyer.
+- Why: The lab knows the exact source of every image it flashes, and never flashes an opaque binary from the internet.
+  - Review showed that a ban list of words can be bypassed: comments (`#/**/include`), digraphs (`%:include`), a backslash then a space before the newline, and APIs not on the list (`esp_rom_spiflash_*`, `esp_partition_write`, `WRITE_PERI_REG`). An allow-list closes these without listing them. Every ESP-IDF, ROM, NimBLE and register API name has an underscore or capitals.
+  - Residual risk: arithmetic on allowed literals can still form an address inside `ble_adv.c`. This is accepted for a one-session demo with our own agent (M4 plan §5 c).
+  - REJECTED exits 0 so the agent can read the reason and retry; `run`'s exit-2 admission rule (D-P1-007) is unchanged.
+- Impact on P2 / interface:
+  - P2 calls `build` before quoting and quotes only on `ADMITTED`, using `imageSha256`.
+  - P2 then dispatches `run --image <imagePath>` as in M3.
+  - P2's server needs a third admission kind beside `buggy` and `fixed` (`server/src/bench-record.ts`, `APPROVED_HARDWARE_DIGESTS`).
+  - Built images make D-P1-009 reachable: a buyer could build firmware that advertises an empty payload.
+
+## D-P1-011 · Runtime admitted list beside the committed `approved.json`
+
+- Date / status: 2026-12-06 · PROPOSED
+- Plan says: D-P1-007, an image's SHA-256 must be in `firmware/runner/approved.json`.
+- We do instead: `run` admits a digest that is in the committed `approved.json` **or** in `state/admitted.json`. Only `bench.py build` writes `admitted.json`, atomically, with each digest's base commit and `diffSha256`. The committed file is never edited at runtime. `bench.py count --since <UTC>` prints the jobs that flashed Board A (from `phases.log` FLASHED or `flashedSha256`, claimed at or after that time), for the "bench count stays at two" check.
+- Why: Each repair has a new digest, and hand-editing a committed allowlist mid-demo is error-prone. `count` reads the bench's own state, so it doesn't depend on P2's database.
+- Impact on P2 / interface: P2's own approved-image check must accept digests from a `build` record (or from `state/admitted.json`). `count` is read-only, and P2 can show its output in evidence.

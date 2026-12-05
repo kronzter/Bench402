@@ -2,6 +2,8 @@
 
     python firmware/runner/bench.py health
     python firmware/runner/bench.py run --job <id> --recipe ble.adv --image <app.bin> --expected-name <name>
+    python firmware/runner/bench.py build --base <commit> --diff <file.patch>   (milestone 4, see build.py)
+    python firmware/runner/bench.py count --since <UTC time>                   (jobs that flashed Board A)
 
 Same flags and stdout contract as scripts/mock-bench.sh: exactly one JSON object on stdout,
 diagnostics on stderr. Exit 0 whenever a record is printed (PASS, FAIL, INFRA_ERROR, BUSY,
@@ -15,6 +17,7 @@ flashed, so a retry re-emits the stored record instead of flashing again.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import hashlib
 import json
 import os
@@ -22,10 +25,12 @@ import pathlib
 import re
 import subprocess
 import sys
+import traceback
 
 import filelock
 import serial
 
+import build
 import hw
 import job
 
@@ -52,18 +57,43 @@ class _Parser(argparse.ArgumentParser):
         raise UsageError(message)
 
 
+def approved_list(state_dir: pathlib.Path, err=None) -> dict:
+    """The committed approved.json plus images the lab built itself (state/admitted.json, D-P1-011).
+
+    The committed file is never edited at runtime; only `bench.py build` writes admitted.json. An
+    unreadable list admits only the curated images, so `run` keeps working.
+    """
+    path = state_dir / "admitted.json"
+    built = {}
+    if path.is_file():
+        try:
+            built = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            print(f"warning: {path} unreadable ({exc}); admitting curated images only", file=err or sys.stderr)
+        if not isinstance(built, dict):
+            built = {}
+    return {**{k: v for k, v in built.items() if re.fullmatch(r"[0-9a-f]{64}", k)}, **APPROVED}
+
+
 def admit(image: pathlib.Path, approved: dict | None = None) -> str:
     """Free static check: a valid ESP32-S3 app image that fits and is on the approved list."""
+    sha = check_image(image)
+    if sha not in (APPROVED if approved is None else approved):
+        raise Rejected(f"{image}: sha256 {sha} is not on the approved list")
+    return sha
+
+
+def check_image(image: pathlib.Path) -> str:
+    """A valid ESP32-S3 app image that fits the app partition; returns its sha256."""
     try:
-        return _admit(image, approved)
+        return _check_image(image)
     except Rejected:
         raise
     except Exception as exc:  # unreadable file, esptool missing, ...: still a rejection, never a traceback
         raise Rejected(f"{image}: {type(exc).__name__}: {exc}") from exc
 
 
-def _admit(image: pathlib.Path, approved: dict | None) -> str:
-    approved = APPROVED if approved is None else approved
+def _check_image(image: pathlib.Path) -> str:
     if not image.is_file():
         raise Rejected(f"{image}: no such file")
     size = image.stat().st_size
@@ -80,10 +110,7 @@ def _admit(image: pathlib.Path, approved: dict | None) -> str:
             raise Rejected(f"{image}: image_info lacks {needle.strip()!r}")
     if re.search(r"^(Checksum|Validation hash):.*\(invalid\)", info, re.M) or "(valid)" not in info:
         raise Rejected(f"{image}: checksum or validation hash invalid")
-    sha = hashlib.sha256(image.read_bytes()).hexdigest()
-    if sha not in approved:
-        raise Rejected(f"{image}: sha256 {sha} is not on the approved list")
-    return sha
+    return hashlib.sha256(image.read_bytes()).hexdigest()
 
 
 def request_record(job_id: str, recipe: str, image_sha: str, expected_name: str) -> dict:
@@ -202,8 +229,45 @@ def _run(args, state_dir: pathlib.Path, runner, admit_fn, recover, err) -> tuple
         lock.release()
 
 
+def _lab_builder(base: str, diff: bytes, state_dir: pathlib.Path) -> dict:
+    """`build` on the real bench host. bench.json `example`: {commit, dir, idfPath}.
+
+    The workspace state/build-work is a clone of bench402; `dir` is the example project inside it
+    (e.g. firmware/example) and `commit` the bench402 commit the buyer's diff must be based on.
+    """
+    commit, project_dir, idf_path = example_config(hw.CONFIG.get("example"))
+    return build.build(base, diff, state_dir=state_dir, pinned=commit, workspace=state_dir / "build-work",
+                       project_dir=project_dir,
+                       compile_fn=lambda project: build.idf_compile(project, idf_path), check_image=check_image)
+
+
+def example_config(cfg, env=None) -> tuple[str | None, str, str | None]:
+    """(commit, dir, idfPath) from bench.json `example`. commit is None (LAB_NOT_CONFIGURED) unless it
+    is a full commit id and an IDF path is known, so a config slip never blames the buyer's base."""
+    cfg = cfg if isinstance(cfg, dict) else {}
+    idf_path = cfg.get("idfPath") or (os.environ if env is None else env).get("IDF_PATH")
+    commit = str(cfg.get("commit") or "").strip().lower()
+    project_dir = str(cfg.get("dir") or "").replace("\\", "/").strip("/")
+    project_dir = "/".join(p for p in project_dir.split("/") if p not in ("", "."))
+    ok = re.fullmatch(r"[0-9a-f]{40}", commit) and idf_path
+    return (commit if ok else None), project_dir, idf_path
+
+
+def _since(text: str) -> float:
+    if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(\.\d+)?Z", text):
+        raise UsageError("--since must be a UTC time like 2026-12-06T10:00:00Z")
+    try:
+        return dt.datetime.fromisoformat(text[:-1] + "+00:00").timestamp()
+    except ValueError as exc:
+        raise UsageError(f"--since: {exc}") from exc
+
+
+USAGE = ("Usage: bench.py health | run --job <id> --recipe ble.adv --image <app.bin> --expected-name <name>"
+         " | build --base <commit> --diff <file.patch> | count --since <UTC time>")
+
+
 def main(argv=None, *, state_dir: pathlib.Path | None = None, runner=None, probe=None, admit=None,
-         recover=None, out=None, err=None) -> int:
+         recover=None, builder=None, out=None, err=None) -> int:
     out, err = out or sys.stdout, err or sys.stderr
     state_dir = state_dir or STATE_DIR
     parser = _Parser(prog="bench.py", add_help=False)
@@ -212,10 +276,24 @@ def main(argv=None, *, state_dir: pathlib.Path | None = None, runner=None, probe
     run_p = sub.add_parser("run", add_help=False)
     for flag in ("--job", "--recipe", "--image", "--expected-name"):
         run_p.add_argument(flag, required=True)
+    build_p = sub.add_parser("build", add_help=False)
+    for flag in ("--base", "--diff"):
+        build_p.add_argument(flag, required=True)
+    sub.add_parser("count", add_help=False).add_argument("--since", required=True)
     try:
         args = parser.parse_args(argv)
         if args.cmd is None:
             raise UsageError("missing command")
+        if args.cmd == "build":
+            if not re.fullmatch(r"[0-9a-f]{40}", args.base):
+                raise UsageError("--base must be a full 40-character lowercase commit id")
+            try:
+                with open(args.diff, "rb") as f:
+                    diff = f.read(build.MAX_DIFF_BYTES + 1)  # an oversized diff is rejected, never stored
+            except OSError as exc:
+                raise UsageError(f"--diff: {exc}") from exc
+        if args.cmd == "count":
+            since = _since(args.since)
         if args.cmd == "run":
             if not JOB_RE.fullmatch(args.job):
                 raise UsageError("job id must match ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -226,15 +304,30 @@ def main(argv=None, *, state_dir: pathlib.Path | None = None, runner=None, probe
             if not args.expected_name or not args.image:
                 raise UsageError("--expected-name and --image must be non-empty")
     except UsageError as exc:
-        print(f"bench.py: {exc}\nUsage: bench.py health | run --job <id> --recipe ble.adv --image <app.bin> "
-              "--expected-name <name>", file=err)
+        print(f"bench.py: {exc}\n{USAGE}", file=err)
         return 2
 
     state_dir.mkdir(parents=True, exist_ok=True)
     if args.cmd == "health":
         print(json.dumps(_health(state_dir, probe or job.health_probe, err), separators=(",", ":")), file=out)
         return 0
-    code, line = _run(args, state_dir, runner or job.run_job, admit or globals()["admit"],
+    if args.cmd == "build":
+        try:
+            rec = (builder or _lab_builder)(args.base, diff, state_dir)
+        except Exception:  # e.g. a malformed bench.json: still a record, never a traceback with no JSON
+            traceback.print_exc(file=err)
+            rec = {"version": 1, "command": "build", "base": args.base,
+                   "diffSha256": hashlib.sha256(diff).hexdigest(), "status": "UNAVAILABLE",
+                   "reason": {"code": "LAB_INTERNAL", "detail": "The lab hit an internal error; nothing was admitted."}}
+        if "reason" in rec:
+            print(f"build {rec['status']}: {rec['reason']['code']}", file=err)
+        print(json.dumps(rec, separators=(",", ":")), file=out)
+        return 0
+    if args.cmd == "count":
+        print(json.dumps(dict(build.count(state_dir, since), since=args.since), separators=(",", ":")), file=out)
+        return 0
+    default_admit = (lambda image: globals()["admit"](image, approved_list(state_dir, err)))
+    code, line = _run(args, state_dir, runner or job.run_job, admit or default_admit,
                       recover or job.restore_golden, err)
     if line is not None:
         print(line, file=out)
