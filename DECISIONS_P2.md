@@ -51,3 +51,10 @@ Template:
 - Why: One operator process per signer and a local durable filesystem suffice for this slice. No distributed locking claim. Store journals outside public hosting; signed wire bytes are spend authorizations.
 - Impact on P1 / interface: None. TestUSD mint verification requires a committed successful original receipt, runtime code, six decimals, exact 60000 balance increase and matching event.
 - SDK reference: @tachibtc/tachi-sdk-ts 0.3.0 installed types and [EVM guide](https://docs.tachibtc.com/evm/). Public read of `/tachi_nodeInfo` on 2026-12-05 returned `tachi-signet-1`, active EVM, `evm_chain_id=1413695561`; the pinned SDK's NodeInfo type omits that runtime field, so validate the response explicitly and fail closed if absent.
+
+## D-P2-006 · Milestone 2 before live 1B provisioning
+- Date / status: 2026-12-05 · LOCAL (explicit user instruction)
+- Plan says: Begin at the first milestone missing real evidence; provision 1B while local work proceeds.
+- We do instead: Prepare the P2 milestone 2 handoff now, complete its local runner/daemon integration first, then resume live 1B. The user will supply the four outstanding items afterward: Sepolia ENS setup, funded buyer/lab Signet wallets, stable public HTTPS endpoint and local signer configuration.
+- Why: Milestone 2 can use the locked mock interface and P1's existing real output captures without network credentials, hosting or funding. This changes sequencing, not the acceptance criteria.
+- Impact on P1 / interface: None. No producer interface or physical workflow changes. P2 milestone 2 remains TODO until implemented and verified; 1B remains LOCAL_PASS until independent live proofs and human verification exist. Complete both before the joined paid milestone 3.

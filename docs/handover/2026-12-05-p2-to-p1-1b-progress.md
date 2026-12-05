@@ -12,6 +12,6 @@ Artifact boundary: pass the **exact admitted binary file path**, register that f
 
 P1's milestone 2 tracker and handoff now report completion. Before joining milestone 3, reproduce/confirm the current runner command, both real CLI outputs, disconnect drill, expected runtime and exact approved image paths/digests. Review D-P1-006/007 exit/admission conventions in that integration; they are not silently adopted by 1B. Supply the exact admitted binaries and keep golden restore available. Single-job bench scheduling remains the private runner/daemon responsibility.
 
-Next: operator provisions inputs using the runbook; capture independent public discovery and committed Signet mint effect; record human checker/time; replace pending evidence; only then publish the completed after-1B handoff and mark LIVE_TESTNET.
+Next, per the user's updated order: start P2 milestone 2 using the [local integration handoff](2026-12-05-p2-start-milestone-2.md). The four provisioning items remain pending until after milestone 2. Then the operator provisions inputs using the runbook; capture independent public discovery and committed Signet mint effect; record human checker/time; replace pending evidence; only then publish the completed after-1B handoff and mark LIVE_TESTNET.
 
 AI assistance: Codex implemented and locally reviewed this slice. Human verification of new network proof remains pending; P1's existing hardware verification is linked unchanged.

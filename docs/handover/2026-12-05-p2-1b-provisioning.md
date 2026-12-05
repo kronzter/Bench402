@@ -2,6 +2,8 @@
 
 Implementation is local-tested; 1B is **open** until ENS discovery and the committed Signet mint are independently observed. No live name, endpoint, token address or transaction has been provisioned by this change. Do these steps after reviewing the code. Keep private keys, seeds and RPC credentials out of chat, Git, screenshots and evidence. Provide only public identities and transaction references to the team.
 
+User-directed order: complete P2 milestone 2 locally first. The four operator setup items remain pending until afterward; use the [milestone 2 handoff](2026-12-05-p2-start-milestone-2.md) to proceed without them. This runbook resumes live 1B after milestone 2.
+
 ## What you need to provision
 
 | Supply | Exact requirement |
