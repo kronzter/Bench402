@@ -35,3 +35,19 @@ Template:
 - Why: 1B serves read-only HTTP status, with no MCP service or hardware dispatch. The reader requires the matching status body and Sepolia Universal Resolver; it rejects missing chain addresses instead of accepting a default-chain payee.
 - Impact on P1 / interface: None. Record ownership and HTTPS hosting remain trusted. ENS writes use the freshly resolved ENSv2 setter interface; v1/mirror resolvers must be provisioned/migrated by the operator.
 - Implementation references: [ENS application guide](https://docs.ens.domains/ensv2/tutorial-app-developers/), [readiness](https://docs.ens.domains/web/ensv2-readiness/), [deployment table](https://docs.ens.domains/learn/deployments/). Installed viem 2.58.10; no resolver address override.
+
+## D-P2-004 · Fixed local session ABI and direct refunds
+- Date / status: 2026-12-05 · LOCAL
+- Plan says: Exercise the MVP escrow on Anvil during 1B; deploy the guard on Signet in milestone 3.
+- We do instead: Fix budget=60000, price=20000, two reserved runs, recipe ID=1. Use domain-separated ABI encoding binding all quote fields; job IDs are hashed UTF-8 identifiers for on-chain storage, with full original IDs retained off-chain. Refund/timeout sends reserved funds directly to the buyer; close returns only available funds and refuses while any reservation is live. Refunded reservations still consume the run cap.
+- Why: Small deterministic MVP, no change to the locked runner or quote fixture. Quotes are compute-and-compare terms, not signatures; the lab must match a reservation against its stored server-issued quote before dispatch in milestone 3.
+- Impact on P1 / interface: None; exact firmware admission and single bench execution remain outside escrow. Gate 0 fixtures are untouched.
+- Limitation: measured local deployment TestUSD=424828 gas, SessionGuard=1386043 gas. Tachi's documented cap is 1000000. The guard is Anvil-only and must be compacted/retested before milestone 3; no guard deployment command targets Signet in 1B.
+
+## D-P2-005 · Local signer journals and explicit network identity
+- Date / status: 2026-12-05 · LOCAL
+- Plan says: Keep keys local, persist operations before sending, serialize signers, reconcile uncertainty.
+- We do instead: Separate signer-file CLIs from public/read-only code. File journals use exclusive atomic publication, file and directory sync, one lock per x-only signer and unresolved-operation blocking. Never automatically rebuild/rebroadcast a lost response. A stale lock requires manual reconciliation before removal.
+- Why: One operator process per signer and a local durable filesystem suffice for this slice. No distributed locking claim. Store journals outside public hosting; signed wire bytes are spend authorizations.
+- Impact on P1 / interface: None. TestUSD mint verification requires a committed successful original receipt, runtime code, six decimals, exact 60000 balance increase and matching event.
+- SDK reference: @tachibtc/tachi-sdk-ts 0.3.0 installed types and [EVM guide](https://docs.tachibtc.com/evm/). Public read of `/tachi_nodeInfo` on 2026-12-05 returned `tachi-signet-1`, active EVM, `evm_chain_id=1413695561`; the pinned SDK's NodeInfo type omits that runtime field, so validate the response explicitly and fail closed if absent.

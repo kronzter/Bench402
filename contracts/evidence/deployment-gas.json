@@ -1,0 +1,26 @@
+{
+  "environment": "LOCAL_PASS",
+  "date": "2026-12-05",
+  "anvilCommand": "anvil --silent --port 18545 --hardfork cancun --chain-id 31337",
+  "clientCommand": "python3 script/measure-local.py",
+  "rpc": "http://127.0.0.1:18545",
+  "lab": "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266",
+  "deployments": {
+    "TestUSD": {
+      "address": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+      "transactionHash": "0xcc416d95cb71c7cd53a78ad457e9850f55e8d3f6a6d37c040a529ad3013fc78e",
+      "gasUsed": 424828,
+      "runtimeBytes": 1708,
+      "initcodeBytesIncludingConstructor": 1911
+    },
+    "SessionGuard": {
+      "address": "0x9fe46736679d2d9a65f0992f2272de9f3c7fa6e0",
+      "transactionHash": "0xcc20e005ce9cf090527fe37aa4d0802054947cbb34763203b84e2efaa03005ba",
+      "gasUsed": 1386043,
+      "runtimeBytes": 5938,
+      "initcodeBytesIncludingConstructor": 6428
+    }
+  },
+  "limitation": "Local Anvil receipts only. Guard deployment exceeds the documented 1,000,000 Signet gas cap. Live guard deployment remains pending compaction or a separately tested deployment strategy.",
+  "verification": "AI implemented and checked; human verification pending. No live-chain writes."
+}
