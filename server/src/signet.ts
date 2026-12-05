@@ -29,7 +29,8 @@ export function checkMint(proof: MintProof, receipt: EVMReceipt, state: string, 
     } catch { return false; }
   });
   if (matches.length !== 1) throw Error('Missing matching mint event for intended recipient');
-  return { ...proof, after: after.toString(), decimals: 6, state, receipt, checkedAt: new Date().toISOString(), explorer: `https://signet.tachibtcscan.com/tx/${proof.hash}` };
+  const { contract, recipient, hash, before, amount } = proof;
+  return { contract, recipient, hash, before, amount, after: after.toString(), decimals: 6, state, receipt, checkedAt: new Date().toISOString(), explorer: `https://signet.tachibtcscan.com/tx/${proof.hash}` };
 }
 export async function verifyMint(c: TachiClient, proof: MintProof) {
   await verifyNetwork(c);

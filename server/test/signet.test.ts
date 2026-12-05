@@ -14,3 +14,9 @@ test('wrong balance or decimals rejected', () => {
   assert.throws(() => checkMint(proof, receipt, 'committed', 18n, 60100n), /six decimals/);
   assert.throws(() => checkMint(proof, receipt, 'committed', 6n, 60000n), /exact/);
 });
+
+test('public mint proof never copies private signed-journal fields', () => {
+  const privateJournal = { ...proof, hex: 'synthetic-signed-authorization', data: 'private-local-calldata' };
+  const result = checkMint(privateJournal, receipt, 'committed', 6n, 60100n);
+  assert.equal('hex' in result, false); assert.equal('data' in result, false);
+});
