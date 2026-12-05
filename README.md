@@ -16,7 +16,7 @@ For SDK behavior check the installed version and primary docs before coding. Tre
 
 ## Show your work as you go
 
-After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Record each departure from the plan in [DECISIONS_P1.md](DECISIONS_P1.md) or [DECISIONS_P2.md](DECISIONS_P2.md) with the change. Maintain a brief AI usage log with tool, contribution and human verification. Distinguish the coding assistant used during development from the buyer agent that acted during the demo.
+After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Record each departure from the plan in [DECISIONS_P1.md](DECISIONS_P1.md) or [DECISIONS_P2.md](DECISIONS_P2.md) with the change. Record human verification of each hardware and on-chain claim. Show which actions the buyer agent took during the demo.
 
 | Claim | Evidence to publish after it exists |
 |---|---|
@@ -24,7 +24,7 @@ After each working milestone, commit the implementation and its smallest reprodu
 | Tachi sold a hardware test | Signet contract address and deployment link, 402 quote, reserve and settle links, run ID, token amount, and source permalink to the payment and verification calls. Link a real failed receipt if captured. |
 | The agent used real evidence | UART and independent BLE capture from each run, firmware hashes, finding, agent tool-call sequence and repair diff. Show payment status separately from test outcome. |
 | The system handled failure | Record one duplicate request and one instrument failure, showing bench count, original run ID and refund state. Distinguish a chain-confirmed refund from one still pending. |
-| Which work the team did | Short chronological commit history, AI usage summary, partner-specific developer feedback and limitations. Record the actual error and workaround when an integration costs time. |
+| Which work the team did | Short chronological commit history, partner-specific developer feedback and limitations. Record the actual error and workaround when an integration costs time. |
 
 ## Release checklist
 

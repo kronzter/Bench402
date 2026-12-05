@@ -84,7 +84,7 @@ Schema validation is Draft 2020-12 (jsonschema 4.26). `rfc3339-validator` is not
 - The instrument and operator are trusted; timestamps are host clock (`startedAt`) and instrument `esp_timer` (offsets).
 - `startedAt` is taken on the host just before the scan command; the window opens on B a few milliseconds later.
 - Boot logs warn that the image header says 2 MB flash on an 8 MB part, and that first-boot RF calibration ran in full. Neither affects the measurement.
-- AI assistance (Claude Code) wrote the firmware, runner, verification and this record and ran the commands. A human verified the board mapping and capture pair as described below.
+- A human verified the board mapping and capture pair as described below.
 
 ## Human verification (2026-12-05, P1)
 

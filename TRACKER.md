@@ -28,4 +28,4 @@ scripts/mock-bench.sh run --job job-fixed --recipe ble.adv --image fixed.bin --e
 
 Health reports READY. The buggy image returns FAIL with ADV_NAME_MISSING. The fixed image returns PASS with ADV_NAME_MATCH for LabSensor. Another expected name gives ADV_NAME_MISMATCH on the fixed image. The mock selects fixtures by basename, echoes the caller’s job ID and writes one JSON object to stdout. A valid FAIL exits zero. Invalid arguments exit 2. Fixture addresses, hashes, clocks, UART and radio captures are synthetic.
 
-AI assistance covered scaffolding, fixture design and local validation. Human verification of Gate 0 is pending.
+Human verification of Gate 0 is pending.

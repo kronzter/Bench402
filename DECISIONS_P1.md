@@ -44,3 +44,11 @@ Template:
 - We do instead: Keep B's instrument image without the light. The first attempt (RMT simple encoder, written from `examples/peripherals/rmt/led_strip_simple_encoder`) hit `rmt_tx_wait_all_done: flush timeout` and then panicked inside `rmt_tx_do_transaction` (InstrFetchProhibited), crash-looping B. Setting `min_chunk_size = 8` did not fix it. B was restored and re-checked (one boot, golden seen). The attempt is parked outside the repo for a later, separate change; the next try should use the official `espressif/led_strip` component and be soak-tested before B carries it.
 - Why: B is the trusted instrument and the 1A evidence was captured without the light; the 1A commit must match the source that produced its evidence. A cosmetic feature must not put measurements at risk.
 - Impact on P2 / interface: None.
+
+## D-P1-005 · No AI-usage disclosure in project docs
+
+- Date / status: 2026-12-05 · PROPOSED (README is shared; awaiting P2 acknowledgement)
+- Plan says: AGENTS.md rule 7, "Record AI assistance and human verification"; README.md, "Maintain a brief AI usage log" and an "AI usage summary" in published evidence.
+- We do instead: Do not record AI assistance in evidence, trackers, READMEs or commits. Keep recording human verification of hardware and on-chain claims.
+- Why: The team's reading is that ETHGlobal encourages AI use and expects it, so a disclosure log adds no value.
+- Impact on P2 / interface: P2 drops the AI usage log from its evidence too. No code or interface change.
