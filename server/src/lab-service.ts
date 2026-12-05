@@ -38,7 +38,7 @@ import {
   type DecodedGuardEvent,
 } from './signet.ts';
 import type { EVMReceipt, TachiClient } from '@tachibtc/tachi-sdk-ts';
-import { durableCreate } from './operations.ts';
+import { durableCreate, syncDir } from './operations.ts';
 export const BASE_HEALTH = Object.freeze({
   service: 'bench402',
   benchId: 'bench402-01',
@@ -191,12 +191,7 @@ async function durableWriteReplace(filePath: string, data: unknown): Promise<voi
       await file.close();
     }
     await rename(temp, filePath);
-    const d = await open(dir, 'r');
-    try {
-      await d.sync();
-    } finally {
-      await d.close();
-    }
+    await syncDir(dir);
   } catch (err) {
     await unlink(temp).catch(() => {});
     throw err;

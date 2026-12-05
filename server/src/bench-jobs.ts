@@ -1,6 +1,6 @@
-import { mkdir, open, readFile, readdir, unlink } from 'node:fs/promises';
+import { mkdir, readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { durableCreate } from './operations.ts';
+import { durableCreate, syncDir } from './operations.ts';
 import {
   REPO_ROOT,
   admitImage,
@@ -130,15 +130,6 @@ function intentsEqual(a: BenchIntent, b: BenchIntent): boolean {
     a.expectedSource === b.expectedSource &&
     a.benchId === b.benchId
   );
-}
-
-async function syncDir(dirPath: string): Promise<void> {
-  const dir = await open(dirPath, 'r');
-  try {
-    await dir.sync();
-  } finally {
-    await dir.close();
-  }
 }
 
 async function ensureStoreDirs(storeDir: string): Promise<string> {

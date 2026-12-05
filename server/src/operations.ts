@@ -1,5 +1,16 @@
 import { mkdir, open, readFile, readdir, unlink, link } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
+export async function syncDir(dirPath: string): Promise<void> {
+  // Windows/libuv does not support opening or fsyncing directory handles via fs.open(dir, 'r').
+  if (process.platform === 'win32') return;
+  const dir = await open(dirPath, 'r');
+  try {
+    await dir.sync();
+  } finally {
+    await dir.close();
+  }
+}
+
 export async function durableCreate(path: string, data: unknown) {
   // Serialize before touching the filesystem; publish only a fully synced file.
   const serialized = JSON.stringify(data, null, 2) + '\n';
@@ -8,8 +19,7 @@ export async function durableCreate(path: string, data: unknown) {
   try {
     try { await file.writeFile(serialized); await file.sync(); } finally { await file.close(); }
     await link(temporary, path); // atomic, never overwrites an existing operation
-    const directory = await open(dirname(path), 'r');
-    try { await directory.sync(); } finally { await directory.close(); }
+    await syncDir(dirname(path));
   } finally { await unlink(temporary); }
 }
 // Fail closed after crashes: operator reconciles any signed hash before removing a stale lock.
@@ -17,8 +27,7 @@ export async function withSignerLock<T>(root: string, pubKey: string, action: ()
   // Parent must already exist; sync its new directory entry before any signing.
   try { await mkdir(root, { mode: 0o700 }); }
   catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
-  const parent = await open(dirname(root), 'r');
-  try { await parent.sync(); } finally { await parent.close(); }
+  await syncDir(dirname(root));
   const path = join(root, `${pubKey}.lock`);
   try { await durableCreate(path, { pid: process.pid, createdAt: new Date().toISOString() }); }
   catch { throw Error('Signer locked: reconcile existing operations before removing a stale lock'); }

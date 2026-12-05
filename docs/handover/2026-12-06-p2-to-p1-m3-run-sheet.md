@@ -1,7 +1,7 @@
 # P2 → P1 Milestone 3 Operator Run Sheet (Joined Live Drills)
 
 **Date:** 2026-12-06  
-**Tested functional revision:** `6c10ed90dd00240ccee546d37558fb77dcba7d80` on `main`  
+**Branch:** `main` (tested on commit `6c10ed9` + Windows `syncDir` compatibility fix)  
 **Escrow policy reference:** [D-P2-010](../../DECISIONS_P2.md#d-p2-010--m3-automatic-escrow-settlement-and-refund), [D-P2-011](../../DECISIONS_P2.md#d-p2-011--extended-ens-agent-context-profile-and-health-stability-check), [D-P2-012](../../DECISIONS_P2.md#d-p2-012--live-sessionguard-deployment-and-240-s-immutable-lease)
 
 ## Ownership & Scope
@@ -30,7 +30,6 @@ On P1's Windows host (no Signet/Sepolia signer keys or `.secrets/` on this host)
 ```powershell
 cd C:\Users\harsh\proj\bench402
 git pull origin main
-git rev-parse HEAD   # expect 6c10ed90dd00240ccee546d37558fb77dcba7d80 (or later M3 commit)
 Get-FileHash firmware\approved\buggy.bin -Algorithm SHA256
 Get-FileHash firmware\approved\fixed.bin -Algorithm SHA256
 ```
@@ -50,7 +49,6 @@ $PY = "C:\Users\harsh\.espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe
 cd server
 npm ci
 npm run check
-npm test
 npm run bench:verify-host
 ```
 

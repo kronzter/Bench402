@@ -1,10 +1,11 @@
 // Host preflight check: verifies locks, atomic persistence, secret-free runner env, stop/restart, and same-ID reconciliation in fixture mode before enabling hardware dispatch.
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createBenchJobService } from './bench-jobs.ts';
 import { buildChildEnv, createHardwareRunnerConfig, createMockRunnerConfig } from './bench-runner.ts';
+import failFixture from '../../schema/fixtures/bench-fail.json' with { type: 'json' };
 
 async function main() {
   const dir = await mkdtemp(join(tmpdir(), 'bench402-host-verify-'));
@@ -26,9 +27,28 @@ async function main() {
     });
     assert.ok(hwCfg.prefixArgs?.[0].endsWith('bench.py'));
 
-    // 2) Verify fixture mode health, atomic persistence, stop/restart, and same-ID reconciliation
+    // 2) Verify fixture mode health, atomic persistence, stop/restart, and same-ID reconciliation using cross-platform Node runner
+    const fixtureScript = join(dir, 'fixture-runner.mjs');
+    await writeFile(
+      fixtureScript,
+      `
+      const args = process.argv.slice(2);
+      if (args[0] === 'health') {
+        process.stdout.write(JSON.stringify({ version: 1, source: 'fixture', command: 'health', status: 'READY', benchId: 'bench402-fixture-01' }) + '\\n');
+        process.exit(0);
+      }
+      if (args[0] !== 'run') process.exit(2);
+      const jobId = args[args.indexOf('--job') + 1];
+      process.stdout.write(JSON.stringify({ ...${JSON.stringify(failFixture)}, jobId }) + '\\n');
+      process.exit(0);
+      `,
+    );
     const storeDir = join(dir, 'store');
-    const runnerConfig = createMockRunnerConfig();
+    const runnerConfig = {
+      ...createMockRunnerConfig(),
+      executable: process.execPath,
+      prefixArgs: [fixtureScript],
+    };
     const jobId = 'p2-m3-host-verify-01';
 
     let jobs = createBenchJobService({ storeDir, runnerConfig });
