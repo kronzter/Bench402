@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "source": "fixture",
+  "command": "run",
+  "jobId": "job-buggy",
+  "recipe": "ble.adv",
+  "expectedName": "LabSensor",
+  "outcome": "FAIL",
+  "flashedSha256": "a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+  "boards": {
+    "benchId": "bench402-fixture-01",
+    "dutSerialId": "fixture-uart-a",
+    "instrumentSerialId": "fixture-uart-b",
+    "dutAddress": "C2:40:20:00:00:01"
+  },
+  "control": {
+    "goldenBeaconSeen": true
+  },
+  "capture": {
+    "startedAt": "2026-01-01T00:00:00Z",
+    "durationMs": 5000,
+    "primaryPackets": [
+      {
+        "offsetMs": 110,
+        "advertiser": "C2:40:20:00:00:01",
+        "payloadHex": "020106"
+      }
+    ]
+  },
+  "uart": {
+    "excerpt": "advertising started"
+  },
+  "finding": {
+    "code": "ADV_NAME_MISSING",
+    "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+  }
+}

@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "bench402 bench CLI v1",
+  "description": "Each accepted command writes one JSON object to stdout. Capture offsets use milliseconds since window start. Primary packets must match the DUT address and fall inside the window. Consumers check these relationships and compare flashedSha256 with the admitted digest.",
+  "oneOf": [
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "source", "command", "status", "benchId"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"enum": ["fixture", "hardware"]},
+        "command": {"const": "health"},
+        "status": {"enum": ["READY", "BUSY", "UNAVAILABLE"]},
+        "benchId": {"type": "string", "minLength": 1}
+      }
+    },
+    {
+      "allOf": [
+        {"$ref": "#/$defs/run"},
+        {"$ref": "#/$defs/measurement"},
+        {
+          "type": "object",
+          "required": ["outcome", "finding"],
+          "properties": {
+            "outcome": {"const": "PASS"},
+            "finding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "detail"],
+              "properties": {"code": {"const": "ADV_NAME_MATCH"}, "detail": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    {
+      "allOf": [
+        {"$ref": "#/$defs/run"},
+        {"$ref": "#/$defs/measurement"},
+        {
+          "type": "object",
+          "required": ["outcome", "finding"],
+          "properties": {
+            "outcome": {"const": "FAIL"},
+            "finding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "detail"],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "ADV_NAME_MISSING",
+                    "ADV_NAME_MISMATCH",
+                    "ADV_FLAGS_INVALID",
+                    "ADV_PAYLOAD_MALFORMED"
+                  ]
+                },
+                "detail": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    {
+      "allOf": [
+        {"$ref": "#/$defs/run"},
+        {
+          "type": "object",
+          "required": ["outcome", "finding"],
+          "properties": {
+            "outcome": {"const": "INFRA_ERROR"},
+            "finding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "detail"],
+              "properties": {
+                "code": {
+                  "enum": [
+                    "ADV_NOT_SEEN",
+                    "CONTROL_BEACON_MISSING",
+                    "SCANNER_UNAVAILABLE",
+                    "BOARD_ID_MISMATCH",
+                    "FLASH_FAILED",
+                    "RESTORE_FAILED",
+                    "CAPTURE_INTERRUPTED"
+                  ]
+                },
+                "detail": {"type": "string", "minLength": 1}
+              }
+            },
+            "boards": {"$ref": "#/$defs/boards"},
+            "flashedSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+            "control": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["goldenBeaconSeen"],
+              "properties": {"goldenBeaconSeen": {"type": "boolean"}}
+            },
+            "uart": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["excerpt"],
+              "properties": {"excerpt": {"type": "string"}}
+            },
+            "capture": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["startedAt", "durationMs", "primaryPackets"],
+              "properties": {
+                "startedAt": {"type": "string", "format": "date-time"},
+                "durationMs": {"type": "integer", "minimum": 1},
+                "primaryPackets": {
+                  "type": "array",
+                  "minItems": 0,
+                  "items": {
+                    "type": "object",
+                    "additionalProperties": false,
+                    "required": ["offsetMs", "advertiser", "payloadHex"],
+                    "properties": {
+                      "offsetMs": {"type": "integer", "minimum": 0},
+                      "advertiser": {"type": "string", "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$"},
+                      "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {"properties": {"finding": {"properties": {"code": {"const": "ADV_NOT_SEEN"}}}}},
+          "then": {"properties": {"capture": {"properties": {"primaryPackets": {"maxItems": 0}}}}}
+        }
+      ],
+      "unevaluatedProperties": false
+    },
+    {
+      "allOf": [
+        {"$ref": "#/$defs/run"},
+        {
+          "type": "object",
+          "required": ["outcome", "finding"],
+          "properties": {
+            "outcome": {"const": "BUSY"},
+            "finding": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["code", "detail"],
+              "properties": {"code": {"const": "BENCH_BUSY"}, "detail": {"type": "string", "minLength": 1}}
+            }
+          }
+        }
+      ],
+      "unevaluatedProperties": false
+    }
+  ],
+  "$defs": {
+    "boards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["benchId", "dutSerialId", "instrumentSerialId", "dutAddress"],
+      "properties": {
+        "benchId": {"type": "string", "minLength": 1},
+        "dutSerialId": {"type": "string", "minLength": 1},
+        "instrumentSerialId": {"type": "string", "minLength": 1},
+        "dutAddress": {"type": "string", "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$"}
+      }
+    },
+    "capture": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["startedAt", "durationMs", "primaryPackets"],
+      "properties": {
+        "startedAt": {"type": "string", "format": "date-time"},
+        "durationMs": {"type": "integer", "minimum": 1},
+        "primaryPackets": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["offsetMs", "advertiser", "payloadHex"],
+            "properties": {
+              "offsetMs": {"type": "integer", "minimum": 0},
+              "advertiser": {"type": "string", "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$"},
+              "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+            }
+          }
+        }
+      }
+    },
+    "run": {
+      "type": "object",
+      "required": ["version", "source", "command", "jobId", "recipe", "expectedName"],
+      "properties": {
+        "version": {"const": 1},
+        "source": {"enum": ["fixture", "hardware"]},
+        "command": {"const": "run"},
+        "jobId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+        "recipe": {"const": "ble.adv"},
+        "expectedName": {"type": "string", "minLength": 1}
+      }
+    },
+    "measurement": {
+      "type": "object",
+      "required": ["flashedSha256", "boards", "control", "capture", "uart"],
+      "properties": {
+        "flashedSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "boards": {"$ref": "#/$defs/boards"},
+        "control": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["goldenBeaconSeen"],
+          "properties": {"goldenBeaconSeen": {"const": true}}
+        },
+        "capture": {"$ref": "#/$defs/capture"},
+        "uart": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["excerpt"],
+          "properties": {"excerpt": {"type": "string"}}
+        }
+      }
+    }
+  }
+}

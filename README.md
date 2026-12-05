@@ -1,0 +1,37 @@
+# bench402 · Developer workflow and demo evidence
+
+A coding agent hires a physical ESP32 bench by ENS name, buys a BLE test on Tachi Signet, and fixes firmware using an independent radio capture. Follow the [milestone tracker](TRACKER.md) for build order, acceptance checks, scope cuts and rehearsal.
+
+## Build the smallest inspectable integration
+
+| Task | Recommended implementation | Reason |
+|---|---|---|
+| Board control and classification | ESP-IDF firmware and direct serial access in the private bench runner. Run the hardware job from a repeatable command first. | The same captured packet and recipe should yield the same finding independent of a model. |
+| ENS and Tachi calls | Direct, version-pinned TypeScript clients. Use current ENSv2 deployment references and the Tachi SDK to resolve, reserve, check status and settle. Put secrets in the appropriate buyer or lab process. Share ABI and deployment configuration across clients. | You can reproduce the exact read, transaction and failure path in a test or from the CLI. |
+| Buyer agent interface | A thin MCP wrapper calling the same functions as the CLI. Start with resolve_lab, precheck_firmware and run_on_hardware. The last tool returns the structured receipt and finding or a resumable run ID. Keep payment policy inside the toolkit and contract. | The coding agent gets observations it can act on. One implementation underlies both the agent demo and debugging. |
+| Sponsor tooling and skills | Use ENS machine-readable docs or Tachi’s hosted MCP for development lookups and diagnostic reads when helpful. Use deterministic scripts for deploy, preflight and rehearsal. A custom skill can document a proven, repeated procedure later. | The prize evidence is live discovery and a paid physical job. Tool installation alone supplies neither. |
+| Lab transport and UI | Serve real HTTP 402 quotes and a status endpoint from the lab. Advertise the matching transport in ENS. Only publish an MCP endpoint record if that URL serves MCP. The browser polls the same run ID and never signs on behalf of the lab. | One console can explain both the hardware finding and what the buyer paid for. |
+
+For SDK behavior check the installed version and primary docs before coding. Treat the custom escrow-reserve scheme as a bench402 HTTP 402 protocol. Claim standard x402 interoperability only after an independent compatible client completes a test. [ENS AI documentation](https://docs.ens.domains/building-with-ai/) · [ENSv2 overview](https://docs.ens.domains/ensv2/overview) · [Tachi EVM guide](https://docs.tachibtc.com/evm/).
+
+## Show your work as you go
+
+After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Maintain a brief AI usage log with tool, contribution and human verification. Distinguish the coding assistant used during development from the buyer agent that acted during the demo.
+
+| Claim | Evidence to publish after it exists |
+|---|---|
+| ENSv2 found the lab | Public live URL, exact registered name and network, resolver output, timestamp, resolved endpoint used by the buyer, and source permalink to the resolution call. Show the buyer declining a quote with a mismatched payee. |
+| Tachi sold a hardware test | Signet contract address and deployment link, 402 quote, reserve and settle links, run ID, token amount, and source permalink to the payment and verification calls. Link a real failed receipt if captured. |
+| The agent used real evidence | UART and independent BLE capture from each run, firmware hashes, finding, agent tool-call sequence and repair diff. Show payment status separately from test outcome. |
+| The system handled failure | Record one duplicate request and one instrument failure, showing bench count, original run ID and refund state. Distinguish a chain-confirmed refund from one still pending. |
+| Which work the team did | Short chronological commit history, AI usage summary, partner-specific developer feedback and limitations. Record the actual error and workaround when an integration costs time. |
+
+## Release checklist
+
+- [ ] Run the public demo in a fresh browser outside the lab network. Use one-click fixtures, bounded testnet sessions and a busy response for a second concurrent visitor. Test the actual link that will be submitted.
+- [ ] Put the live URL, recording and proof from one complete run at the top of this README when they exist. Include exact setup and rehearsal commands verified from a clean checkout. Inspect all links and remove placeholder claims.
+- [ ] Use one clear action per console state. Place physical evidence next to the UART log, chain state next to the quote, and partner source links next to the relevant action. Check mobile width and browser errors.
+- [ ] Re-run the paid pair after the final functional edit. Record commit, test counts and environments. Check that receipts and screenshots contain no keys or tokens used for access.
+- [ ] Submit a working live ENS demo and a Tachi Signet contract with an end-to-end run. Record a 2–4 minute video and describe each partner integration and developer experience separately. Keep the bench reachable for asynchronous judging.
+
+[Official prize requirements](https://ethglobal.com/events/agenticmarkets/prizes) · [Event submission guidance](https://ethglobal.com/events/agenticmarkets/info/details)

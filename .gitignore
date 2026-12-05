@@ -1,0 +1,28 @@
+# Local planning and agent notes
+/AGENTS.md
+/BUILD_V1.md
+/CLAUDE.md
+/EXTENSIONS_V2.md
+/HIL402_TWO_PERSON_PLAN.md
+/IDEA.md
+/MVP_ACTION_PLAN.md
+
+# Credentials and local environment
+.env*
+secrets/
+.secrets/
+*.pem
+*.key
+*.keystore
+*.p12
+*.pfx
+*.mnemonic
+wallets/
+
+# Editor and OS files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log

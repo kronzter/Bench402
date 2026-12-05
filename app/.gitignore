@@ -1,0 +1,10 @@
+dist/
+node_modules/
+.next/
+.expo/
+*.tsbuildinfo
+android/.gradle/
+android/build/
+android/app/build/
+ios/build/
+ios/Pods/

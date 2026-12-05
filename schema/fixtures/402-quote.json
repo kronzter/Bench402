@@ -1,0 +1,29 @@
+{
+  "x402Version": 1,
+  "error": "Payment reservation required",
+  "accepts": [
+    {
+      "scheme": "escrow-reserve",
+      "network": "tachi-signet",
+      "maxAmountRequired": "20000",
+      "resource": "https://bench402.example/runs",
+      "description": "ESP32-S3 BLE advertising test",
+      "mimeType": "application/json",
+      "payTo": "0x0000000000000000000000000000000000000001",
+      "maxTimeoutSeconds": 120,
+      "asset": "0x0000000000000000000000000000000000000002",
+      "extra": {
+        "source": "fixture",
+        "chainId": "0x54434849",
+        "guard": "0x0000000000000000000000000000000000000003",
+        "assetSymbol": "TestUSD",
+        "assetDecimals": 6,
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "firmwareHash": "0xa1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1",
+        "quoteHash": "0xc3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3c3",
+        "quoteExpiresAt": 1893456000
+      }
+    }
+  ]
+}
