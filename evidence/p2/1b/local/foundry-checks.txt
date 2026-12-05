@@ -1,0 +1,51 @@
+UTC: 2026-12-05T13:37:54.571233+00:00
+Revision: 1cf1aa585ce2f4e9a73bceb3751d5844a4d02eba
+Environment: local only; cwd=contracts; no live writes
+Tool versions: Node25.2.1/npm11.7.0/TypeScript5.9.3/viem2.58.10/TachiSDK0.3.0; Foundry1.7.1/solc0.8.30/Cancun/optimizer200
+
+$ forge fmt --check
+
+exit=0
+
+$ forge lint
+No files changed, compilation skipped
+
+exit=0
+
+$ forge test --fuzz-runs 512
+No files changed, compilation skipped
+
+Ran 6 tests for test/TestUSD.t.sol:TestUSDTest
+[PASS] testBoundedApprovalSpentAndTransfer() (gas: 106008)
+[PASS] testFuzzTransferConservation(uint128,uint128) (runs: 512, μ: 81500, ~: 84416)
+[PASS] testMintIncreasesBuyerExactly60000AndUsesSixDecimals() (gas: 61015)
+[PASS] testUnauthorizedMintRejected() (gas: 11967)
+[PASS] testUnlimitedApprovalRejectedAndZeroApprovalAllowed() (gas: 15564)
+[PASS] testZeroRecipientAndInsufficientBalanceRejected() (gas: 13071)
+Suite result: ok. 6 passed; 0 failed; 0 skipped; finished in 45.41ms (14.02ms CPU time)
+
+Ran 19 tests for test/SessionGuard.t.sol:SessionGuardTest
+[PASS] testCastEncodingVectorMatchesSolidity() (gas: 13458)
+[PASS] testCloseCannotWithdrawLiveReservationEvenAfterSessionExpiry() (gas: 244294)
+[PASS] testDuplicateQuoteIdCannotReserveChangedTerms() (gas: 209146)
+[PASS] testFuzzTerminalConservation(uint8,bytes32) (runs: 512, μ: 248778, ~: 240016)
+[PASS] testInvalidOutcomeDoesNotPay() (gas: 205335)
+[PASS] testLabRefundReturnsReservedFundsOnceAndCloseRecoversRemainder() (gas: 244800)
+[PASS] testOpenRequiresExactFundedAllowance() (gas: 122514)
+[PASS] testQuoteAcceptedImmediatelyBeforeExpiry() (gas: 189547)
+[PASS] testQuoteExpiresAtExactBoundary() (gas: 32819)
+[PASS] testQuoteHashBindsEveryTermAndDomain() (gas: 1329259)
+[PASS] testSessionExpiryAndUnknownSession() (gas: 23097)
+[PASS] testSettleAtLeaseExpiryRefusedBuyerKeepsTimeoutClaim() (gas: 239599)
+[PASS] testSettleImmediatelyBeforeLeaseThenTimeoutCannotTransfer() (gas: 236894)
+[PASS] testTimeoutBeforeLeaseRefusedAtLeaseRefundsOnce() (gas: 246354)
+[PASS] testTwoLiveReservationsRemainEscrowedUntilEachTerminal() (gas: 441607)
+[PASS] testTwoRunsPayFailAndPassThirdReachesCapThenClose() (gas: 459360)
+[PASS] testUnauthorizedSettlementAndRefund() (gas: 206371)
+[PASS] testWrongCallerCannotReserveOrClose() (gas: 33487)
+[PASS] testWrongTermsRejected() (gas: 60925)
+Suite result: ok. 19 passed; 0 failed; 0 skipped; finished in 45.60ms (52.39ms CPU time)
+
+Ran 2 test suites in 46.89ms (91.00ms CPU time): 25 tests passed, 0 failed, 0 skipped (25 total tests)
+
+exit=0

@@ -1,0 +1,60 @@
+UTC: 2026-12-05T13:37:45.969102+00:00
+Revision: 1cf1aa585ce2f4e9a73bceb3751d5844a4d02eba
+Environment: local only; cwd=server; no live writes
+Tool versions: Node25.2.1/npm11.7.0/TypeScript5.9.3/viem2.58.10/TachiSDK0.3.0; Foundry1.7.1/solc0.8.30/Cancun/optimizer200
+
+$ npm run check
+
+> check
+> tsc --noEmit
+
+
+exit=0
+
+$ npm test
+
+> test
+> node --import tsx --test test/*.test.ts
+
+✔ GET /health serves read-only bench status (40.354887ms)
+✔ name-only resolution validates records and service (210.625323ms)
+✔ missing endpoint (0.74778ms)
+✔ missing receiving address (0.253827ms)
+✔ unreachable endpoint (0.446004ms)
+✔ unrelated HTTP 200 (0.577423ms)
+✔ wrong network (0.183274ms)
+✔ non-HTTPS endpoint (0.180471ms)
+✔ default EVM fallback is refused without explicit chain record (0.342492ms)
+✔ publisher rejects a readback different from the intended lab (0.734628ms)
+✔ CLI never prints RPC URL tokens on network failure (2268.652448ms)
+✔ signer concurrency and unresolved operations fail closed (43.064252ms)
+✔ failed serialization cannot leave a completed operation marker (9.61119ms)
+✔ TypeScript encoding matches cast and Solidity fixed vector (8.843889ms)
+✔ committed mint with exact effect and matching event (3.924938ms)
+✔ failed execution rejected (0.533384ms)
+✔ wrong recipient rejected (0.325991ms)
+✔ pending stays open (0.175794ms)
+✔ wrong balance or decimals rejected (0.180633ms)
+✔ public mint proof never copies private signed-journal fields (0.292125ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 3442.506179
+
+exit=0
+
+$ npm run test:anvil
+
+> test:anvil
+> node --import tsx src/anvil-check.ts
+
+LOCAL_PASS: two settlements paid 40000; remaining 20000 returned; third distinct quote simulation reverted RunCapExceeded
+LOCAL_PASS: lab refund returned 20000; closing returned unused 40000; escrow zero
+LOCAL_PASS: buyer timeout returned 20000; closing returned unused 40000; escrow zero
+{"environment":"Anvil only","tokenAddress":"0x5fbdb2315678afecb367f032d93f642f64180aa3","guardAddress":"0xe7f1725e7734ce288f8367e1bb143e90bb3f0512","finalLabBalance":"40000","finalBuyerBalance":"140000"}
+
+exit=0

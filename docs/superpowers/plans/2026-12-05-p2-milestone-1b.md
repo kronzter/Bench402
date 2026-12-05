@@ -10,6 +10,10 @@
 
 **Spec.** Use the [MVP action plan](../../../MVP_ACTION_PLAN.md), [two-person agreement](../../../HIL402_TWO_PERSON_PLAN.md) and [P2 tracker](../../../TRACKER_P2.md) for scope. Use [BUILD_V1](../../../BUILD_V1.md) for component details and the [README](../../../README.md) for evidence requirements. Follow the [P1 plan](2026-12-05-p1-milestone-1a.md) and [incoming handoff](../../handover/2026-12-05-p1-to-p2-after-1a.md) for the delivery workflow.
 
+## Execution status — 2026-12-05
+
+Local implementation and verification: [evidence index](../../../evidence/p2/1b/README.md). Live provisioning and human network verification remain open; use the [operator runbook](../../handover/2026-12-05-p2-1b-provisioning.md). Checkboxes below are marked only for fully observed local steps. Mixed local/live steps remain unchecked. D-P1-001 is accepted; D-P1-005 is left unaccepted under explicit AGENTS rule 7 (D-P2-001). Guard deployment exceeds Signet's cap and remains local-only until milestone 3 compaction (D-P2-004).
+
 ## Global constraints
 
 - Keep the Gate 0 CLI and [measurement schema](../../../schema/bench-v1.schema.json) locked. The [quote fixture](../../../schema/fixtures/402-quote.json) illustrates six-decimal pricing and field shapes. Its addresses, resource URL, hashes and clocks are synthetic.
@@ -19,14 +23,14 @@
 
 ## 1. Accept P1's completed 1A
 
-- [ ] Compare [P1's tracker](../../../TRACKER_P1.md), [P1 decisions](../../../DECISIONS_P1.md) and [hardware evidence](../../../evidence/p1/1a/README.md). Replay from the repository root with Python and jsonschema available. Save the revision, command, output and exit status under `evidence/p2/1b/local/`.
+- [x] Compare [P1's tracker](../../../TRACKER_P1.md), [P1 decisions](../../../DECISIONS_P1.md) and [hardware evidence](../../../evidence/p1/1a/README.md). Replay from the repository root with Python and jsonschema available. Save the revision, command, output and exit status under `evidence/p2/1b/local/`.
 
   ```sh
   PYTHONPATH=firmware/runner python3 firmware/runner/verify_1a.py evidence/p1/1a/bench-fail.json evidence/p1/1a/bench-pass.json
   ```
 
-- [ ] Expect schema-valid records and raw-log reproduction of 45 buggy primary packets with `FAIL / ADV_NAME_MISSING` and 44 fixed primary packets with `PASS / ADV_NAME_MATCH`. Check distinct job IDs and flashed SHA-256 values, identical boards, DUT address, expected name `LabSensor`, recipe and 5,000 ms window. Scan responses are separate from primary evidence. Record this as local replay of P1's hardware captures. Link P1's reported source revision `d2e160a` and phone-scanner check.
-- [ ] On success update the shared [tracker](../../../TRACKER.md) 1A row to `LIVE_HARDWARE` with P1's proof and P2's replay. Retain P2's ownership dash for 1A. If replay disagrees, record exactly which record or field failed and continue the independent network work.
+- [x] Expect schema-valid records and raw-log reproduction of 45 buggy primary packets with `FAIL / ADV_NAME_MISSING` and 44 fixed primary packets with `PASS / ADV_NAME_MATCH`. Check distinct job IDs and flashed SHA-256 values, identical boards, DUT address, expected name `LabSensor`, recipe and 5,000 ms window. Scan responses are separate from primary evidence. Record this as local replay of P1's hardware captures. Link P1's reported source revision `d2e160a` and phone-scanner check.
+- [x] On success update the shared [tracker](../../../TRACKER.md) 1A row to `LIVE_HARDWARE` with P1's proof and P2's replay. Retain P2's ownership dash for 1A. If replay disagrees, record exactly which record or field failed and continue the independent network work.
 - [ ] Record P2 acknowledgement of D-P1-001 (Python runner with stable subprocess CLI) and D-P1-005 (team-approved disclosure change). Reconcile rule 7 in [AGENTS.md](../../../AGENTS.md) with the approved decision. Preserve human verification and applicable event submission requirements. In the outgoing handoff confirm the admitted artifact will be the exact binary file, its digest will be compared, and job IDs may use the schema's full 1–128-character range.
 
 ## 2. Start provisioning and establish the build
@@ -39,8 +43,8 @@
 | Before external discovery test | Hosting or tunnel access for a public HTTPS service, plus a second network or independent client. | Deploy the status handler, establish its stable URL and confirm external reachability before publishing records. |
 | Before closeout | Human review of the resolver result, endpoint response, committed write and balance change. | Supply read-only reproduction commands, collect the actual observations and record who checked them and when. |
 
-- [ ] Use the [ENS documentation index](https://docs.ens.domains/llms.txt), [ENSv2 developer guide](https://docs.ens.domains/ensv2/tutorial-app-developers/) and [deployment table](https://docs.ens.domains/learn/deployments/) for ENS reads and registration. Use the [Tachi SDK](https://docs.tachibtc.com/) and [EVM guide](https://docs.tachibtc.com/evm/) for deposits, signing, receipts and state reads. These direct sources cover 1B. Context7, the Tachi MCP and a separate Tachi skill are optional.
-- [ ] Read [server instructions](../../../server/AGENTS.md) and [contract instructions](../../../contracts/AGENTS.md). Put TypeScript commands and tests in `server/` and Foundry sources and tests in `contracts/`. Commit manifests, lockfiles and the public ABI used by the client. Record actual Node, SDK, compiler and Foundry versions with evidence. Compile for a Tachi-supported EVM target and check deployment gas against Signet limits.
+- [x] Use the [ENS documentation index](https://docs.ens.domains/llms.txt), [ENSv2 developer guide](https://docs.ens.domains/ensv2/tutorial-app-developers/) and [deployment table](https://docs.ens.domains/learn/deployments/) for ENS reads and registration. Use the [Tachi SDK](https://docs.tachibtc.com/) and [EVM guide](https://docs.tachibtc.com/evm/) for deposits, signing, receipts and state reads. These direct sources cover 1B. Context7, the Tachi MCP and a separate Tachi skill are optional.
+- [x] Read [server instructions](../../../server/AGENTS.md) and [contract instructions](../../../contracts/AGENTS.md). Put TypeScript commands and tests in `server/` and Foundry sources and tests in `contracts/`. Commit manifests, lockfiles and the public ABI used by the client. Record actual Node, SDK, compiler and Foundry versions with evidence. Compile for a Tachi-supported EVM target and check deployment gas against Signet limits.
 
 ## 3. Prove ENS discovery from the name alone
 
@@ -51,17 +55,17 @@
 
 ## 4. Prove a committed Signet write
 
-- [ ] Implement and test a six-decimal TestUSD with standard transfer and bounded approval support and lab-authorized minting. Tests must show the intended buyer balance increase, correct decimals, and rejection of an unauthorized mint. Export the compiled ABI and bytecode for the client.
+- [x] Implement and test a six-decimal TestUSD with standard transfer and bounded approval support and lab-authorized minting. Tests must show the intended buyer balance increase, correct decimals, and rejection of an unauthorized mint. Export the compiled ABI and bytecode for the client.
 - [ ] Use the pinned Tachi SDK against Signet. Verify network identity and expected sender, estimate gas, deploy the tested bytecode, confirm successful committed deployment and check runtime code. From `server/`, expose separate commands `npm run signet:deploy`, `npm run signet:mint` and `npm run signet:verify`. Set public contract, recipient and transaction identifiers in the verifier's public configuration. Only the first two commands need a signer.
 - [ ] Read the buyer's balance before minting. Mint 60,000 atomic units to the buyer. Persist the operation ID, intended terms and signed transaction identifier locally before broadcast. Serialize writes per signer and refresh spendable inputs after deployment. On a lost response, query the original transaction and its receipt before taking further action.
 - [ ] Wait for successful execution and committed status. Use a fresh read-only client to read decimals and buyer balance at the deployed address. Require an exact increase of 60,000 atomic units and a matching mint event. Save deployment and mint identifiers, contract, recipient, before/after balances, commitment observation, timestamp and explorer links where available under `evidence/p2/1b/signet/`. Test the verifier with a failed receipt, wrong recipient and pending write. A pending write remains open for reconciliation.
 
 ## 5. Exercise the session guard on Anvil while provisioning
 
-- [ ] Write Foundry tests first for the MVP session guard. Open a funded 60,000-unit session through a bounded allowance. Reserve two distinct quotes at 20,000 each and settle both. Assert a lab increase of 40,000 and 20,000 remaining. A third valid, distinct quote must reach the two-run-cap refusal. Close the session and recover the unspent balance.
-- [ ] Use fresh sessions for duplicate quote, wrong caller, expired quote, unauthorized settlement, lab refund and buyer timeout tests. Check escrow balances before and after each terminal operation. A live reservation cannot be withdrawn by closing the session. Test immediately before and at lease expiry, and verify settle and timeout cannot both transfer funds for one reservation.
-- [ ] Run the same open/reserve/settle, refund and timeout paths from the TypeScript client on Anvil using the exported ABI. Include an expected refusal, and assert the observed revert reason and final balances. Save the actual Anvil startup and client commands with their outputs. Keep this local exercise independent of the live Signet mint.
-- [ ] From `contracts/`, run `forge fmt --check`, `forge lint` and `forge test --fuzz-runs 512`. Check relevant storage layouts and cross-runtime encoding vectors. Commit the working contract, client tests and reproduction steps together. Label these results `LOCAL_PASS`.
+- [x] Write Foundry tests first for the MVP session guard. Open a funded 60,000-unit session through a bounded allowance. Reserve two distinct quotes at 20,000 each and settle both. Assert a lab increase of 40,000 and 20,000 remaining. A third valid, distinct quote must reach the two-run-cap refusal. Close the session and recover the unspent balance.
+- [x] Use fresh sessions for duplicate quote, wrong caller, expired quote, unauthorized settlement, lab refund and buyer timeout tests. Check escrow balances before and after each terminal operation. A live reservation cannot be withdrawn by closing the session. Test immediately before and at lease expiry, and verify settle and timeout cannot both transfer funds for one reservation.
+- [x] Run the same open/reserve/settle, refund and timeout paths from the TypeScript client on Anvil using the exported ABI. Include an expected refusal, and assert the observed revert reason and final balances. Save the actual Anvil startup and client commands with their outputs. Keep this local exercise independent of the live Signet mint.
+- [x] From `contracts/`, run `forge fmt --check`, `forge lint` and `forge test --fuzz-runs 512`. Check relevant storage layouts and cross-runtime encoding vectors. Commit the working contract, client tests and reproduction steps together. Label these results `LOCAL_PASS`.
 
 ## 6. Verify, update trackers and hand off
 
