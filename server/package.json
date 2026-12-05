@@ -8,6 +8,8 @@
   "scripts": {
     "start": "node --import tsx src/status.ts",
     "bench": "node --import tsx src/bench-cli.ts",
+    "bench:verify-host": "node --import tsx src/host-verify.ts",
+    "buyer": "node --import tsx src/buyer-cli.ts",
     "check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
