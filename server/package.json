@@ -10,7 +10,13 @@
     "check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
-    "ens:publish": "node --import tsx src/ens-publish.ts"
+    "ens:publish": "node --import tsx src/ens-publish.ts",
+    "signet:deploy": "node --import tsx src/signet-write.ts deploy",
+    "signet:mint": "node --import tsx src/signet-write.ts mint",
+    "signet:verify": "node --import tsx src/signet-verify.ts",
+    "signet:preflight": "node --import tsx src/signet-preflight.ts",
+    "signet:reconcile": "node --import tsx src/signet-reconcile.ts",
+    "test:anvil": "node --import tsx src/anvil-check.ts"
   },
   "dependencies": {
     "viem": "2.58.10",
