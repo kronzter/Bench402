@@ -1,0 +1,752 @@
+{
+  "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+  "jobId": "p2-m3-live-fail-01",
+  "sessionId": "3",
+  "runId": "3",
+  "evidenceHash": "0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11",
+  "frozenEvidence": {
+    "version": "bench402.evidence.v1",
+    "jobId": "p2-m3-live-fail-01",
+    "jobIdHash": "0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90",
+    "approvedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+    "reservation": {
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "chainId": "1413695561",
+      "sessionId": "3",
+      "runId": "3",
+      "reserveTx": "00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+      "quoteHash": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "amount": "20000",
+      "jobId": "p2-m3-live-fail-01",
+      "jobIdHash": "0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90"
+    },
+    "record": {
+      "version": 1,
+      "source": "hardware",
+      "command": "run",
+      "jobId": "p2-m3-live-fail-01",
+      "recipe": "ble.adv",
+      "expectedName": "LabSensor",
+      "outcome": "FAIL",
+      "flashedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "boards": {
+        "benchId": "bench402-01",
+        "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+        "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+        "dutAddress": "94:A9:90:1C:80:52"
+      },
+      "control": {
+        "goldenBeaconSeen": true
+      },
+      "capture": {
+        "startedAt": "2026-12-05T22:09:56.533Z",
+        "durationMs": 5000,
+        "primaryPackets": [
+          {
+            "offsetMs": 218,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 319,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 424,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 526,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 632,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 735,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 836,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 940,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1050,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1151,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1256,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1367,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1470,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1573,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1681,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1786,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1886,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2090,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2198,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2307,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2415,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2515,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2617,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2720,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2827,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2934,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3040,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3145,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3351,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3458,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3669,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3778,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3883,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3994,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4102,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4205,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4309,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4410,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4512,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4617,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4718,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4819,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4930,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          }
+        ]
+      },
+      "uart": {
+        "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+      },
+      "finding": {
+        "code": "ADV_NAME_MISSING",
+        "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+      }
+    }
+  },
+  "publicRun": {
+    "jobId": "p2-m3-live-fail-01",
+    "status": "completed",
+    "quote": {
+      "jobId": "p2-m3-live-fail-01",
+      "jobIdHash": "0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90",
+      "source": "hardware",
+      "image": "buggy",
+      "expectedName": "LabSensor",
+      "admittedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "sessionId": "3",
+      "quoteHash": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582",
+      "expiresAt": "1796508671",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "amount": "20000"
+    },
+    "reservation": {
+      "runId": "3",
+      "sessionId": "3",
+      "reserveTx": "00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+      "quoteHash": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582",
+      "leaseDeadline": "1796508802",
+      "verifiedAt": "2026-12-05T22:09:31.026Z"
+    },
+    "outcome": "FAIL",
+    "finding": {
+      "code": "ADV_NAME_MISSING",
+      "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+    },
+    "record": {
+      "version": 1,
+      "source": "hardware",
+      "command": "run",
+      "jobId": "p2-m3-live-fail-01",
+      "recipe": "ble.adv",
+      "expectedName": "LabSensor",
+      "outcome": "FAIL",
+      "flashedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "boards": {
+        "benchId": "bench402-01",
+        "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+        "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+        "dutAddress": "94:A9:90:1C:80:52"
+      },
+      "control": {
+        "goldenBeaconSeen": true
+      },
+      "capture": {
+        "startedAt": "2026-12-05T22:09:56.533Z",
+        "durationMs": 5000,
+        "primaryPackets": [
+          {
+            "offsetMs": 218,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 319,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 424,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 526,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 632,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 735,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 836,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 940,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1050,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1151,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1256,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1367,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1470,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1573,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1681,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1786,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1886,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2090,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2198,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2307,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2415,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2515,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2617,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2720,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2827,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2934,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3040,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3145,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3351,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3458,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3669,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3778,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3883,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3994,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4102,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4205,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4309,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4410,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4512,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4617,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4718,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4819,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4930,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          }
+        ]
+      },
+      "uart": {
+        "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+      },
+      "finding": {
+        "code": "ADV_NAME_MISSING",
+        "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+      }
+    },
+    "completedAt": "2026-12-05T22:10:16.632Z",
+    "settlement": {
+      "version": 1,
+      "kind": "settlement",
+      "jobId": "p2-m3-live-fail-01",
+      "runId": "3",
+      "outcome": "FAIL",
+      "evidenceHash": "0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11",
+      "txHash": "2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+      "state": "committed",
+      "explorer": "https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+      "settledAt": "2026-12-05T22:10:31.237Z"
+    }
+  },
+  "txs": {
+    "openSession": {
+      "hash": "e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+        "height": 2095831,
+        "tx_index": 0,
+        "block_time": 1796508515,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 95493,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 79577,
+        "fee_sats": 80,
+        "refund_sats": 16,
+        "refund_vtxo_id": "b2a90b9915d80c26459faeb22aabb4470db4781f58835a20bbd947ebea597c6e",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000003",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+              "0x0000000000000000000000000000000000000000000000000000000000000003",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b149969"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "SessionOpened",
+          "args": {
+            "sessionId": "3",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "budget": "60000",
+            "expiresAt": "1796512105"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T22:10:35.931Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4"
+    },
+    "reserve": {
+      "hash": "00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+        "height": 2095840,
+        "tx_index": 0,
+        "block_time": 1796508562,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 102452,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 85376,
+        "fee_sats": 86,
+        "refund_sats": 17,
+        "refund_vtxo_id": "b6cba6ff5a751fbfb9ee754656dddd2fd3bacf234df14c28b2ad270a1004431c",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000003",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+              "0x0000000000000000000000000000000000000000000000000000000000000003",
+              "0x0000000000000000000000000000000000000000000000000000000000000003",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a5205828a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b148c82"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunReserved",
+          "args": {
+            "runId": "3",
+            "sessionId": "3",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "quoteHash": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582",
+            "jobId": "0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90",
+            "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+            "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+            "amount": "20000",
+            "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+            "leaseDeadline": "1796508802"
+          },
+          "logIndex": 0
+        }
+      ],
+      "checkedAt": "2026-12-05T22:10:35.221Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6"
+    },
+    "settle": {
+      "hash": "2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+        "height": 2095852,
+        "tx_index": 0,
+        "block_time": 1796508624,
+        "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "bitcoin_address": "tb1pfv0wj8gmjnk8nkaufc7wx0ckes42upxpqq8ywe9dps7f44wnn9sqvnxm0y",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 80726,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 67271,
+        "fee_sats": 68,
+        "refund_sats": 13,
+        "refund_vtxo_id": "2ea91749cb171001487e584f12e9f79246ba09d17674eb6e9c26c80fc59b544d",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xab19956e722ed4d584356c7aadca90fded64d98cfde36707dc8ba5f5d6c548b8",
+              "0x0000000000000000000000000000000000000000000000000000000000000003"
+            ],
+            "data": "0x00000000000000000000000000000000000000000000000000000000000000028519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunSettled",
+          "args": {
+            "runId": "3",
+            "outcome": 2,
+            "evidenceHash": "0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T22:10:35.220Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8"
+    }
+  },
+  "session3After": {
+    "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+    "available": "40000",
+    "expiresAt": "1796512105",
+    "runCount": 1,
+    "liveReservations": 0,
+    "closed": false
+  },
+  "balancesAfter": {
+    "buyer": "0",
+    "lab": "20000",
+    "guard": "40000"
+  }
+}

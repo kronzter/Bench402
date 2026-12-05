@@ -1,0 +1,802 @@
+{
+  "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+  "jobId": "p2-m3-live-refund-01",
+  "sessionId": "1",
+  "runId": "1",
+  "reasonHash": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0",
+  "frozenRefundReason": {
+    "version": "bench402.refund.v1",
+    "jobId": "p2-m3-live-refund-01",
+    "jobIdHash": "0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3",
+    "approvedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+    "reservation": {
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "chainId": "1413695561",
+      "sessionId": "1",
+      "runId": "1",
+      "reserveTx": "3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+      "quoteHash": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "amount": "20000",
+      "jobId": "p2-m3-live-refund-01",
+      "jobIdHash": "0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3"
+    },
+    "code": "RESTORE_FAILED",
+    "detail": "SerialException during restore: ClearCommError failed (OSError(22, 'A device which does not exist was specified.', None, 433))",
+    "diagnostics": {
+      "record": {
+        "version": 1,
+        "source": "hardware",
+        "command": "run",
+        "jobId": "p2-m3-live-refund-01",
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "flashedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+        "boards": {
+          "benchId": "bench402-01",
+          "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+          "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+          "dutAddress": "94:A9:90:1C:80:52"
+        },
+        "control": {
+          "goldenBeaconSeen": true
+        },
+        "capture": {
+          "startedAt": "2026-12-05T21:51:57.139Z",
+          "durationMs": 5000,
+          "primaryPackets": [
+            {
+              "offsetMs": 220,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 321,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 424,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 526,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 630,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 732,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 835,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 937,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1045,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1155,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1255,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1364,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1465,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1567,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1676,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1778,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1878,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2093,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2201,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2303,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2408,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2508,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2614,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2715,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2929,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3031,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3131,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3239,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3347,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3565,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3675,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3782,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3888,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3997,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4105,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4205,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4307,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4412,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4513,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4617,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4718,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4820,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4929,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            }
+          ]
+        },
+        "uart": {
+          "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+        },
+        "outcome": "INFRA_ERROR",
+        "finding": {
+          "code": "RESTORE_FAILED",
+          "detail": "SerialException during restore: ClearCommError failed (OSError(22, 'A device which does not exist was specified.', None, 433))"
+        }
+      }
+    }
+  },
+  "publicRun": {
+    "jobId": "p2-m3-live-refund-01",
+    "status": "completed",
+    "quote": {
+      "jobId": "p2-m3-live-refund-01",
+      "jobIdHash": "0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3",
+      "source": "hardware",
+      "image": "buggy",
+      "expectedName": "LabSensor",
+      "admittedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "sessionId": "1",
+      "quoteHash": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be",
+      "expiresAt": "1796507596",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "amount": "20000"
+    },
+    "reservation": {
+      "runId": "1",
+      "sessionId": "1",
+      "reserveTx": "3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+      "quoteHash": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be",
+      "leaseDeadline": "1796507722",
+      "verifiedAt": "2026-12-05T21:51:31.850Z"
+    },
+    "outcome": "INFRA_ERROR",
+    "finding": {
+      "code": "RESTORE_FAILED",
+      "detail": "SerialException during restore: ClearCommError failed (OSError(22, 'A device which does not exist was specified.', None, 433))"
+    },
+    "record": {
+      "version": 1,
+      "source": "hardware",
+      "command": "run",
+      "jobId": "p2-m3-live-refund-01",
+      "recipe": "ble.adv",
+      "expectedName": "LabSensor",
+      "flashedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "boards": {
+        "benchId": "bench402-01",
+        "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+        "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+        "dutAddress": "94:A9:90:1C:80:52"
+      },
+      "control": {
+        "goldenBeaconSeen": true
+      },
+      "capture": {
+        "startedAt": "2026-12-05T21:51:57.139Z",
+        "durationMs": 5000,
+        "primaryPackets": [
+          {
+            "offsetMs": 220,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 321,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 424,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 526,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 630,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 732,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 835,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 937,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1045,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1155,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1255,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1364,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1465,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1567,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1676,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1778,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1878,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2093,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2201,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2303,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2408,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2508,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2614,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2715,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2929,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3031,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3131,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3239,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3347,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3565,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3675,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3782,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3888,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3997,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4105,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4205,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4307,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4412,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4513,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4617,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4718,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4820,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4929,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          }
+        ]
+      },
+      "uart": {
+        "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+      },
+      "outcome": "INFRA_ERROR",
+      "finding": {
+        "code": "RESTORE_FAILED",
+        "detail": "SerialException during restore: ClearCommError failed (OSError(22, 'A device which does not exist was specified.', None, 433))"
+      }
+    },
+    "completedAt": "2026-12-05T21:52:15.688Z",
+    "settlement": {
+      "version": 1,
+      "kind": "refund",
+      "jobId": "p2-m3-live-refund-01",
+      "runId": "1",
+      "code": "RESTORE_FAILED",
+      "reasonHash": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0",
+      "txHash": "34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+      "state": "committed",
+      "explorer": "https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+      "settledAt": "2026-12-05T21:57:19.919Z"
+    }
+  },
+  "txs": {
+    "openSession": {
+      "hash": "b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+        "height": 2095584,
+        "tx_index": 0,
+        "block_time": 1796507239,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 116013,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 96677,
+        "fee_sats": 97,
+        "refund_sats": 20,
+        "refund_vtxo_id": "5b5c107077688c3a6e4185b844c638295dec2794d1d43a87d2053e07f3a94abd",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+              "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b149467"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "SessionOpened",
+          "args": {
+            "sessionId": "1",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "budget": "60000",
+            "expiresAt": "1796510823"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T21:58:24.703Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93"
+    },
+    "reserve": {
+      "hash": "3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+        "height": 2095631,
+        "tx_index": 1,
+        "block_time": 1796507482,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 102452,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 85376,
+        "fee_sats": 86,
+        "refund_sats": 17,
+        "refund_vtxo_id": "72a2cc215370be9a80c0535e8a4590b7566970d5fb35b2590b1cfdbb0ae10a3c",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000001",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+              "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "0x0000000000000000000000000000000000000000000000000000000000000001",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b14884a"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunReserved",
+          "args": {
+            "runId": "1",
+            "sessionId": "1",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "quoteHash": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be",
+            "jobId": "0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3",
+            "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+            "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+            "amount": "20000",
+            "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+            "leaseDeadline": "1796507722"
+          },
+          "logIndex": 0
+        }
+      ],
+      "checkedAt": "2026-12-05T21:58:24.702Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8"
+    },
+    "refund": {
+      "hash": "34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+        "height": 2095699,
+        "tx_index": 0,
+        "block_time": 1796507833,
+        "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "bitcoin_address": "tb1pfv0wj8gmjnk8nkaufc7wx0ckes42upxpqq8ywe9dps7f44wnn9sqvnxm0y",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 80046,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 66705,
+        "fee_sats": 67,
+        "refund_sats": 14,
+        "refund_vtxo_id": "b0ff2732bdffa8cfee6337d1d4117670f0553404a0e710d0b146a41bc598dba9",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x731745f5fc833cca80fa86242c3002b236c7742983231b18c30ff4b1b3c42172",
+              "0x0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "data": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunRefunded",
+          "args": {
+            "runId": "1",
+            "reasonHash": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T21:58:24.703Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750"
+    },
+    "closeSession": {
+      "hash": "63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+        "height": 2095702,
+        "tx_index": 0,
+        "block_time": 1796507848,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 46923,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 39102,
+        "fee_sats": 40,
+        "refund_sats": 7,
+        "refund_vtxo_id": "429fbd3175d49bce6c7193e57a6d34c10fc917dd8814dc9fc85c3c37f0c2715c",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+              "0x0000000000000000000000000000000000000000000000000000000000000001"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "SessionClosedEvent",
+          "args": {
+            "sessionId": "1",
+            "returnedAmount": "40000"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T21:58:24.700Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b"
+    }
+  },
+  "balancesAfter": {
+    "buyer": "60000",
+    "lab": "0",
+    "guard": "0"
+  }
+}

@@ -1,0 +1,358 @@
+{
+  "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+  "jobId": "p2-m3-live-refund-03",
+  "sessionId": "2",
+  "runId": "2",
+  "reasonHash": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025",
+  "frozenRefundReason": {
+    "version": "bench402.refund.v1",
+    "jobId": "p2-m3-live-refund-03",
+    "jobIdHash": "0x0a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806",
+    "approvedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+    "reservation": {
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "chainId": "1413695561",
+      "sessionId": "2",
+      "runId": "2",
+      "reserveTx": "d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+      "quoteHash": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d3",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "amount": "20000",
+      "jobId": "p2-m3-live-refund-03",
+      "jobIdHash": "0x0a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806"
+    },
+    "code": "CAPTURE_INTERRUPTED",
+    "detail": "SerialException during capture: ClearCommError failed (PermissionError(13, 'Access is denied.', None, 5))",
+    "diagnostics": {
+      "record": {
+        "version": 1,
+        "source": "hardware",
+        "command": "run",
+        "jobId": "p2-m3-live-refund-03",
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "outcome": "INFRA_ERROR",
+        "finding": {
+          "code": "CAPTURE_INTERRUPTED",
+          "detail": "SerialException during capture: ClearCommError failed (PermissionError(13, 'Access is denied.', None, 5))"
+        },
+        "boards": {
+          "benchId": "bench402-01",
+          "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+          "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+          "dutAddress": "94:A9:90:1C:80:52"
+        },
+        "control": {
+          "goldenBeaconSeen": true
+        },
+        "uart": {
+          "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+        }
+      }
+    }
+  },
+  "publicRun": {
+    "jobId": "p2-m3-live-refund-03",
+    "status": "completed",
+    "quote": {
+      "jobId": "p2-m3-live-refund-03",
+      "jobIdHash": "0x0a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806",
+      "source": "hardware",
+      "image": "buggy",
+      "expectedName": "LabSensor",
+      "admittedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "sessionId": "2",
+      "quoteHash": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d3",
+      "expiresAt": "1796508434",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "amount": "20000"
+    },
+    "reservation": {
+      "runId": "2",
+      "sessionId": "2",
+      "reserveTx": "d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+      "quoteHash": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d3",
+      "leaseDeadline": "1796508564",
+      "verifiedAt": "2026-12-05T22:05:34.265Z"
+    },
+    "outcome": "INFRA_ERROR",
+    "finding": {
+      "code": "CAPTURE_INTERRUPTED",
+      "detail": "SerialException during capture: ClearCommError failed (PermissionError(13, 'Access is denied.', None, 5))"
+    },
+    "record": {
+      "version": 1,
+      "source": "hardware",
+      "command": "run",
+      "jobId": "p2-m3-live-refund-03",
+      "recipe": "ble.adv",
+      "expectedName": "LabSensor",
+      "outcome": "INFRA_ERROR",
+      "finding": {
+        "code": "CAPTURE_INTERRUPTED",
+        "detail": "SerialException during capture: ClearCommError failed (PermissionError(13, 'Access is denied.', None, 5))"
+      },
+      "boards": {
+        "benchId": "bench402-01",
+        "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+        "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+        "dutAddress": "94:A9:90:1C:80:52"
+      },
+      "control": {
+        "goldenBeaconSeen": true
+      },
+      "uart": {
+        "excerpt": "e Dec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=113c4h ( 70596) map\nI (99) esp_image: segment 1: paddr=000213ec vaddr=3fc99c00 size=03ea4h ( 16036) load\nI (102) esp_image: segment 2: paddr=00025298 vaddr=40374000 size=0ad80h ( 44416) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4ffe8h (327656) map\nI (170) esp_image: segment 4: paddr=00080010 vaddr=4037ed80 size=0ae10h ( 44560) load\nI (180) esp_image: segment 5: paddr=0008ae28 vaddr=50000000 size=00020h (    32) load\nI (189) boot: Loaded app from partition at offset 0x10000\nI (189) boot: Disabling RNG early entropy source...\nW (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nbench402 demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+      }
+    },
+    "completedAt": "2026-12-05T22:06:12.754Z",
+    "settlement": {
+      "version": 1,
+      "kind": "refund",
+      "jobId": "p2-m3-live-refund-03",
+      "runId": "2",
+      "code": "CAPTURE_INTERRUPTED",
+      "reasonHash": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025",
+      "txHash": "c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+      "state": "committed",
+      "explorer": "https://signet.tachibtcscan.com/tx/c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+      "settledAt": "2026-12-05T22:07:30.702Z"
+    }
+  },
+  "txs": {
+    "openSession": {
+      "hash": "1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+        "height": 2095760,
+        "tx_index": 0,
+        "block_time": 1796508148,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 95493,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 79577,
+        "fee_sats": 80,
+        "refund_sats": 16,
+        "refund_vtxo_id": "1766a5827ce83cd2a6d6a9fcfc7142636c71ede4e8ad4afad728f546d203c91f",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000002",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+              "0x0000000000000000000000000000000000000000000000000000000000000002",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b1497fa"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "SessionOpened",
+          "args": {
+            "sessionId": "2",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "budget": "60000",
+            "expiresAt": "1796511738"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T22:07:50.563Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c"
+    },
+    "reserve": {
+      "hash": "d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+        "height": 2095794,
+        "tx_index": 0,
+        "block_time": 1796508324,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 102452,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 85376,
+        "fee_sats": 86,
+        "refund_sats": 17,
+        "refund_vtxo_id": "b6b26ceea90fcdc22eb36944c2f4ab6e2b6e00ce44674bf49679e623343552a6",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000002",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+              "0x0000000000000000000000000000000000000000000000000000000000000002",
+              "0x0000000000000000000000000000000000000000000000000000000000000002",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d30a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b148b94"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunReserved",
+          "args": {
+            "runId": "2",
+            "sessionId": "2",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "quoteHash": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d3",
+            "jobId": "0x0a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806",
+            "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+            "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+            "amount": "20000",
+            "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+            "leaseDeadline": "1796508564"
+          },
+          "logIndex": 0
+        }
+      ],
+      "checkedAt": "2026-12-05T22:07:50.565Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db"
+    },
+    "refund": {
+      "hash": "c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+        "height": 2095817,
+        "tx_index": 0,
+        "block_time": 1796508443,
+        "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "bitcoin_address": "tb1pfv0wj8gmjnk8nkaufc7wx0ckes42upxpqq8ywe9dps7f44wnn9sqvnxm0y",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 80046,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 66705,
+        "fee_sats": 67,
+        "refund_sats": 14,
+        "refund_vtxo_id": "238e1d2a091b814e4e756a8a7b7e41ae04c8304068eb4abfea90b5aac87541bb",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x731745f5fc833cca80fa86242c3002b236c7742983231b18c30ff4b1b3c42172",
+              "0x0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "data": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunRefunded",
+          "args": {
+            "runId": "2",
+            "reasonHash": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T22:07:50.564Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c"
+    },
+    "closeSession": {
+      "hash": "74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+        "height": 2095820,
+        "tx_index": 0,
+        "block_time": 1796508459,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 46923,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 39102,
+        "fee_sats": 40,
+        "refund_sats": 7,
+        "refund_vtxo_id": "3acb05170d0b5d72c001b368baefbf4a7bba3c7ea1acc1e8f126e17423767e93",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+              "0x0000000000000000000000000000000000000000000000000000000000000002"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "SessionClosedEvent",
+          "args": {
+            "sessionId": "2",
+            "returnedAmount": "40000"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-05T22:07:50.564Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d"
+    }
+  },
+  "balancesAfter": {
+    "buyer": "60000",
+    "lab": "0",
+    "guard": "0"
+  }
+}
