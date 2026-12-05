@@ -87,7 +87,7 @@ Template:
 
 ## D-P1-010 · `bench.py build`: the lab builds the buyer's repair from a diff
 
-- Date / status: 2026-12-06 · PROPOSED (new command P2 calls; P2's server change in the M4 plan §2.5)
+- Date / status: 2026-12-06 · AGREED (P2 acknowledged 2026-12-06: `build`/`count` server & schema adoption deferred to M4 after M3 drills freeze `bench-v1.schema.json`)
 - Plan says: MVP plan, repair admission: "authorize a controlled build from the demo repo with a constrained repair to the advertising code. Register the actual build digest before quoting. Preserve the diff". HIL402_TWO_PERSON_PLAN.md: P1 supplies "the build command" and "a reproducible example repo".
 - We do instead: `bench.py build --base <commit> --diff <file.patch>` prints one JSON line and exits 0:
   - **The example lives in bench402** at `firmware/example/` (the user decided this on 2026-12-06, instead of the separate repo proposed in the M4 plan). `--base` is a bench402 commit, and the diff may change only `firmware/example/main/ble_adv.c`. The lab builds in `state/build-work/`, a detached git worktree of bench402 (`git worktree add --detach firmware/runner/state/build-work <commit>`), so its forced checkout and clean never touch the working checkout. `bench.json` `example: {commit, dir, idfPath}` pins it: `commit` is a full 40-character bench402 commit id, `dir` defaults to the repo root, and `idfPath` falls back to `IDF_PATH`. A changed `commit` clears the kept `sdkconfig` and `build/`. Until it is set, `build` answers `UNAVAILABLE / LAB_NOT_CONFIGURED`.
@@ -122,7 +122,7 @@ Template:
 
 ## D-P1-011 · Runtime admitted list beside the committed `approved.json`
 
-- Date / status: 2026-12-06 · PROPOSED
+- Date / status: 2026-12-06 · AGREED (P2 acknowledged 2026-12-06 for M4 after M3 drills)
 - Plan says: D-P1-007, an image's SHA-256 must be in `firmware/runner/approved.json`.
 - We do instead: `run` admits a digest that is in the committed `approved.json` **or** in `state/admitted.json`. Only `bench.py build` writes `admitted.json`, atomically, with each digest's base commit and `diffSha256`. The committed file is never edited at runtime. `bench.py count --since <UTC>` prints the jobs that flashed Board A (from `phases.log` FLASHED or `flashedSha256`, claimed at or after that time), for the "bench count stays at two" check.
 - Why: Each repair has a new digest, and hand-editing a committed allowlist mid-demo is error-prone. `count` reads the bench's own state, so it doesn't depend on P2's database.
@@ -130,7 +130,7 @@ Template:
 
 ## D-P1-012 · Board A RGB LED in golden and the M4 example
 
-- Date / status: 2026-12-06 · PROPOSED (golden on Board A changed after P2's M3 run-sheet revision `0ca0168`; the user is informing P2 before the M3 drills)
+- Date / status: 2026-12-06 · AGREED (P2 acknowledged 2026-12-06: approved M3 images, scanner, and `HIL402-GOLDEN` beacon unchanged; no M3 impact)
 - Plan says: Nothing specific. P2's M3 run sheet asks P1 not to modify firmware, the runner or the schema during the joined drills.
 - We do instead: A shared component, `firmware/components/board_led`, drives the DevKitC-1 RGB LED (GPIO38) through the official `espressif/led_strip` 3.1.1, the same version and setup as Board B's scanner.
   - Golden shows a green heartbeat once its beacon is advertising.

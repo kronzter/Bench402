@@ -81,7 +81,7 @@ Template:
 - Impact on P1 / interface: None to Gate 0 or P1. Off-chain `Quote` ABI/hashing (`quote-vector.json`) and `sessions(id)` ABI are unchanged; `runs(id)` omits hashes already emitted by `RunReserved`. Live Signet deployment awaits 1B provisioning and milestone 3.
 
 ## D-P2-009 · P1 operator provisions the 1B public endpoint via a Cloudflare named tunnel
-- Date / status: 2026-12-05 · PROPOSED (needs P2 acknowledgement)
+- Date / status: 2026-12-05 · AGREED (P2 acknowledged 2026-12-06)
 - Plan says: P2 owns tunnel and hosting (1B provisioning item 3; P1 milestone 3 plan, decision b). BUILD_V1 names Cloudflare Tunnel.
 - We do instead: The P1 operator created named tunnel `bench402` (ID `13dfc410-6c76-41c1-940a-d153afc961d6`) on the operator's `kronzter.dev` zone, with a proxied CNAME `bench402.kronzter.dev` routing only that hostname to the loopback status server on port 4020. It runs on the Windows bench host for all of v1. A move to Linux is deferred until after v1 ([handover](docs/handover/2026-12-05-p1-linux-bench-host.md)).
 - Why: Unblocks 1B item 3 without waiting on separate hosting. The status service is read-only and holds no signer.
@@ -98,7 +98,7 @@ Template:
 
 ## D-P2-011 · Extended ENS agent-context profile and /health stability check
 
-- Date / status: 2026-12-05 · LOCAL (note D-P2-009 remains reserved for the deferred Linux host move)
+- Date / status: 2026-12-05 · LOCAL
 - Plan says: Extend the owner-published ENS profile with the token and guard addresses, preserve `/health`, validate stable identity fields while accepting availability changes, and derive `/runs` on the verified origin.
 - We do instead: Extend `agent-context` JSON with `token` (`0x1a5bb9e9a5bbafc2798252174244488252ec132e`) and `guard` (`0xef65be3595288ea84e261c83da91c860bc411094`), keep `agent-endpoint[http]` as `https://bench402.kronzter.dev/health`, check stable identity (`service`, `benchId`, `recipe`) plus boolean `hardwareDispatchAvailable`, enforce buyer policy checks (`requireContracts`, `expectedToken`, `expectedGuard`, `expectedPayee`, `expectedOrigin`), and derive `runsUrl` on `url.origin + '/runs'`.
 - Why: Single `agent-context` text read keeps discovery compact and backward compatible while allowing `/health` to report `hardwareDispatchAvailable: true` once M3 enables paid dispatch.
