@@ -4,7 +4,8 @@ import { createPublicClient, createWalletClient, encodeFunctionData, http, isAdd
 import { privateKeyToAccount } from 'viem/accounts';
 import { normalize, packetToBytes } from 'viem/ens';
 import { sepolia } from 'viem/chains';
-import { receivingCoinType, validateProfile } from './discovery.ts';
+import { receivingCoinType, validateProfile, resolveLab, assertPublished } from './discovery.ts';
+import { ensClient } from './ens-client.ts';
 const abi = parseAbi(['function setAddress(bytes name,uint256 coinType,bytes addressBytes)', 'function setText(bytes name,string key,string value)', 'function multicall(bytes[] data) returns (bytes[])']);
 try {
   const [input, endpoint, receivingAddress] = process.argv.slice(2);
@@ -33,5 +34,7 @@ try {
   console.log(JSON.stringify({ name, resolver, hash }));
   const receipt = await client.waitForTransactionReceipt({ hash });
   if (receipt.status !== 'success') throw Error('Record publication reverted');
-  console.log(JSON.stringify({ name, resolver, hash, status: receipt.status, blockNumber: receipt.blockNumber.toString() }));
+  const observed = await resolveLab(name, ensClient());
+  assertPublished(observed, endpoint, receivingAddress);
+  console.log(JSON.stringify({ observed, name, resolver, hash, status: receipt.status, blockNumber: receipt.blockNumber.toString() }));
 } catch { console.error('ENS publication failed: check arguments, Sepolia access, local signer and ENSv2 resolver setter roles. No secret or RPC detail is printed.'); process.exitCode = 1; }

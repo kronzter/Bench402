@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createStatusServer, health } from '../src/status.ts';
-import { resolveLab } from '../src/discovery.ts';
+import { resolveLab, assertPublished } from '../src/discovery.ts';
 const address = '0x1111111111111111111111111111111111111111';
 const profile = { service: 'bench402', benchId: 'bench402-01', recipe: 'ble.adv', chainId: 1413695561 };
 function reader(endpoint: string | null = 'https://lab.example/health', payee: string | null = address) {
-  return { getChainId: async () => 11155111, getEnsText: async ({ key }: { key: string }) => key === 'agent-context' ? JSON.stringify(profile) : endpoint, getEnsAddress: async () => payee };
+  return { getChainId: async () => 11155111, hasReceivingAddress: async () => true, getEnsText: async ({ key }: { key: string }) => key === 'agent-context' ? JSON.stringify(profile) : endpoint, getEnsAddress: async () => payee };
 }
 const fetchOk = async () => Response.json(health);
 test('GET /health serves read-only bench status', async () => {
@@ -31,3 +31,18 @@ for (const [description, client, fetcher, error] of [
   ['wrong network', { ...reader(), getChainId: async () => 1 }, fetchOk, /Sepolia/],
   ['non-HTTPS endpoint', reader('http://lab.example/health'), fetchOk, /HTTPS/],
 ] as const) test(description, async () => { await assert.rejects(resolveLab('lab.eth', client, fetcher), error); });
+
+test('default EVM fallback is refused without explicit chain record', async () => {
+  await assert.rejects(resolveLab('lab.eth', { ...reader(), hasReceivingAddress: async () => false }, fetchOk), /receiving address/);
+});
+test('publisher rejects a readback different from the intended lab', async () => {
+  const result = await resolveLab('lab.eth', reader(), fetchOk);
+  assert.throws(() => assertPublished(result, result.endpoint, '0x2222222222222222222222222222222222222222'), /differs/);
+});
+test('CLI never prints RPC URL tokens on network failure', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const result = spawnSync(process.execPath, ['--import', 'tsx', 'src/ens-resolve.ts', 'lab.eth'], { encoding: 'utf8', env: { ...process.env, SEPOLIA_RPC_URL: 'http://127.0.0.1:1/SYNTHETIC_PATH_KEY?token=SYNTHETIC_QUERY_KEY' } });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /ENS resolution failed/);
+  assert.doesNotMatch(result.stdout + result.stderr, /SYNTHETIC_PATH_KEY|SYNTHETIC_QUERY_KEY/);
+});
