@@ -1,6 +1,6 @@
-Environment: local replay of P1 milestone 2 hardware captures and CLI outputs (no boards accessed)
-UTC: 2026-12-05T15:31:20.260985+00:00
-Revision: 2db85b7652f3cf31adfdf79ea9c3ff98e1b3f342
+Environment: fresh checkout local replay of P1 milestone 2 hardware captures and CLI outputs (no boards accessed)
+UTC: 2026-12-05T15:41:53.164201+00:00 (verify.py/sha256sum) and 2026-12-05T15:42:24.745538+00:00 (bench-replay.test.ts)
+Revision: f9c54a9221358eb420b8e10951ecab56f2e52355
 Python: 3.12.3; jsonschema: 4.10.3; Node: v25.2.1; tsx: 4.23.15
 
 [Working directory: repository root]
@@ -39,10 +39,10 @@ sha_exit=0
 
 [Working directory: server/]
 $ node --import tsx --test test/bench-replay.test.ts
-✔ replays P1 health records (READY, BUSY, UNAVAILABLE) through Task 2 decoder and Task 1 parser (16.442114ms)
-✔ replays P1 final hardware pair p1-m2-buggy-03 and p1-m2-fixed-03 (13.457242ms)
-✔ replays P1 BUSY, duplicate-same, duplicate-different rejection, B absent, B pulled mid-capture, and crashed-job replay (20.946913ms)
-✔ synthetic RESTORE_FAILED with capture fixture preserves capture and diagnostics (2.695689ms)
+✔ replays P1 health records (READY, BUSY, UNAVAILABLE) through Task 2 decoder and Task 1 parser (16.381748ms)
+✔ replays P1 final hardware pair p1-m2-buggy-03 and p1-m2-fixed-03 (16.629647ms)
+✔ replays P1 BUSY, duplicate-same, duplicate-different rejection, B absent, B pulled mid-capture, and crashed-job replay (27.109472ms)
+✔ synthetic RESTORE_FAILED with capture fixture preserves capture and diagnostics (3.894884ms)
 ℹ tests 4
 ℹ suites 0
 ℹ pass 4
@@ -50,5 +50,5 @@ $ node --import tsx --test test/bench-replay.test.ts
 ℹ cancelled 0
 ℹ skipped 0
 ℹ todo 0
-ℹ duration_ms 411.299049
+ℹ duration_ms 452.739068
 replay_exit=0

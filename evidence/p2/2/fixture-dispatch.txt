@@ -1,13 +1,31 @@
-Environment: local fixture dispatch via scripts/mock-bench.sh (no boards, no wallets, no network)
-UTC: 2026-12-05T15:31:04.818244+00:00
-Revision: 2db85b7652f3cf31adfdf79ea9c3ff98e1b3f342
+Environment: fresh checkout (git archive HEAD), local fixture dispatch via scripts/mock-bench.sh (no boards, no wallets, no network)
+UTC: 2026-12-05T15:41:53.164201+00:00
+Revision: f9c54a9221358eb420b8e10951ecab56f2e52355
 Working directory: server/
 Tool versions: Node v25.2.1, npm 11.7.0, TypeScript 5.9.3, tsx 4.23.15, ajv 8.20.0, ajv-formats 3.0.1
 Fresh private job store: BENCH402_JOB_DIR=<mktemp-dir>
 
 $ npm ci
-added 33 packages, and audited 34 packages in 4s
+added 33 packages, and audited 34 packages in 3s
 found 0 vulnerabilities
+exit=0
+
+$ npm run check
+> check
+> tsc --noEmit
+exit=0
+
+$ npm test
+> test
+> node --import tsx --test test/*.test.ts
+ℹ tests 37
+ℹ suites 0
+ℹ pass 37
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 6419.347809
 exit=0
 
 $ BENCH402_JOB_DIR="$STORE" npm run bench -- health
@@ -35,7 +53,7 @@ $ BENCH402_JOB_DIR="$STORE" npm run bench -- status --job p2-m2-fixed-01
 > bench
 > node --import tsx src/bench-cli.ts status --job p2-m2-fixed-01
 
-{"state":"completed","jobId":"p2-m2-fixed-01","activeDispatcher":false,"intent":{"jobId":"p2-m2-fixed-01","recipe":"ble.adv","expectedName":"LabSensor","image":"fixed","imagePath":"fixed.bin","admittedSha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2","expectedSource":"fixture","benchId":"bench402-fixture-01"},"record":{"version":1,"source":"fixture","command":"run","jobId":"p2-m2-fixed-01","recipe":"ble.adv","expectedName":"LabSensor","outcome":"PASS","flashedSha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2","boards":{"benchId":"bench402-fixture-01","dutSerialId":"fixture-uart-a","instrumentSerialId":"fixture-uart-b","dutAddress":"C2:40:20:00:00:01"},"control":{"goldenBeaconSeen":true},"capture":{"startedAt":"2026-01-01T00:01:00Z","durationMs":5000,"primaryPackets":[{"offsetMs":110,"advertiser":"C2:40:20:00:00:01","payloadHex":"0201060a094c616253656e736f72"}]},"uart":{"excerpt":"advertising started"},"finding":{"code":"ADV_NAME_MATCH","detail":"Primary advertisement contains the complete local name LabSensor."}},"completedAt":"2026-12-05T15:31:06.721Z"}
+{"state":"completed","jobId":"p2-m2-fixed-01","activeDispatcher":false,"intent":{"jobId":"p2-m2-fixed-01","recipe":"ble.adv","expectedName":"LabSensor","image":"fixed","imagePath":"fixed.bin","admittedSha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2","expectedSource":"fixture","benchId":"bench402-fixture-01"},"record":{"version":1,"source":"fixture","command":"run","jobId":"p2-m2-fixed-01","recipe":"ble.adv","expectedName":"LabSensor","outcome":"PASS","flashedSha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2","boards":{"benchId":"bench402-fixture-01","dutSerialId":"fixture-uart-a","instrumentSerialId":"fixture-uart-b","dutAddress":"C2:40:20:00:00:01"},"control":{"goldenBeaconSeen":true},"capture":{"startedAt":"2026-01-01T00:01:00Z","durationMs":5000,"primaryPackets":[{"offsetMs":110,"advertiser":"C2:40:20:00:00:01","payloadHex":"0201060a094c616253656e736f72"}]},"uart":{"excerpt":"advertising started"},"finding":{"code":"ADV_NAME_MATCH","detail":"Primary advertisement contains the complete local name LabSensor."}},"completedAt":"2026-12-05T15:42:06.246Z"}
 exit=0
 
 $ BENCH402_JOB_DIR="$STORE" npm run bench -- run --job p2-m2-fixed-01 --image fixed --expected-name LabSensor
@@ -43,22 +61,4 @@ $ BENCH402_JOB_DIR="$STORE" npm run bench -- run --job p2-m2-fixed-01 --image fi
 > node --import tsx src/bench-cli.ts run --job p2-m2-fixed-01 --image fixed --expected-name LabSensor
 
 {"jobId":"p2-m2-fixed-01","state":"completed","replayed":true,"outcome":"PASS","finding":{"code":"ADV_NAME_MATCH","detail":"Primary advertisement contains the complete local name LabSensor."},"record":{"version":1,"source":"fixture","command":"run","jobId":"p2-m2-fixed-01","recipe":"ble.adv","expectedName":"LabSensor","outcome":"PASS","flashedSha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2","boards":{"benchId":"bench402-fixture-01","dutSerialId":"fixture-uart-a","instrumentSerialId":"fixture-uart-b","dutAddress":"C2:40:20:00:00:01"},"control":{"goldenBeaconSeen":true},"capture":{"startedAt":"2026-01-01T00:01:00Z","durationMs":5000,"primaryPackets":[{"offsetMs":110,"advertiser":"C2:40:20:00:00:01","payloadHex":"0201060a094c616253656e736f72"}]},"uart":{"excerpt":"advertising started"},"finding":{"code":"ADV_NAME_MATCH","detail":"Primary advertisement contains the complete local name LabSensor."}}}
-exit=0
-
-$ npm run check
-> check
-> tsc --noEmit
-exit=0
-
-$ npm test
-> test
-> node --import tsx --test test/*.test.ts
-ℹ tests 37
-ℹ suites 0
-ℹ pass 37
-ℹ fail 0
-ℹ cancelled 0
-ℹ skipped 0
-ℹ todo 0
-ℹ duration_ms 6023.201915
 exit=0
