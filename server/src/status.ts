@@ -47,7 +47,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         source: mode,
       },
     });
-    createLabHttpServer({ runsService, hardwareDispatchAvailable: true }).listen(port, host, () => {
+    createLabHttpServer({
+      runsService,
+      hardwareDispatchAvailable: true,
+      workerAuthToken: process.env.BENCH402_WORKER_AUTH_TOKEN || undefined,
+    }).listen(port, host, () => {
       console.log(`bench402 lab server (${mode} mode, ${SIGNET_RPC}) listening on ${host}:${port}`);
     });
   } else {

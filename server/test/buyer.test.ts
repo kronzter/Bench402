@@ -8,7 +8,13 @@ import type { Quote } from '../src/quotes.ts';
 import { hashQuote } from '../src/quotes.ts';
 import { FIXTURE_IMAGES } from '../src/bench-record.ts';
 import { build402Envelope, buildBleAdvQuote } from '../src/runs-protocol.ts';
-import { buyHardwareRun, type BuyerChainAdapter } from '../src/buyer.ts';
+import {
+  buyerClaimTimeout,
+  buyerCloseSession,
+  buyerStatus,
+  buyHardwareRun,
+  type BuyerChainAdapter,
+} from '../src/buyer.ts';
 import { health } from '../src/status.ts';
 
 const CHAIN_ID = 1413695561n;
@@ -253,4 +259,57 @@ test('buyer opens 60k session, reserves once, persists purchase intent, and reus
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('buyerStatus, buyerClaimTimeout (deadline - 1 vs exact deadline), and buyerCloseSession (live reservation check)', async () => {
+  const { adapter } = makeFakeChain();
+  let chainTime = 1796503239n; // deadline - 1
+  let runStatus = 1;
+  let liveRes = 1;
+  let closed = false;
+  adapter.getChainTime = async () => chainTime;
+  adapter.getRun = async () => ({ sessionId: 1n, leaseDeadline: 1796503240n, status: runStatus });
+  adapter.getSession = async () => ({
+    buyer: BUYER,
+    available: 40_000n,
+    expiresAt: 1796506600n,
+    runCount: 1,
+    liveReservations: liveRes,
+    closed,
+  });
+  adapter.claimTimeout = async () => {
+    runStatus = 4;
+    liveRes = 0;
+    return { hash: `0x${'44'.repeat(32)}` };
+  };
+  adapter.closeSession = async () => {
+    closed = true;
+    return { hash: `0x${'55'.repeat(32)}`, returnedAmount: 40_000n };
+  };
+
+  const ensReader = makeEnsReader();
+  const fetcher = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.endsWith('/health')) return Response.json(health);
+    return Response.json({ jobId: 'p2-m3-buy-01', status: 'running' });
+  }) as typeof fetch;
+
+  const st = await buyerStatus({ name: 'bench402.eth', ensReader, chain: adapter, jobId: 'p2-m3-buy-01', sessionId: 1n, runId: 1n, fetcher });
+  assert.equal(st.run?.status, 1);
+  assert.equal(st.session?.liveReservations, 1);
+
+  // Live reservation refuses closeSession
+  await assert.rejects(buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 1n, fetcher }), /live reservation/i);
+
+  // Deadline - 1 refuses claimTimeout
+  await assert.rejects(buyerClaimTimeout({ name: 'bench402.eth', ensReader, chain: adapter, runId: 1n, fetcher }), /Lease not expired/);
+
+  // Exact deadline succeeds and fresh reader confirms status 4
+  chainTime = 1796503240n;
+  const timedOut = await buyerClaimTimeout({ name: 'bench402.eth', ensReader, chain: adapter, runId: 1n, fetcher });
+  assert.equal(timedOut.finalStatus, 4);
+
+  // Now closeSession succeeds and returns 40,000
+  const closedRes = await buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 1n, fetcher });
+  assert.equal(closedRes.returnedAmount, '40000');
 });

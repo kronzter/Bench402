@@ -1,6 +1,6 @@
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
-import { createHash, randomBytes } from 'node:crypto';
-import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
+import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { isAddress, zeroAddress, type Address, type Hex } from 'viem';
 import {
@@ -227,6 +227,7 @@ export function createLabRunsService(options: {
   const reservationsDir = join(storeDir, 'reservations');
   const runIdsDir = join(storeDir, 'run-ids');
   const txHashesDir = join(storeDir, 'tx-hashes');
+  const settlementsDir = join(storeDir, 'settlements');
   const slotPath = join(storeDir, 'quote-slot.json');
   const quoteTtl = BigInt(options.config.quoteTtlSeconds ?? DEFAULT_QUOTE_TTL_SECONDS);
   const minLeaseRemaining = BigInt(options.config.minRemainingLeaseSeconds ?? 120);
@@ -247,6 +248,7 @@ export function createLabRunsService(options: {
       mkdir(reservationsDir, { recursive: true, mode: 0o700 }),
       mkdir(runIdsDir, { recursive: true, mode: 0o700 }),
       mkdir(txHashesDir, { recursive: true, mode: 0o700 }),
+      mkdir(settlementsDir, { recursive: true, mode: 0o700 }),
     ]);
   }
 
@@ -255,6 +257,7 @@ export function createLabRunsService(options: {
     quote: PersistedServerQuote | null,
     reservation: PersistedReservationBinding | null,
     jobStatus: Awaited<ReturnType<typeof options.benchJobs.status>>,
+    envelope: Record<string, unknown> | null = null,
   ) {
     let status: 'quoted' | 'running' | 'completed' | 'unresolved';
     if (jobStatus.state === 'completed') status = 'completed';
@@ -312,6 +315,7 @@ export function createLabRunsService(options: {
               : { reason: 'Job execution unresolved; pending reconciliation' },
           }
         : {}),
+      ...(envelope ? { settlement: envelope } : {}),
     };
   }
 
@@ -537,7 +541,8 @@ export function createLabRunsService(options: {
           return { status: 409, body: { error: 'Job already bound to a different reservation proof' } };
         }
         const jobStatus = await options.benchJobs.status(jobId);
-        const pub = sanitizePublicRun(jobId, quote, existingRes, jobStatus);
+        const env = await readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`));
+        const pub = sanitizePublicRun(jobId, quote, existingRes, jobStatus, env);
         return { status: jobStatus.state === 'completed' ? 200 : 202, body: pub };
       }
 
@@ -672,25 +677,100 @@ export function createLabRunsService(options: {
         return { status: 400, body: { error: (err as Error).message } };
       }
       const key = jobIdCanonicalKey(jobId);
-      const [quote, reservation, jobStatus] = await Promise.all([
+      const [quote, reservation, jobStatus, envelope] = await Promise.all([
         readJsonOrNull<PersistedServerQuote>(join(quotesDir, `${key}.json`)),
         readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`)),
         options.benchJobs.status(jobId),
+        readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`)),
       ]);
       if (!quote && !reservation && jobStatus.state === 'not_found') {
         return { status: 404, body: { error: `Unknown job ${jobId}` } };
       }
-      return { status: 200, body: sanitizePublicRun(jobId, quote, reservation, jobStatus) };
+      return { status: 200, body: sanitizePublicRun(jobId, quote, reservation, jobStatus, envelope) };
+    },
+    async listBoundJobs() {
+      let entries: string[];
+      try {
+        entries = await readdir(reservationsDir);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code === 'ENOENT') return [];
+        throw err;
+      }
+      const items: Array<{ jobId: string; runId: string; sessionId: string; settled: boolean }> = [];
+      for (const name of entries.sort()) {
+        if (!name.endsWith('.json')) continue;
+        const binding = await readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, name));
+        if (!binding) continue;
+        const key = jobIdCanonicalKey(binding.jobId);
+        const env = await readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`));
+        items.push({
+          jobId: binding.jobId,
+          runId: binding.runId,
+          sessionId: binding.sessionId,
+          settled: env !== null,
+        });
+      }
+      return items;
     },
     async readBoundJobRecord(jobIdRaw: string) {
       const jobId = validateJobId(jobIdRaw);
       const key = jobIdCanonicalKey(jobId);
-      const [quote, reservation, jobStatus] = await Promise.all([
+      const [quote, reservation, jobStatus, envelope] = await Promise.all([
         readJsonOrNull<PersistedServerQuote>(join(quotesDir, `${key}.json`)),
         readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`)),
         options.benchJobs.status(jobId),
+        readJsonOrNull<Record<string, unknown>>(join(settlementsDir, `${key}.json`)),
       ]);
-      return { quote, reservation, jobStatus };
+      const sanitizedJobStatus =
+        jobStatus.state === 'completed'
+          ? {
+              state: jobStatus.state,
+              jobId: jobStatus.jobId,
+              activeDispatcher: jobStatus.activeDispatcher,
+              completedAt: jobStatus.completedAt,
+              record: jobStatus.record,
+            }
+          : jobStatus.state === 'unresolved'
+            ? {
+                state: jobStatus.state,
+                jobId: jobStatus.jobId,
+                activeDispatcher: jobStatus.activeDispatcher,
+                uncertainty: jobStatus.uncertainty,
+              }
+            : jobStatus;
+      return { quote, reservation, jobStatus: sanitizedJobStatus, envelope };
+    },
+    async recordSettlementEnvelope(jobIdRaw: string, envelope: Record<string, unknown>) {
+      const jobId = validateJobId(jobIdRaw);
+      const key = jobIdCanonicalKey(jobId);
+      const reservation = await readJsonOrNull<PersistedReservationBinding>(join(reservationsDir, `${key}.json`));
+      if (!reservation) {
+        return { status: 404, body: { error: `Unknown bound reservation for ${jobId}` } };
+      }
+      if (
+        !envelope ||
+        (envelope.kind !== 'settlement' && envelope.kind !== 'refund' && envelope.kind !== 'timeout') ||
+        String(envelope.runId) !== reservation.runId ||
+        typeof envelope.txHash !== 'string' ||
+        !envelope.txHash ||
+        'hex' in envelope ||
+        'data' in envelope ||
+        'pubKey' in envelope
+      ) {
+        return { status: 400, body: { error: 'Invalid settlement/refund envelope' } };
+      }
+      await ensureDirs();
+      const target = join(settlementsDir, `${key}.json`);
+      try {
+        await durableCreate(target, envelope);
+      } catch (err) {
+        if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
+        const existing = await readJsonOrNull<Record<string, unknown>>(target);
+        if (JSON.stringify(existing) !== JSON.stringify(envelope)) {
+          return { status: 409, body: { error: 'Different terminal envelope already recorded for job' } };
+        }
+      }
+      return { status: 200, body: { ok: true, jobId, envelope } };
     },
     async waitForInFlight(jobIdRaw: string) {
       const p = inFlightJobs.get(jobIdCanonicalKey(jobIdRaw));
@@ -722,9 +802,19 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.end(JSON.stringify(body));
 }
 
+function isWorkerAuthorized(request: IncomingMessage, expectedToken?: string): boolean {
+  if (!expectedToken) return false;
+  const auth = request.headers.authorization;
+  if (typeof auth !== 'string' || !auth.startsWith('Bearer ')) return false;
+  const provided = Buffer.from(auth.slice('Bearer '.length), 'utf8');
+  const expected = Buffer.from(expectedToken, 'utf8');
+  return provided.length === expected.length && timingSafeEqual(provided, expected);
+}
+
 export function createLabHttpServer(options: {
   runsService?: ReturnType<typeof createLabRunsService>;
   hardwareDispatchAvailable?: boolean;
+  workerAuthToken?: string;
 }) {
   const dispatchAvailable = options.hardwareDispatchAvailable ?? Boolean(options.runsService);
   return createServer(async (request, response) => {
@@ -734,6 +824,54 @@ export function createLabHttpServer(options: {
 
     if (request.method === 'GET' && urlPath === '/health') {
       sendJson(response, 200, { ...BASE_HEALTH, hardwareDispatchAvailable: dispatchAvailable });
+      return;
+    }
+
+    if (options.runsService && options.workerAuthToken && urlPath.startsWith('/internal/')) {
+      if (!isWorkerAuthorized(request, options.workerAuthToken)) {
+        sendJson(response, 401, { error: 'Unauthorized' });
+        return;
+      }
+      if (request.method === 'GET' && urlPath === '/internal/jobs') {
+        sendJson(response, 200, { jobs: await options.runsService.listBoundJobs() });
+        return;
+      }
+      if (request.method === 'GET' && urlPath.startsWith('/internal/jobs/')) {
+        const jobId = decodeURIComponent(urlPath.slice('/internal/jobs/'.length));
+        if (!jobId || jobId.includes('/')) {
+          sendJson(response, 404, { error: 'Not found' });
+          return;
+        }
+        try {
+          const bundle = await options.runsService.readBoundJobRecord(jobId);
+          if (!bundle.quote && !bundle.reservation) {
+            sendJson(response, 404, { error: `Unknown job ${jobId}` });
+            return;
+          }
+          sendJson(response, 200, bundle);
+        } catch (err) {
+          sendJson(response, 400, { error: err instanceof Error ? err.message : 'Invalid jobId' });
+        }
+        return;
+      }
+      if (request.method === 'POST' && urlPath.startsWith('/internal/jobs/') && urlPath.endsWith('/envelope')) {
+        const jobId = decodeURIComponent(urlPath.slice('/internal/jobs/'.length, -'/envelope'.length));
+        if (!jobId || jobId.includes('/')) {
+          sendJson(response, 404, { error: 'Not found' });
+          return;
+        }
+        let body: Record<string, unknown>;
+        try {
+          body = await readJsonBody(request);
+        } catch (err) {
+          sendJson(response, 400, { error: (err as Error).message });
+          return;
+        }
+        const res = await options.runsService.recordSettlementEnvelope(jobId, body);
+        sendJson(response, res.status, res.body);
+        return;
+      }
+      sendJson(response, 404, { error: 'Not found' });
       return;
     }
 
