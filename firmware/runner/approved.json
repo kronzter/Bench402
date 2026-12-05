@@ -1,0 +1,4 @@
+{
+  "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c": {"label": "demo buggy (name missing from primary ADV)", "file": "firmware/approved/buggy.bin"},
+  "e90211b4306dffa735141b8e69acf12051404450a5c9b6b2351e7fa82ad0e29a": {"label": "demo fixed (complete local name LabSensor)", "file": "firmware/approved/fixed.bin"}
+}

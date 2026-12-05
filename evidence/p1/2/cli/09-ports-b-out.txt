@@ -1,0 +1,1 @@
+[('COM6', None), ('COM4', None), ('COM3', None), ('COM5', None), ('COM8', '48A03DE15D6DEF1196E7CEA7C169B110')]

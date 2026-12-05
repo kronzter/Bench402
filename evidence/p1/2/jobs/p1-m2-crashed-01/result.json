@@ -1,0 +1,1 @@
+{"version":1,"source":"hardware","command":"run","jobId":"p1-m2-crashed-01","recipe":"ble.adv","expectedName":"LabSensor","outcome":"INFRA_ERROR","finding":{"code":"CAPTURE_INTERRUPTED","detail":"An earlier attempt of this job stopped before completing; the image is not flashed again."}}
