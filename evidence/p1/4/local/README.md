@@ -95,3 +95,7 @@ The example now lights Board A's LED, so its digest changed. The [repro proof](r
 | `health` before and after | `READY`. The new golden (LED heartbeat) passes the golden check |
 
 These are the current M4 digests. The earlier sections (`134b2750…`, `33dadf3f…`) are the pre-LED example at `2a7240d`; the human check in §7 was done on that version.
+
+**Human verification (bench owner, 2026-12-05):**
+- While idle with the new golden, Board A's LED gives a short green blink every 2 s.
+- During `p1-m4-example-02` and `p1-m4-repair-04` (21:20–21:22Z), the LED was dark while A was flashed, solid yellow while the job image advertised, then back to the green blink after the restore.
