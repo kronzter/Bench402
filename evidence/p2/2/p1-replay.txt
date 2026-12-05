@@ -1,0 +1,54 @@
+Environment: local replay of P1 milestone 2 hardware captures and CLI outputs (no boards accessed)
+UTC: 2026-12-05T15:31:20.260985+00:00
+Revision: 2db85b7652f3cf31adfdf79ea9c3ff98e1b3f342
+Python: 3.12.3; jsonschema: 4.10.3; Node: v25.2.1; tsx: 4.23.15
+
+[Working directory: repository root]
+$ PYTHONPATH=firmware/runner python3 firmware/runner/verify.py \
+  evidence/p1/2/jobs/*/result.json evidence/p1/2/cli/*health*.out \
+  evidence/p1/2/cli/07-busy-run.out
+schema result.json: valid (x11)
+schema 01-health.out .. 21-health-end.out: valid (x8)
+schema 07-busy-run.out: valid
+re-decode from scanner.log:
+- p1-m2-buggy-01: FAIL/ADV_NAME_MISSING, 44 primary, 44 scan responses -> reproduces record
+- p1-m2-buggy-02: FAIL/ADV_NAME_MISSING, 45 primary, 45 scan responses -> reproduces record
+- p1-m2-buggy-03: FAIL/ADV_NAME_MISSING, 43 primary, 43 scan responses -> reproduces record
+- p1-m2-busy-holder-01: PASS/ADV_NAME_MATCH, 44 primary, 44 scan responses -> reproduces record
+- p1-m2-fixed-01: PASS/ADV_NAME_MATCH, 45 primary, 45 scan responses -> reproduces record
+- p1-m2-fixed-02: PASS/ADV_NAME_MATCH, 44 primary, 44 scan responses -> reproduces record
+- p1-m2-fixed-03: PASS/ADV_NAME_MATCH, 45 primary, 45 scan responses -> reproduces record
+RESULT: OK
+verify_exit=0
+
+$ PYTHONPATH=firmware/runner python3 firmware/runner/verify.py --pair \
+  evidence/p1/2/jobs/p1-m2-buggy-03/result.json \
+  evidence/p1/2/jobs/p1-m2-fixed-03/result.json
+schema result.json: valid
+schema result.json: valid
+re-decode result.json from evidence/p1/2/jobs/p1-m2-buggy-03/scanner.log: FAIL/ADV_NAME_MISSING, 43 primary, 43 scan responses -> reproduces record
+re-decode result.json from evidence/p1/2/jobs/p1-m2-fixed-03/scanner.log: PASS/ADV_NAME_MATCH, 45 primary, 45 scan responses -> reproduces record
+cross-checks: distinct job IDs and digests; same boards, DUT address, name, recipe and window; opposite outcomes
+RESULT: OK
+pair_exit=0
+
+$ sha256sum firmware/approved/buggy.bin firmware/approved/fixed.bin
+517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c  firmware/approved/buggy.bin
+e90211b4306dffa735141b8e69acf12051404450a5c9b6b2351e7fa82ad0e29a  firmware/approved/fixed.bin
+sha_exit=0
+
+[Working directory: server/]
+$ node --import tsx --test test/bench-replay.test.ts
+✔ replays P1 health records (READY, BUSY, UNAVAILABLE) through Task 2 decoder and Task 1 parser (16.442114ms)
+✔ replays P1 final hardware pair p1-m2-buggy-03 and p1-m2-fixed-03 (13.457242ms)
+✔ replays P1 BUSY, duplicate-same, duplicate-different rejection, B absent, B pulled mid-capture, and crashed-job replay (20.946913ms)
+✔ synthetic RESTORE_FAILED with capture fixture preserves capture and diagnostics (2.695689ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 411.299049
+replay_exit=0

@@ -1,0 +1,29 @@
+Environment: local unit and process-level isolation tests (isolated temporary stores; no boards, no wallets)
+UTC: 2026-12-05T15:31:15.166057+00:00
+Revision: 2db85b7652f3cf31adfdf79ea9c3ff98e1b3f342
+Working directory: server/
+Tool versions: Node v25.2.1, TypeScript 5.9.3, tsx 4.23.15, ajv 8.20.0, ajv-formats 3.0.1
+
+$ node --import tsx --test test/bench-record.test.ts test/bench-runner.test.ts test/bench-jobs.test.ts
+✔ CLI exercises mock-bench.sh end-to-end: health, buggy FAIL, fixed PASS, status, and identical replay (2252.205817ms)
+✔ two competing CLI processes serialize dispatch and second process does not execute (1397.64246ms)
+✔ ID conflict, case-only collision, BUSY then retry, unwritable store, crash recovery, lost response, corrupt completion, and restart (397.354794ms)
+✔ health parsing accepts all three statuses and rejects invalid source/command/benchId/extra fields (7.611555ms)
+✔ run parsing accepts PASS, FAIL, sparse INFRA_ERROR, and BUSY (2.07826ms)
+✔ table-driven run mutations are rejected without coercion or property removal (3.89858ms)
+✔ sparse INFRA_ERROR validates present optional fields and rejects mismatched flashedSha256/boards/window/offset (0.841707ms)
+✔ job ID generation, length bounds, Windows reserved names, trailing dots, and case sensitivity (1.097802ms)
+✔ image admission binds fixture digests and hashes exact hardware manifest binaries (22.677156ms)
+✔ default resource limits match the plan contract (0.919901ms)
+✔ actual mock-bench.sh handles READY, buggy FAIL, fixed PASS, and fixed name-mismatch FAIL (213.788122ms)
+✔ hardware runner config builds exact argv, preserves spaces/metacharacters without shell, and excludes secrets from env (74.920466ms)
+✔ controlled child covers INFRA_ERROR, BUSY, exit 2 rejection, exit 1, signal, missing exe, timeout, overflow, malformed, partial, trailing, and mismatch (1432.907012ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 4574.948635
+exit=0
