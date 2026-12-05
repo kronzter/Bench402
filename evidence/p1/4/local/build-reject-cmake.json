@@ -1,0 +1,1 @@
+{"version":1,"command":"build","base":"2a7240deda1ea7d94053ba415f0cef4985947d9b","diffSha256":"fce904d257887f325cf1ec6876fee6dfc333b8cf644196650d4266db36e26773","status":"REJECTED","reason":{"code":"DIFF_POLICY","detail":"only firmware/example/main/ble_adv.c may change (diff touches firmware/example/CMakeLists.txt)"}}

@@ -148,7 +148,9 @@ def check_diff(text: str, base_source: str, allowed: str = ALLOWED_FILE) -> str 
                     f"+++ b/{allowed}", "\\ No newline at end of file") or _INDEX.fullmatch(line):
             pass
         elif line.startswith(("diff --git ", "--- ", "+++ ")):
-            return f"only {allowed} may change ({line[4:]})"
+            touched = line.split(" b/", 1)[-1] if line.startswith("diff --git ") else line[4:]
+            touched = touched[2:] if touched.startswith(("a/", "b/")) else touched
+            return f"only {allowed} may change (diff touches {touched})"
         elif m := _HUNK.match(line):
             hunks += 1
             old_left, new_left = int(m.group(1) or 1), int(m.group(2) or 1)

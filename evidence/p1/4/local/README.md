@@ -43,9 +43,30 @@ What the job shows:
 
 Job files are in [p1-m4-example-01/](p1-m4-example-01/). `image.bin` is omitted; its digest is in `request.json`.
 
+## 4. The repair: diff, lab build, PASS
+
+[repair.patch](repair.patch) was hand-written (a prepared repair, not an agent's). It makes four added lines in `firmware/example/main/ble_adv.c`, which put the GAP device name into the advertising fields. It was taken with `git diff` from the repo root.
+
+| Command | Observed |
+|---|---|
+| `bench.py build --base 2a7240d… --diff repair.patch` | exit 0, `ADMITTED`, `imageSha256` `33dadf3fd71c1043f7430f98aa148bf6296a085086fcb2071eff4a3b1535f386`, **19 s** (incremental build) ([record](build-repair.json)) |
+| The same command again | A byte-identical record in 0.2 s; no rebuild |
+| `bench.py run --job p1-m4-repair-01 … --image <its imagePath> --expected-name LabSensor` | exit 0, 45.1 s, **PASS / ADV_NAME_MATCH**; `flashedSha256` = `33dadf3f…`; `health` READY before and after |
+| `verify.py --pair p1-m4-example-01/result.json p1-m4-repair-01/result.json` | OK. Both re-decode from their raw `scanner.log` (FAIL: 41 primary packets; PASS: 44). Distinct job IDs and digests, same boards, DUT address, name, recipe and window, opposite outcomes |
+
+The PASS primary payload from `94:A9:90:1C:80:52` is `0201060a094c616253656e736f72`: flags, then a complete local name (type `09`) "LabSensor".
+
+## 5. A diff outside the allowed file is rejected for free
+
+[reject-cmake.patch](reject-cmake.patch) is the same repair plus a line added to `firmware/example/CMakeLists.txt`.
+- **Result:** `bench.py build` gives exit 0, `REJECTED / DIFF_POLICY`, "only firmware/example/main/ble_adv.c may change (diff touches firmware/example/CMakeLists.txt)", in 0.3 s ([record](build-reject-cmake.json)).
+- Nothing was built, and nothing was stored (`state/builds/` still held two entries).
+
+## 6. Bench execution count
+
+`bench.py count --since 2026-12-05T20:00:00Z` gives **2**: `p1-m4-example-01` (FAIL, `134b2750…`) and `p1-m4-repair-01` (PASS, `33dadf3f…`). The rejected diff added nothing. See [count.json](count.json).
+
 ## Still to do (M4 plan §7)
 
-- A repair diff through `build`, then PASS on the bench.
-- A REJECTED diff.
-- The human check of the PASS packet with nRF Connect.
+- **Human check (bench owner):** confirm the PASS packet with nRF Connect, as in 1A. Flash the repair image on A, then check for `LabSensor` in the advertising data. Also confirm that B turned blue during the captures.
 - The agent rehearsal (step 6) needs P2's M3, the buyer tools, and P2 accepting built images (D-P1-010/011).

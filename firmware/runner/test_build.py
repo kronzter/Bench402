@@ -69,6 +69,7 @@ class DiffPolicyTest(unittest.TestCase):
 
     def test_other_file_rejected(self):
         self.bad(diff_for("x\n", "y\n", path="CMakeLists.txt"), "main/ble_adv.c")
+        self.bad(diff_for("x\n", "y\n", path="CMakeLists.txt"), "(diff touches CMakeLists.txt)")
 
     def test_second_file_rejected(self):
         self.bad(diff_for(BUGGY_C, GOOD) + diff_for("x\n", "y\n", path="main/other.c"), "main/ble_adv.c")
