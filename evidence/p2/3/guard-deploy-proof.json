@@ -1,0 +1,32 @@
+{
+  "environment": "LIVE_TESTNET",
+  "network": "tachi-signet-1",
+  "chainId": 1413695561,
+  "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+  "hash": "d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86",
+  "height": 2094814,
+  "blockTime": 1796503264,
+  "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+  "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+  "lab": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+  "leaseDuration": "240",
+  "initcodeBytes": 3977,
+  "runtimeBytes": 3534,
+  "gasLimit": 987692,
+  "gasUsed": 823076,
+  "feeSats": 824,
+  "refundSats": 164,
+  "state": "committed",
+  "status": 1,
+  "checkedAt": "2026-12-05T20:41:12.874Z",
+  "explorer": "https://signet.tachibtcscan.com/tx/d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86",
+  "leaseSizing": {
+    "measuredHardwareJobSeconds": "44.5-44.8",
+    "boundedRunnerTimeoutSeconds": 120,
+    "measuredSignetDeployCommitSeconds": 12,
+    "signetBlockTimeLagSeconds": 9,
+    "selectedLeaseDurationSeconds": 240,
+    "quoteExpirySeconds": 120,
+    "paymentWaitSeconds": 120
+  }
+}

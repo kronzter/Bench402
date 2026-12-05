@@ -1,0 +1,315 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Address, Hex } from 'viem';
+import type { Quote } from '../src/quotes.ts';
+import { hashQuote } from '../src/quotes.ts';
+import { FIXTURE_IMAGES } from '../src/bench-record.ts';
+import { build402Envelope, buildBleAdvQuote } from '../src/runs-protocol.ts';
+import {
+  buyerClaimTimeout,
+  buyerCloseSession,
+  buyerStatus,
+  buyHardwareRun,
+  type BuyerChainAdapter,
+} from '../src/buyer.ts';
+import { health } from '../src/status.ts';
+
+const CHAIN_ID = 1413695561n;
+const TOKEN = '0x1a5bb9e9a5bbafc2798252174244488252ec132e' as Address;
+const GUARD = '0xef65be3595288ea84e261c83da91c860bc411094' as Address;
+const LAB = '0x588311914d94e9dbef6e4d63961899ac8804dd37' as Address;
+const BUYER = '0x791dac27b928c6e5d44aed88e1e47521a16f1eb4' as Address;
+const WRONG = '0x9999999999999999999999999999999999999999' as Address;
+
+function makeEnsReader(overrides?: { payee?: Address; token?: Address; guard?: Address; endpoint?: string }) {
+  const profile = {
+    service: 'bench402',
+    benchId: 'bench402-01',
+    recipe: 'ble.adv',
+    chainId: 1413695561,
+    token: overrides?.token ?? TOKEN,
+    guard: overrides?.guard ?? GUARD,
+  };
+  return {
+    getChainId: async () => 11155111,
+    hasReceivingAddress: async () => true,
+    getEnsText: async ({ key }: { key: string }) =>
+      key === 'agent-context' ? JSON.stringify(profile) : (overrides?.endpoint ?? 'https://bench402.kronzter.dev/health'),
+    getEnsAddress: async () => overrides?.payee ?? LAB,
+  };
+}
+
+function makeFakeChain(opts?: { guardLab?: Address; guardToken?: Address; decimals?: number }) {
+  const calls: string[] = [];
+  let allowance = 0n;
+  let sessionCount = 0n;
+  let runCount = 0n;
+  const adapter: BuyerChainAdapter = {
+    chainId: CHAIN_ID,
+    buyerAddress: BUYER,
+    getChainTime: async () => 1796503000n,
+    getTokenDecimals: async () => opts?.decimals ?? 6,
+    getTokenBalance: async () => 60_000n,
+    getTokenAllowance: async () => allowance,
+    getGuardConfig: async () => ({
+      token: opts?.guardToken ?? TOKEN,
+      lab: opts?.guardLab ?? LAB,
+      leaseDuration: 240n,
+    }),
+    getSession: async () => ({
+      buyer: BUYER,
+      available: 60_000n,
+      expiresAt: 1796506600n,
+      runCount: 0,
+      liveReservations: 0,
+      closed: false,
+    }),
+    getRun: async () => ({ sessionId: 1n, leaseDeadline: 1796503240n, status: 1 }),
+    approveToken: async (_token, _spender, amount, opId) => {
+      calls.push(`approve:${amount.toString()}:${opId}`);
+      allowance = amount;
+      return { hash: '0x' + '11'.repeat(32) };
+    },
+    openSession: async (_guard, _expiresAt, opId) => {
+      calls.push(`openSession:${opId}`);
+      sessionCount += 1n;
+      return { hash: '0x' + '22'.repeat(32), sessionId: sessionCount, budget: 60_000n, expiresAt: 1796506600n };
+    },
+    reserve: async (guard, quote: Quote, opId) => {
+      calls.push(`reserve:${opId}`);
+      runCount += 1n;
+      return {
+        hash: '0x' + '33'.repeat(32),
+        runId: runCount,
+        sessionId: quote.sessionId,
+        leaseDeadline: 1796503240n,
+        quoteHash: hashQuote(CHAIN_ID, guard, quote),
+      };
+    },
+    claimTimeout: async () => ({ hash: '0x' + '44'.repeat(32) }),
+    closeSession: async () => ({ hash: '0x' + '55'.repeat(32), returnedAmount: 60_000n }),
+  };
+  return { adapter, calls };
+}
+
+test('buyer refuses mismatched payee/guard config before token approval and refuses tampered 402 quote before reserve', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-buyer-'));
+  try {
+    const { adapter: badGuardLab, calls: calls1 } = makeFakeChain({ guardLab: WRONG });
+    await assert.rejects(
+      buyHardwareRun({
+        name: 'bench402.eth',
+        ensReader: makeEnsReader(),
+        chain: badGuardLab,
+        purchaseDir: join(dir, 'p1'),
+        image: 'buggy',
+        admittedSha256: FIXTURE_IMAGES.buggy.admittedSha256,
+        fetcher: async () => Response.json(health),
+      }),
+      /guard lab/i,
+    );
+    assert.equal(calls1.length, 0);
+
+    // Mismatched payee inside 402 quote must stop BEFORE reserve
+    const { adapter, calls } = makeFakeChain();
+    const sha = FIXTURE_IMAGES.buggy.admittedSha256;
+    const tamperedFetcher = async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/health')) return Response.json(health);
+      if (url.endsWith('/runs') && init?.method === 'POST') {
+        const built = buildBleAdvQuote({
+          chainId: CHAIN_ID,
+          guard: GUARD,
+          quoteId: `0x${'ab'.repeat(32)}`,
+          sessionId: 1n,
+          buyer: BUYER,
+          jobId: 'p2-m3-badquote',
+          firmwareSha256: sha,
+          expiresAt: 1796503120n,
+          payee: WRONG,
+        });
+        const env = build402Envelope({
+          source: 'fixture',
+          resource: 'https://bench402.kronzter.dev/runs',
+          token: TOKEN,
+          guard: GUARD,
+          chainId: CHAIN_ID,
+          jobId: 'p2-m3-badquote',
+          firmwareSha256: sha,
+          quote: built.quote,
+          quoteHash: built.quoteHash,
+        });
+        return new Response(JSON.stringify(env), { status: 402, headers: { 'content-type': 'application/json' } });
+      }
+      throw Error(`Unexpected fetch ${url}`);
+    };
+
+    await assert.rejects(
+      buyHardwareRun({
+        name: 'bench402.eth',
+        ensReader: makeEnsReader(),
+        chain: adapter,
+        purchaseDir: join(dir, 'p2'),
+        image: 'buggy',
+        jobId: 'p2-m3-badquote',
+        admittedSha256: sha,
+        fetcher: tamperedFetcher as typeof fetch,
+      }),
+      /payee/i,
+    );
+    assert.equal(calls.some(c => c.startsWith('reserve:')), false);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('buyer opens 60k session, reserves once, persists purchase intent, and reuses original ID/reserveTx on retry', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-buyer-ok-'));
+  try {
+    const { adapter, calls } = makeFakeChain();
+    const sha = FIXTURE_IMAGES.buggy.admittedSha256;
+    const paidHeaders: string[] = [];
+    let pollCount = 0;
+
+    const fetcher = async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/health')) return Response.json(health);
+      if (url.endsWith('/runs') && init?.method === 'POST') {
+        const headers = new Headers(init.headers);
+        const xPay = headers.get('x-payment');
+        if (!xPay) {
+          const body = JSON.parse(String(init.body)) as { jobId: string; sessionId: string };
+          const built = buildBleAdvQuote({
+            chainId: CHAIN_ID,
+            guard: GUARD,
+            quoteId: `0x${'cd'.repeat(32)}`,
+            sessionId: BigInt(body.sessionId),
+            buyer: BUYER,
+            jobId: body.jobId,
+            firmwareSha256: sha,
+            expiresAt: 1796503120n,
+            payee: LAB,
+          });
+          const env = build402Envelope({
+            source: 'fixture',
+            resource: 'https://bench402.kronzter.dev/runs',
+            token: TOKEN,
+            guard: GUARD,
+            chainId: CHAIN_ID,
+            jobId: body.jobId,
+            firmwareSha256: sha,
+            quote: built.quote,
+            quoteHash: built.quoteHash,
+          });
+          return new Response(JSON.stringify(env), { status: 402, headers: { 'content-type': 'application/json' } });
+        }
+        paidHeaders.push(xPay);
+        return new Response(JSON.stringify({ jobId: 'p2-m3-buy-01', status: 'running', reservation: { runId: '1' } }), {
+          status: 202,
+          headers: { 'content-type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/runs/p2-m3-buy-01') && (!init?.method || init.method === 'GET')) {
+        pollCount++;
+        return Response.json({ jobId: 'p2-m3-buy-01', status: 'completed', outcome: 'FAIL' });
+      }
+      throw Error(`Unexpected fetch ${url}`);
+    };
+
+    const purchaseDir = join(dir, 'purchases');
+    const first = await buyHardwareRun({
+      name: 'bench402.eth',
+      ensReader: makeEnsReader(),
+      chain: adapter,
+      purchaseDir,
+      image: 'buggy',
+      jobId: 'p2-m3-buy-01',
+      admittedSha256: sha,
+      fetcher: fetcher as typeof fetch,
+      pollIntervalMs: 1,
+    });
+    assert.equal(first.jobId, 'p2-m3-buy-01');
+    assert.equal(first.runId, '1');
+    assert.equal(first.sessionId, '1');
+    assert.equal(calls.filter(c => c.startsWith('approve:60000:')).length, 1);
+    assert.equal(calls.filter(c => c.startsWith('openSession:')).length, 1);
+    assert.equal(calls.filter(c => c.startsWith('reserve:')).length, 1);
+    assert.equal(pollCount, 1);
+
+    // Retry with same jobId reuses original purchase and reserveTx without a second reserve!
+    const retry = await buyHardwareRun({
+      name: 'bench402.eth',
+      ensReader: makeEnsReader(),
+      chain: adapter,
+      purchaseDir,
+      image: 'buggy',
+      jobId: 'p2-m3-buy-01',
+      admittedSha256: sha,
+      sessionId: 1n,
+      fetcher: fetcher as typeof fetch,
+      pollIntervalMs: 1,
+    });
+    assert.equal(retry.reserveTx, first.reserveTx);
+    assert.equal(calls.filter(c => c.startsWith('reserve:')).length, 1);
+    assert.equal(paidHeaders.length, 2);
+    assert.equal(paidHeaders[0], paidHeaders[1]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test('buyerStatus, buyerClaimTimeout (deadline - 1 vs exact deadline), and buyerCloseSession (live reservation check)', async () => {
+  const { adapter } = makeFakeChain();
+  let chainTime = 1796503239n; // deadline - 1
+  let runStatus = 1;
+  let liveRes = 1;
+  let closed = false;
+  adapter.getChainTime = async () => chainTime;
+  adapter.getRun = async () => ({ sessionId: 1n, leaseDeadline: 1796503240n, status: runStatus });
+  adapter.getSession = async () => ({
+    buyer: BUYER,
+    available: 40_000n,
+    expiresAt: 1796506600n,
+    runCount: 1,
+    liveReservations: liveRes,
+    closed,
+  });
+  adapter.claimTimeout = async () => {
+    runStatus = 4;
+    liveRes = 0;
+    return { hash: `0x${'44'.repeat(32)}` };
+  };
+  adapter.closeSession = async () => {
+    closed = true;
+    return { hash: `0x${'55'.repeat(32)}`, returnedAmount: 40_000n };
+  };
+
+  const ensReader = makeEnsReader();
+  const fetcher = (async (input: string | URL | Request) => {
+    const url = String(input);
+    if (url.endsWith('/health')) return Response.json(health);
+    return Response.json({ jobId: 'p2-m3-buy-01', status: 'running' });
+  }) as typeof fetch;
+
+  const st = await buyerStatus({ name: 'bench402.eth', ensReader, chain: adapter, jobId: 'p2-m3-buy-01', sessionId: 1n, runId: 1n, fetcher });
+  assert.equal(st.run?.status, 1);
+  assert.equal(st.session?.liveReservations, 1);
+
+  // Live reservation refuses closeSession
+  await assert.rejects(buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 1n, fetcher }), /live reservation/i);
+
+  // Deadline - 1 refuses claimTimeout
+  await assert.rejects(buyerClaimTimeout({ name: 'bench402.eth', ensReader, chain: adapter, runId: 1n, fetcher }), /Lease not expired/);
+
+  // Exact deadline succeeds and fresh reader confirms status 4
+  chainTime = 1796503240n;
+  const timedOut = await buyerClaimTimeout({ name: 'bench402.eth', ensReader, chain: adapter, runId: 1n, fetcher });
+  assert.equal(timedOut.finalStatus, 4);
+
+  // Now closeSession succeeds and returns 40,000
+  const closedRes = await buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 1n, fetcher });
+  assert.equal(closedRes.returnedAmount, '40000');
+});

@@ -1,0 +1,34 @@
+{
+  "environment": "LIVE_TESTNET",
+  "network": "sepolia",
+  "name": "bench402.eth",
+  "resolver": "0x12216957D95e3Cc6d7ef902b7db5553406A07A84",
+  "publishTxHash": "0x1b86e34216c361b47dffa73c4f123332a6f65853ab0f80dd8f916c49c4c75af4",
+  "blockNumber": "12278082",
+  "status": "success",
+  "explorer": "https://sepolia.etherscan.io/tx/0x1b86e34216c361b47dffa73c4f123332a6f65853ab0f80dd8f916c49c4c75af4",
+  "observed": {
+    "name": "bench402.eth",
+    "network": "sepolia",
+    "chainId": 1413695561,
+    "receivingCoinType": "3561179209",
+    "endpoint": "https://bench402.kronzter.dev/health",
+    "runsUrl": "https://bench402.kronzter.dev/runs",
+    "origin": "https://bench402.kronzter.dev",
+    "receivingAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+    "profile": {
+      "service": "bench402",
+      "benchId": "bench402-01",
+      "recipe": "ble.adv",
+      "chainId": 1413695561,
+      "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094"
+    },
+    "health": {
+      "service": "bench402",
+      "benchId": "bench402-01",
+      "recipe": "ble.adv",
+      "hardwareDispatchAvailable": false
+    }
+  }
+}

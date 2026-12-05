@@ -8,16 +8,21 @@
   "scripts": {
     "start": "node --import tsx src/status.ts",
     "bench": "node --import tsx src/bench-cli.ts",
+    "bench:verify-host": "node --import tsx src/host-verify.ts",
+    "buyer": "node --import tsx src/buyer-cli.ts",
+    "lab:worker": "node --import tsx src/lab-worker-cli.ts",
     "check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
     "ens:publish": "node --import tsx src/ens-publish.ts",
     "signet:deploy": "node --import tsx src/signet-write.ts deploy",
+    "signet:estimate-guard": "node --import tsx src/signet-write.ts estimate-guard",
+    "signet:deploy-guard": "node --import tsx src/signet-write.ts deploy-guard",
     "signet:mint": "node --import tsx src/signet-write.ts mint",
     "signet:verify": "node --import tsx src/signet-verify.ts",
     "signet:preflight": "node --import tsx src/signet-preflight.ts",
     "signet:reconcile": "node --import tsx src/signet-reconcile.ts",
-    "test:anvil": "node --import tsx src/anvil-check.ts"
+    "test:anvil": "node --import tsx src/anvil-check.ts && node --import tsx src/anvil-m3-check.ts"
   },
   "dependencies": {
     "@noble/curves": "2.0.1",

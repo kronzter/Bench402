@@ -95,3 +95,19 @@ Template:
 - Why: A measured firmware defect earns the test fee. A lab failure returns the reserved fee through the existing guard, using the existing lab signer and a single terminal transfer.
 - Impact on P1 / interface: P2 deploys the bench-facing service on P1’s Windows host and owns signing and recovery. P1 uses the existing firmware, Python runner, CLI and bench v1 schema. P1 checks READY, pulls Board B during capture after P2 confirms reservation, reconnects B and verifies recovery. In the fresh paid FAIL session P1 supplies the capture, job ID, digest and logs showing one DUT-image flash across duplicate delivery. P1 records the hardware evidence and updates TRACKER_P1.md. These are operator tasks. Implementation and payment authorization belong to P2.
 - Handover: The [M3 plan](docs/superpowers/plans/2026-12-06-p2-milestone-3.md) requires this decision in both the operator run sheet and the completion handover. Add the dated completion link and P1 acknowledgement here when available.
+
+## D-P2-011 · Extended ENS agent-context profile and /health stability check
+
+- Date / status: 2026-12-05 · LOCAL (note D-P2-009 remains reserved for the deferred Linux host move)
+- Plan says: Extend the owner-published ENS profile with the token and guard addresses, preserve `/health`, validate stable identity fields while accepting availability changes, and derive `/runs` on the verified origin.
+- We do instead: Extend `agent-context` JSON with `token` (`0x1a5bb9e9a5bbafc2798252174244488252ec132e`) and `guard` (`0xef65be3595288ea84e261c83da91c860bc411094`), keep `agent-endpoint[http]` as `https://bench402.kronzter.dev/health`, check stable identity (`service`, `benchId`, `recipe`) plus boolean `hardwareDispatchAvailable`, enforce buyer policy checks (`requireContracts`, `expectedToken`, `expectedGuard`, `expectedPayee`, `expectedOrigin`), and derive `runsUrl` on `url.origin + '/runs'`.
+- Why: Single `agent-context` text read keeps discovery compact and backward compatible while allowing `/health` to report `hardwareDispatchAvailable: true` once M3 enables paid dispatch.
+- Impact on P1 / interface: None to P1's runner or Gate 0 schema; P2 buyer CLI and public readers consume the extended `agent-context`.
+
+## D-P2-012 · Live SessionGuard deployment and 240 s immutable lease
+
+- Date / status: 2026-12-05 · LOCAL (live Signet deploy verified)
+- Plan says: Estimate with actual constructor arguments, measure runner plus Signet commit latency, document margin, select the immutable `leaseDuration`, and deploy `SessionGuard` once on `tachi-signet-1` within the 1,000,000 gas cap.
+- We do instead: Deploy `SessionGuard` once at `0xef65be3595288ea84e261c83da91c860bc411094` (tx `d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86`, height `2094814`, `gasUsed: 823076`, `gasLimit: 987692`, `runtimeBytes: 3534`, `feeSats: 824`) with `token = 0x1a5bb9e9a5bbafc2798252174244488252ec132e`, `lab = 0x588311914d94e9dbef6e4d63961899ac8804dd37`, and `leaseDuration = 240` s. Separate `quoteExpiresAt` (`chainTime + 120` s) and `maxTimeoutSeconds = 120` payment wait from the 240 s on-chain job lease.
+- Why: P1 measured `44.5–44.8 s` per hardware job (`bench-runner.ts` caps runs at `120 s`), Signet deployed/committed in `~12 s` (block time ~9 s behind wall clock, ~5 s/block), leaving ~183 s margin over a normal run and ~60 s margin over worst-case bounded runner + Signet settlement commit.
+- Impact on P1 / interface: None to Gate 0 or quote ABI (`quote-vector.json` unchanged). Live addresses are recorded in [guard-deploy-proof.json](evidence/p2/3/guard-deploy-proof.json) and [ens-profile-proof.json](evidence/p2/3/ens-profile-proof.json).
