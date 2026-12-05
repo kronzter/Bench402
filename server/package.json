@@ -1,0 +1,25 @@
+{
+  "name": "bench402-server",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node --import tsx src/status.ts",
+    "check": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "ens:resolve": "node --import tsx src/ens-resolve.ts",
+    "ens:publish": "node --import tsx src/ens-publish.ts"
+  },
+  "dependencies": {
+    "viem": "2.58.10",
+    "@tachibtc/tachi-sdk-ts": "0.3.0",
+    "@noble/curves": "2.0.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "tsx": "4.23.15",
+    "@types/node": "25.0.0"
+  }
+}
