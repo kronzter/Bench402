@@ -26,3 +26,6 @@ Thumbs.db
 .vscode/
 *.swp
 *.log
+
+# Raw bench and chain evidence logs are committed on purpose
+!evidence/**/*.log

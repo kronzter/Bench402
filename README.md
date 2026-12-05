@@ -16,7 +16,7 @@ For SDK behavior check the installed version and primary docs before coding. Tre
 
 ## Show your work as you go
 
-After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Maintain a brief AI usage log with tool, contribution and human verification. Distinguish the coding assistant used during development from the buyer agent that acted during the demo.
+After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Record each departure from the plan in [DECISIONS_P1.md](DECISIONS_P1.md) or [DECISIONS_P2.md](DECISIONS_P2.md) with the change. Maintain a brief AI usage log with tool, contribution and human verification. Distinguish the coding assistant used during development from the buyer agent that acted during the demo.
 
 | Claim | Evidence to publish after it exists |
 |---|---|

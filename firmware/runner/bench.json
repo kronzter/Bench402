@@ -1,0 +1,15 @@
+{
+  "benchId": "bench402-01",
+  "dut": {
+    "role": "A",
+    "bridgeSerial": "48A03DE15D6DEF1196E7CEA7C169B110",
+    "factoryMac": "94:A9:90:1C:80:50",
+    "bleAddress": "94:A9:90:1C:80:52"
+  },
+  "instrument": {
+    "role": "B",
+    "bridgeSerial": "1E368FA51D6DEF11A650CDA7C169B110",
+    "factoryMac": "94:A9:90:1C:82:20"
+  },
+  "goldenMarkerHex": "ffff48494c3430322d474f4c44454e"
+}

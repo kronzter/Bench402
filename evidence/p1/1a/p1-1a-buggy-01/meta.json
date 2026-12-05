@@ -1,0 +1,342 @@
+{
+  "job": "p1-1a-buggy-01",
+  "variant": "buggy",
+  "image": "firmware\\demo\\build-buggy\\bench402-demo.bin",
+  "flashedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+  "windowMs": 5000,
+  "expectedName": "LabSensor",
+  "ports": {
+    "A": "COM8",
+    "B": "COM9"
+  },
+  "scanner": {
+    "ev": "self",
+    "fw": "bench402-scanner",
+    "proto": 1,
+    "elf_sha256": "f705332b1c17cd0df221d9bfda6a9d20f42294c7636ae99fb1d98efe95613caa",
+    "addr": "94:A9:90:1C:82:22",
+    "ready": true,
+    "scanning": false,
+    "uptime_ms": 5098
+  },
+  "goldenUart": [
+    "Saved \ufffdESP-ROM:esp32s3-20210327",
+    "Build:Mar 27 2021",
+    "rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)",
+    "SPIWP:0xee",
+    "mode:DIO, clock div:1",
+    "load:0x3fce2820,len:0x158c",
+    "load:0x403c8700,len:0xd24",
+    "load:0x403cb700,len:0x2f34",
+    "entry 0x403c8924",
+    "I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader",
+    "I (25) boot: compile time Dec  5 2026 17:14:02",
+    "I (25) boot: Multicore bootloader",
+    "I (25) boot: chip revision: v0.2",
+    "I (28) boot: efuse block revision: v1.3",
+    "I (31) boot.esp32s3: Boot SPI Speed : 80MHz",
+    "I (35) boot.esp32s3: SPI Mode       : DIO",
+    "I (39) boot.esp32s3: SPI Flash Size : 2MB",
+    "I (43) boot: Enabling RNG early entropy source...",
+    "I (47) boot: Partition Table:",
+    "I (50) boot: ## Label            Usage          Type ST Offset   Length",
+    "I (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000",
+    "I (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000",
+    "I (69) boot:  2 factory          factory app      00 00 00010000 00100000",
+    "I (76) boot: End of partition table",
+    "I (79) esp_image: segment 0: paddr=00010020 vaddr=3c050020 size=112d4h ( 70356) map",
+    "I (99) esp_image: segment 1: paddr=000212fc vaddr=3fc99c00 size=03e18h ( 15896) load",
+    "I (102) esp_image: segment 2: paddr=0002511c vaddr=40374000 size=0aefch ( 44796) load",
+    "I (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4fb00h (326400) map",
+    "I (170) esp_image: segment 4: paddr=0007fb28 vaddr=4037eefc size=0ac80h ( 44160) load",
+    "I (180) esp_image: segment 5: paddr=0008a7b0 vaddr=50000000 size=00020h (    32) load",
+    "I (189) boot: Loaded app from partition at offset 0x10000",
+    "I (189) boot: Disabling RNG early entropy source...",
+    "W (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.",
+    "bench402 golden beacon advertising addr=94:A9:90:1C:80:52"
+  ],
+  "window": {
+    "start": {
+      "ev": "window_start",
+      "id": "p1-1a-buggy-01",
+      "ms": 5000,
+      "t0_us": 30042793,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "p1-1a-buggy-01",
+      "reason": "timeout",
+      "elapsed_us": 5001989,
+      "reports": 161,
+      "emitted": 90
+    },
+    "reports": 90,
+    "primary": 45,
+    "scanResponses": [
+      {
+        "offsetMs": 218,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 322,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 424,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 533,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 634,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 745,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 844,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 944,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1046,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1154,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1254,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1359,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1466,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1572,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1674,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1776,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1879,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 1986,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2087,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2189,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2293,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2399,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2507,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2609,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2717,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2821,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 2931,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3038,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3144,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3358,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3463,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3565,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3670,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3776,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3882,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 3985,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4089,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4188,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4299,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4399,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4502,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4613,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4721,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4821,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      },
+      {
+        "offsetMs": 4929,
+        "advertiser": "94:A9:90:1C:80:52",
+        "payloadHex": ""
+      }
+    ]
+  },
+  "restoreUart": [
+    "))",
+    "SaESP-ROM:esp32s3-20210327",
+    "Build:Mar 27 2021",
+    "rst:0x1 (POWERON),boot:0x8 (SPI_FAST_FLASH_BOOT)",
+    "SPIWP:0xee",
+    "mode:DIO, clock div:1",
+    "load:0x3fce2820,len:0x158c",
+    "load:0x403c8700,len:0xd24",
+    "load:0x403cb700,len:0x2f34",
+    "entry 0x403c8924",
+    "I (24) boot: ESP-IDF v5.5.2 2nd stage bootloader",
+    "I (25) boot: compile time Dec  5 2026 17:14:02",
+    "I (25) boot: Multicore bootloader",
+    "I (25) boot: chip revision: v0.2",
+    "I (28) boot: efuse block revision: v1.3",
+    "I (31) boot.esp32s3: Boot SPI Speed : 80MHz",
+    "I (35) boot.esp32s3: SPI Mode       : DIO",
+    "I (39) boot.esp32s3: SPI Flash Size : 2MB",
+    "I (43) boot: Enabling RNG early entropy source...",
+    "I (47) boot: Partition Table:",
+    "I (50) boot: ## Label            Usage          Type ST Offset   Length",
+    "I (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000",
+    "I (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000",
+    "I (69) boot:  2 factory          factory app      00 00 00010000 00100000",
+    "I (76) boot: End of partition table",
+    "I (79) esp_image: segment 0: paddr=00010020 vaddr=3c050020 size=112d4h ( 70356) map",
+    "I (99) esp_image: segment 1: paddr=000212fc vaddr=3fc99c00 size=03e18h ( 15896) load",
+    "I (102) esp_image: segment 2: paddr=0002511c vaddr=40374000 size=0aefch ( 44796) load",
+    "I (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=4fb00h (326400) map",
+    "I (170) esp_image: segment 4: paddr=0007fb28 vaddr=4037eefc size=0ac80h ( 44160) load",
+    "I (180) esp_image: segment 5: paddr=0008a7b0 vaddr=50000000 size=00020h (    32) load",
+    "I (189) boot: Loaded app from partition at offset 0x10000",
+    "I (189) boot: Disabling RNG early entropy source...",
+    "W (210) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.",
+    "bench402 golden beacon advertising addr=94:A9:90:1C:80:52"
+  ],
+  "goldenRestored": true
+}

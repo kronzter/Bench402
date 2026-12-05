@@ -1,0 +1,62 @@
+{
+  "p1-1a-buggy-01-ctl-pre": {
+    "start": {
+      "ev": "window_start",
+      "id": "p1-1a-buggy-01-ctl-pre",
+      "ms": 3000,
+      "t0_us": 16852780,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "p1-1a-buggy-01-ctl-pre",
+      "reason": "timeout",
+      "elapsed_us": 3001126,
+      "reports": 95,
+      "emitted": 54
+    },
+    "packets": 54,
+    "goldenPackets": 27,
+    "sample": {
+      "ev": "adv",
+      "id": "p1-1a-buggy-01-ctl-pre",
+      "t_us": 61960,
+      "kind": "ADV_SCAN_IND",
+      "addr": "94:A9:90:1C:80:52",
+      "addr_type": 0,
+      "rssi": -22,
+      "len": 20,
+      "data": "02010610ffffff48494c3430322d474f4c44454e"
+    }
+  },
+  "p1-1a-buggy-01-ctl-post": {
+    "start": {
+      "ev": "window_start",
+      "id": "p1-1a-buggy-01-ctl-post",
+      "ms": 3000,
+      "t0_us": 46727618,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "p1-1a-buggy-01-ctl-post",
+      "reason": "timeout",
+      "elapsed_us": 3002004,
+      "reports": 91,
+      "emitted": 52
+    },
+    "packets": 52,
+    "goldenPackets": 26,
+    "sample": {
+      "ev": "adv",
+      "id": "p1-1a-buggy-01-ctl-post",
+      "t_us": 24662,
+      "kind": "ADV_SCAN_IND",
+      "addr": "94:A9:90:1C:80:52",
+      "addr_type": 0,
+      "rssi": -24,
+      "len": 20,
+      "data": "02010610ffffff48494c3430322d474f4c44454e"
+    }
+  }
+}

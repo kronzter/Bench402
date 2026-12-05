@@ -1,0 +1,159 @@
+$ C:\Users\harsh\.espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe -m esptool --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash @flash_args   (cwd C:\Users\harsh\proj\bench402\firmware\golden\build)
+esptool.py --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 2MB 0x0 bootloader/bootloader.bin 0x10000 bench402-golden.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.11.dev2
+Serial port COM8
+Connecting....
+Chip is ESP32-S3 (QFN56) (revision v0.2)
+Features: WiFi, BLE, Embedded PSRAM 8MB (AP_3v3)
+Crystal is 40MHz
+MAC: 94:a9:90:1c:80:50
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x00005fff...
+Flash will be erased from 0x00010000 to 0x0008afff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 21056 bytes to 13389...
+Writing at 0x00000000... (100 %)
+Wrote 21056 bytes (13389 compressed) at 0x00000000 in 0.4 seconds (effective 380.8 kbit/s)...
+Hash of data verified.
+Compressed 501760 bytes to 302776...
+Writing at 0x00010000... (5 %)
+Writing at 0x0001b76e... (10 %)
+Writing at 0x00025692... (15 %)
+Writing at 0x0002b2d1... (21 %)
+Writing at 0x00030a19... (26 %)
+Writing at 0x00036cec... (31 %)
+Writing at 0x0003d7bb... (36 %)
+Writing at 0x000436a0... (42 %)
+Writing at 0x000496c8... (47 %)
+Writing at 0x0004f81a... (52 %)
+Writing at 0x00055a36... (57 %)
+Writing at 0x0005b8cc... (63 %)
+Writing at 0x0006104e... (68 %)
+Writing at 0x00066c76... (73 %)
+Writing at 0x0006c587... (78 %)
+Writing at 0x00071e9e... (84 %)
+Writing at 0x0007a959... (89 %)
+Writing at 0x00080e7e... (94 %)
+Writing at 0x000873fd... (100 %)
+Wrote 501760 bytes (302776 compressed) at 0x00010000 in 7.0 seconds (effective 575.2 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 103...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (103 compressed) at 0x00008000 in 0.0 seconds (effective 926.4 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Staying in bootloader.
+
+$ C:\Users\harsh\.espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe -m esptool --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash @flash_args   (cwd C:\Users\harsh\proj\bench402\firmware\demo\build-fixed)
+esptool.py --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 2MB 0x0 bootloader/bootloader.bin 0x10000 bench402-demo.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.11.dev2
+Serial port COM8
+Connecting....
+Chip is ESP32-S3 (QFN56) (revision v0.2)
+Features: WiFi, BLE, Embedded PSRAM 8MB (AP_3v3)
+Crystal is 40MHz
+MAC: 94:a9:90:1c:80:50
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x00005fff...
+Flash will be erased from 0x00010000 to 0x0008afff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 21056 bytes to 13389...
+Writing at 0x00000000... (100 %)
+Wrote 21056 bytes (13389 compressed) at 0x00000000 in 0.4 seconds (effective 377.5 kbit/s)...
+Hash of data verified.
+Compressed 503440 bytes to 303913...
+Writing at 0x00010000... (5 %)
+Writing at 0x0001b7cd... (10 %)
+Writing at 0x0002577c... (15 %)
+Writing at 0x0002b3d8... (21 %)
+Writing at 0x00030aea... (26 %)
+Writing at 0x00036d98... (31 %)
+Writing at 0x0003d85e... (36 %)
+Writing at 0x00043664... (42 %)
+Writing at 0x0004965f... (47 %)
+Writing at 0x0004f868... (52 %)
+Writing at 0x0005598c... (57 %)
+Writing at 0x0005b9e0... (63 %)
+Writing at 0x000610c7... (68 %)
+Writing at 0x00066c9a... (73 %)
+Writing at 0x0006c4ee... (78 %)
+Writing at 0x00071f1a... (84 %)
+Writing at 0x0007a92d... (89 %)
+Writing at 0x00080e16... (94 %)
+Writing at 0x0008748e... (100 %)
+Wrote 503440 bytes (303913 compressed) at 0x00010000 in 7.0 seconds (effective 574.4 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 103...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (103 compressed) at 0x00008000 in 0.0 seconds (effective 732.1 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Staying in bootloader.
+
+$ C:\Users\harsh\.espressif\python_env\idf5.5_py3.11_env\Scripts\python.exe -m esptool --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash @flash_args   (cwd C:\Users\harsh\proj\bench402\firmware\golden\build)
+esptool.py --chip esp32s3 -p COM8 -b 460800 --before default_reset --after no_reset write_flash --flash_mode dio --flash_freq 80m --flash_size 2MB 0x0 bootloader/bootloader.bin 0x10000 bench402-golden.bin 0x8000 partition_table/partition-table.bin
+esptool.py v4.11.dev2
+Serial port COM8
+Connecting....
+Chip is ESP32-S3 (QFN56) (revision v0.2)
+Features: WiFi, BLE, Embedded PSRAM 8MB (AP_3v3)
+Crystal is 40MHz
+MAC: 94:a9:90:1c:80:50
+Uploading stub...
+Running stub...
+Stub running...
+Changing baud rate to 460800
+Changed.
+Configuring flash size...
+Flash will be erased from 0x00000000 to 0x00005fff...
+Flash will be erased from 0x00010000 to 0x0008afff...
+Flash will be erased from 0x00008000 to 0x00008fff...
+SHA digest in image updated
+Compressed 21056 bytes to 13389...
+Writing at 0x00000000... (100 %)
+Wrote 21056 bytes (13389 compressed) at 0x00000000 in 0.4 seconds (effective 376.3 kbit/s)...
+Hash of data verified.
+Compressed 501760 bytes to 302776...
+Writing at 0x00010000... (5 %)
+Writing at 0x0001b76e... (10 %)
+Writing at 0x00025692... (15 %)
+Writing at 0x0002b2d1... (21 %)
+Writing at 0x00030a19... (26 %)
+Writing at 0x00036cec... (31 %)
+Writing at 0x0003d7bb... (36 %)
+Writing at 0x000436a0... (42 %)
+Writing at 0x000496c8... (47 %)
+Writing at 0x0004f81a... (52 %)
+Writing at 0x00055a36... (57 %)
+Writing at 0x0005b8cc... (63 %)
+Writing at 0x0006104e... (68 %)
+Writing at 0x00066c76... (73 %)
+Writing at 0x0006c587... (78 %)
+Writing at 0x00071e9e... (84 %)
+Writing at 0x0007a959... (89 %)
+Writing at 0x00080e7e... (94 %)
+Writing at 0x000873fd... (100 %)
+Wrote 501760 bytes (302776 compressed) at 0x00010000 in 7.0 seconds (effective 577.0 kbit/s)...
+Hash of data verified.
+Compressed 3072 bytes to 103...
+Writing at 0x00008000... (100 %)
+Wrote 3072 bytes (103 compressed) at 0x00008000 in 0.0 seconds (effective 724.8 kbit/s)...
+Hash of data verified.
+
+Leaving...
+Staying in bootloader.
+

@@ -7,10 +7,12 @@
 | 0 | P1 + P2 | Locked handoff, sample quote and mock bench | [Bench v1](schema/bench-v1.schema.json) | MOCKED | [Synthetic measurements and quote](schema/fixtures/), [executable mock](scripts/mock-bench.sh) | P1 and P2 can start independently |
 | 1A | P1 | Two attributable raw captures on the same boards | Same expected name and bounded primary advertising window | TODO | Awaiting UART, image digests and opposite packet findings | 2 |
 | 1B | P2 | Signet write and independent ENSv2 resolution | Live registered name, reachable endpoint and committed write | TODO | Awaiting resolver output and transaction | 3 |
-| 2 | P1 | Single-job hardware runner with verified flash and golden restore | Bench v1 health and run, including disconnect | TODO | Awaiting physical command outputs | 3 |
+| 2 | P1 | Single-job hardware runner (Python, [D-P1-001](DECISIONS_P1.md#d-p1-001--bench-runner-in-python-not-go)) with verified flash and golden restore | Bench v1 health and run, including disconnect | TODO | Awaiting physical command outputs | 3 |
 | 3 | P2 + P1 | First paid FAIL and infrastructure refund | Quote → reserve → verify → measure → settle or refund | TODO | Awaiting joined physical and testnet receipts | 4 |
 | 4 | P2 + P1 | Buyer agent repairs and repeats the test | Paid FAIL and PASS, third reservation refused | TODO | Awaiting source diff, two settlements and run count | 5 |
 | 5 | P2 + P1 | Public console and external rehearsal | Fresh bounded session, inspectable receipts and recording | TODO | Awaiting external-browser rehearsal | Submission |
+
+Record any deviation from the plan in [DECISIONS_P1.md](DECISIONS_P1.md) or [DECISIONS_P2.md](DECISIONS_P2.md) before or with the change, and link it from the affected row.
 
 States are `TODO`, `MOCKED`, `LOCAL_PASS`, `LIVE_HARDWARE`, `LIVE_TESTNET` and `BLOCKED`. Record the environment for each piece of evidence when a milestone spans both hardware and testnet.
 
