@@ -11,5 +11,10 @@
     "bridgeSerial": "1E368FA51D6DEF11A650CDA7C169B110",
     "factoryMac": "94:A9:90:1C:82:20"
   },
-  "goldenMarkerHex": "ffff48494c3430322d474f4c44454e"
+  "goldenMarkerHex": "ffff48494c3430322d474f4c44454e",
+  "example": {
+    "commit": "2a7240deda1ea7d94053ba415f0cef4985947d9b",
+    "dir": "firmware/example",
+    "idfPath": "C:/Users/harsh/esp/v5.5.2/esp-idf"
+  }
 }

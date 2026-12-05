@@ -1,0 +1,62 @@
+{
+  "ctl-pre-1796503894": {
+    "start": {
+      "ev": "window_start",
+      "id": "ctl-pre-1796503894",
+      "ms": 3000,
+      "t0_us": 14685599717,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "ctl-pre-1796503894",
+      "reason": "timeout",
+      "elapsed_us": 3002013,
+      "reports": 169,
+      "emitted": 52
+    },
+    "packets": 52,
+    "goldenPackets": 26,
+    "sample": {
+      "ev": "adv",
+      "id": "ctl-pre-1796503894",
+      "t_us": 65608,
+      "kind": "ADV_SCAN_IND",
+      "addr": "94:A9:90:1C:80:52",
+      "addr_type": 0,
+      "rssi": -21,
+      "len": 20,
+      "data": "02010610ffffff48494c3430322d474f4c44454e"
+    }
+  },
+  "ctl-post-1796503924": {
+    "start": {
+      "ev": "window_start",
+      "id": "ctl-post-1796503924",
+      "ms": 3000,
+      "t0_us": 14715311733,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "ctl-post-1796503924",
+      "reason": "timeout",
+      "elapsed_us": 3001988,
+      "reports": 160,
+      "emitted": 54
+    },
+    "packets": 54,
+    "goldenPackets": 27,
+    "sample": {
+      "ev": "adv",
+      "id": "ctl-post-1796503924",
+      "t_us": 60112,
+      "kind": "ADV_SCAN_IND",
+      "addr": "94:A9:90:1C:80:52",
+      "addr_type": 0,
+      "rssi": -22,
+      "len": 20,
+      "data": "02010610ffffff48494c3430322d474f4c44454e"
+    }
+  }
+}
