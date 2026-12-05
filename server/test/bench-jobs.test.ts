@@ -339,6 +339,119 @@ test('ID conflict, case-only collision, BUSY then retry, unwritable store, crash
       () => crashSvc.run({ jobId: 'p2-m2-new-01', image: 'buggy', expectedName: 'LabSensor' }),
       /corrupt|unresolved/i,
     );
+
+    // 7. Reconcile hitting BUSY, failed (ENOENT), or rejected (exit 2) must preserve unresolved intent
+    await writeFile(
+      join(storeDir, 'jobs', 'p2-m2-rec-preserve-01.intent.json'),
+      JSON.stringify({
+        version: 1,
+        intent: {
+          jobId: 'p2-m2-rec-preserve-01',
+          recipe: 'ble.adv',
+          expectedName: 'LabSensor',
+          image: 'fixed',
+          imagePath: 'fixed.bin',
+          admittedSha256: passFixture.flashedSha256,
+          expectedSource: FIXTURE_PROFILE.source,
+          benchId: FIXTURE_PROFILE.benchId,
+        },
+        createdAt: '2026-01-01T00:00:00Z',
+      }),
+    );
+
+    pState = JSON.parse(await readFile(statePath, 'utf8'));
+    pState.busyRemaining = 1;
+    await writeFile(statePath, JSON.stringify(pState));
+    const recBusy = await svc.reconcile('p2-m2-rec-preserve-01');
+    assert.equal(recBusy.state, 'busy');
+    assert.equal((await svc.status('p2-m2-rec-preserve-01')).state, 'unresolved');
+    await assert.rejects(
+      () => svc.run({ jobId: 'p2-m2-blocked-after-busy-01', image: 'buggy', expectedName: 'LabSensor' }),
+      /unresolved/i,
+    );
+
+    const missingExeSvc = createBenchJobService({
+      storeDir,
+      runnerConfig: { ...runnerCfg, executable: join(dir, 'missing-runner'), prefixArgs: [] },
+    });
+    const recFailed = await missingExeSvc.reconcile('p2-m2-rec-preserve-01');
+    assert.equal(recFailed.state, 'failed');
+    assert.equal((await svc.status('p2-m2-rec-preserve-01')).state, 'unresolved');
+
+    const rejectScript = join(dir, 'reject-runner.mjs');
+    await writeFile(rejectScript, 'process.stderr.write("exit 2 reject\\n"); process.exit(2);\n');
+    const rejectSvc = createBenchJobService({
+      storeDir,
+      runnerConfig: { ...runnerCfg, executable: process.execPath, prefixArgs: [rejectScript] },
+    });
+    const recRejected = await rejectSvc.reconcile('p2-m2-rec-preserve-01');
+    assert.equal(recRejected.state, 'rejected');
+    assert.equal((await svc.status('p2-m2-rec-preserve-01')).state, 'unresolved');
+
+    const recRecovered = await svc.reconcile('p2-m2-rec-preserve-01');
+    assert.equal(recRecovered.state, 'completed');
+    assert.equal(recRecovered.record.outcome, 'PASS');
+
+    // 8. Stale dead-PID dispatch.lock after completion and before intent creation can be cleared by reconcile
+    const staleDoneStore = join(dir, 'stale-done-store');
+    const staleDoneSvc = createBenchJobService({ storeDir: staleDoneStore, runnerConfig: runnerCfg });
+    const doneFirst = await staleDoneSvc.run({
+      jobId: 'p2-m2-stale-done-01',
+      image: 'buggy',
+      expectedName: 'LabSensor',
+    });
+    assert.equal(doneFirst.state, 'completed');
+    await writeFile(
+      join(staleDoneStore, 'dispatch.lock'),
+      JSON.stringify({ pid: 9999999, jobId: 'p2-m2-stale-done-01', acquiredAt: '2026-01-01T00:00:00Z' }),
+    );
+    await assert.rejects(
+      () =>
+        staleDoneSvc.run({
+          jobId: 'p2-m2-after-stale-done-01',
+          image: 'fixed',
+          expectedName: 'LabSensor',
+        }),
+      /unresolved|stale/i,
+    );
+    const clearedDone = await staleDoneSvc.reconcile('p2-m2-stale-done-01');
+    assert.equal(clearedDone.state, 'completed');
+    assert.equal(clearedDone.replayed, true);
+    const unblockedAfterDone = await staleDoneSvc.run({
+      jobId: 'p2-m2-after-stale-done-01',
+      image: 'fixed',
+      expectedName: 'LabSensor',
+    });
+    assert.equal(unblockedAfterDone.state, 'completed');
+
+    const stalePreStore = join(dir, 'stale-pre-store');
+    const stalePreSvc = createBenchJobService({ storeDir: stalePreStore, runnerConfig: runnerCfg });
+    await mkdir(join(stalePreStore, 'jobs'), { recursive: true });
+    await writeFile(
+      join(stalePreStore, 'dispatch.lock'),
+      JSON.stringify({ pid: 9999999, jobId: 'p2-m2-stale-pre-01', acquiredAt: '2026-01-01T00:00:00Z' }),
+    );
+    const clearedPre = await stalePreSvc.reconcile('p2-m2-stale-pre-01');
+    assert.equal(clearedPre.state, 'failed');
+    const unblockedAfterPre = await stalePreSvc.run({
+      jobId: 'p2-m2-after-stale-pre-01',
+      image: 'buggy',
+      expectedName: 'LabSensor',
+    });
+    assert.equal(unblockedAfterPre.state, 'completed');
+
+    // 9. Zero-delay simultaneous run() calls serialize via lock without throwing "Unresolved job"
+    const raceStore = join(dir, 'race-store');
+    const slowRaceSvc = createBenchJobService({
+      storeDir: raceStore,
+      runnerConfig: { ...runnerCfg, extraEnv: { FAKE_DELAY_MS: '250' } },
+    });
+    const [raceA, raceB] = await Promise.all([
+      slowRaceSvc.run({ jobId: 'p2-m2-race-01', image: 'buggy', expectedName: 'LabSensor' }),
+      slowRaceSvc.run({ jobId: 'p2-m2-race-02', image: 'fixed', expectedName: 'LabSensor' }),
+    ]);
+    const states = [raceA.state, raceB.state].sort();
+    assert.deepEqual(states, ['busy', 'completed']);
   } finally {
     // Restore permissions if any
     await chmod(dir, 0o755).catch(() => {});

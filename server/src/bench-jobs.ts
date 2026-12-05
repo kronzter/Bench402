@@ -284,7 +284,7 @@ export function createBenchJobService(options: {
   async function acquireDispatchLock(
     jobId: string,
     allowStaleTakeoverForJob: boolean,
-  ): Promise<{ acquired: true } | { acquired: false; reason: string }> {
+  ): Promise<{ acquired: true } | { acquired: false; kind: 'busy' | 'stale'; reason: string }> {
     const lockData: DispatchLockFile = {
       pid: process.pid,
       jobId,
@@ -301,17 +301,19 @@ export function createBenchJobService(options: {
 
     const existing = await readDispatchLock(lockPath);
     if (!existing.exists) {
-      return { acquired: false, reason: 'Bench dispatch lock changed concurrently; retry' };
+      return { acquired: false, kind: 'busy', reason: 'Bench dispatch lock changed concurrently; retry' };
     }
     if (existing.alive) {
       return {
         acquired: false,
+        kind: 'busy',
         reason: `Bench busy: active dispatcher pid=${existing.lock?.pid} running job=${existing.lock?.jobId}`,
       };
     }
     if (!allowStaleTakeoverForJob) {
       return {
         acquired: false,
+        kind: 'stale',
         reason: `Unresolved or stale dispatcher lock for job=${existing.lock?.jobId ?? 'unknown'} (pid=${existing.lock?.pid ?? 'unknown'}); reconcile before starting a new job`,
       };
     }
@@ -323,6 +325,7 @@ export function createBenchJobService(options: {
       if (recheck.exists && recheck.alive) {
         return {
           acquired: false,
+          kind: 'busy',
           reason: `Bench busy: active dispatcher pid=${recheck.lock?.pid} running job=${recheck.lock?.jobId}`,
         };
       }
@@ -342,9 +345,42 @@ export function createBenchJobService(options: {
     });
   }
 
+  async function clearStaleLockIfMatching(jobId: string): Promise<boolean> {
+    const existing = await readDispatchLock(lockPath);
+    if (!existing.exists || existing.alive || existing.lock?.jobId !== jobId) {
+      return false;
+    }
+    await durableCreate(takeoverLockPath, {
+      pid: process.pid,
+      jobId,
+      acquiredAt: new Date().toISOString(),
+    });
+    try {
+      const recheck = await readDispatchLock(lockPath);
+      if (recheck.exists && !recheck.alive && recheck.lock?.jobId === jobId) {
+        await unlink(lockPath).catch((err: NodeJS.ErrnoException) => {
+          if (err.code !== 'ENOENT') throw err;
+        });
+        return true;
+      }
+      return false;
+    } finally {
+      await unlink(takeoverLockPath).catch(() => {});
+    }
+  }
+
+  async function writeUncertainty(
+    canonicalKey: string,
+    payload: PersistedUncertaintyFile,
+  ): Promise<void> {
+    await unlink(uncertaintyPathFor(canonicalKey)).catch(() => {});
+    await durableCreate(uncertaintyPathFor(canonicalKey), payload);
+  }
+
   async function executeAndPersist(
     canonicalKey: string,
     intent: BenchIntent,
+    preserveIntentOnNonTerminal: boolean,
   ): Promise<JobRunResult> {
     const outcome = await runner.run(intent);
 
@@ -366,8 +402,11 @@ export function createBenchJobService(options: {
     }
 
     if (outcome.kind === 'busy') {
-      // Zero executions occurred; release the attempt slot so same-ID retry is permitted.
-      await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      // On initial dispatch zero executions occurred, so release the attempt slot.
+      // During reconcile keep the existing unresolved intent intact.
+      if (!preserveIntentOnNonTerminal) {
+        await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      }
       return {
         state: 'busy',
         jobId: intent.jobId,
@@ -377,7 +416,22 @@ export function createBenchJobService(options: {
     }
 
     if (outcome.kind === 'rejected') {
-      await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      if (!preserveIntentOnNonTerminal) {
+        await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      } else {
+        await writeUncertainty(canonicalKey, {
+          version: 1,
+          jobId: intent.jobId,
+          reason: outcome.diagnostic,
+          dispatchCouldHaveHappened: false,
+          exitCode: 2,
+          signal: null,
+          timedOut: false,
+          stdoutOverflowed: false,
+          stderr: outcome.stderr,
+          recordedAt: new Date().toISOString(),
+        });
+      }
       return {
         state: 'rejected',
         jobId: intent.jobId,
@@ -386,7 +440,22 @@ export function createBenchJobService(options: {
     }
 
     if (outcome.kind === 'failed') {
-      await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      if (!preserveIntentOnNonTerminal) {
+        await unlink(intentPathFor(canonicalKey)).catch(() => {});
+      } else {
+        await writeUncertainty(canonicalKey, {
+          version: 1,
+          jobId: intent.jobId,
+          reason: outcome.reason,
+          dispatchCouldHaveHappened: outcome.dispatchCouldHaveHappened,
+          exitCode: null,
+          signal: null,
+          timedOut: false,
+          stdoutOverflowed: false,
+          stderr: outcome.stderr,
+          recordedAt: new Date().toISOString(),
+        });
+      }
       return {
         state: 'failed',
         jobId: intent.jobId,
@@ -395,7 +464,7 @@ export function createBenchJobService(options: {
     }
 
     // Ambiguous / lost response: preserve intent as unresolved and record diagnostics.
-    const uncertainty: PersistedUncertaintyFile = {
+    await writeUncertainty(canonicalKey, {
       version: 1,
       jobId: intent.jobId,
       reason: outcome.reason,
@@ -406,9 +475,7 @@ export function createBenchJobService(options: {
       stdoutOverflowed: outcome.stdoutOverflowed,
       stderr: outcome.stderr,
       recordedAt: new Date().toISOString(),
-    };
-    await unlink(uncertaintyPathFor(canonicalKey)).catch(() => {});
-    await durableCreate(uncertaintyPathFor(canonicalKey), uncertainty);
+    });
     return {
       state: 'unresolved',
       jobId: intent.jobId,
@@ -506,7 +573,7 @@ export function createBenchJobService(options: {
         throw Error(`Unresolved job ${jobId}: run reconcile --job ${jobId} before retrying`);
       }
 
-      // Persist/verify writable store, check active dispatcher, then check unresolved jobs.
+      // Persist/verify writable store and check active dispatcher before locking.
       await ensureStoreDirs(storeDir);
 
       const lockBefore = await readDispatchLock(lockPath);
@@ -518,15 +585,11 @@ export function createBenchJobService(options: {
         };
       }
 
-      const unresolved = await findUnresolvedJobs();
-      if (unresolved.length > 0) {
-        throw Error(
-          `Unresolved job(s) ${unresolved.join(', ')} block new dispatch; reconcile first`,
-        );
-      }
-
       const lockAttempt = await acquireDispatchLock(jobId, false);
       if (!lockAttempt.acquired) {
+        if (lockAttempt.kind === 'stale') {
+          throw Error(lockAttempt.reason);
+        }
         return {
           state: 'busy',
           jobId,
@@ -567,7 +630,7 @@ export function createBenchJobService(options: {
         };
         await durableCreate(intentPathFor(key), intentPayload);
 
-        return await executeAndPersist(key, intent);
+        return await executeAndPersist(key, intent, false);
       } finally {
         await releaseDispatchLock();
       }
@@ -581,6 +644,14 @@ export function createBenchJobService(options: {
 
       const existingIntent = await readValidatedIntent(key, jobId);
       if (!existingIntent) {
+        const uncertainty = await readUncertainty(key);
+        if (!uncertainty && (await clearStaleLockIfMatching(jobId))) {
+          return {
+            state: 'failed',
+            jobId,
+            reason: 'Cleared stale pre-intent dispatcher lock; no run occurred',
+          };
+        }
         throw Error(`Cannot reconcile unknown job ${jobId}: no persisted intent found`);
       }
       if (
@@ -594,6 +665,7 @@ export function createBenchJobService(options: {
 
       const existingComplete = await readValidatedCompletion(key, existingIntent.intent);
       if (existingComplete) {
+        await clearStaleLockIfMatching(jobId);
         return {
           state: 'completed',
           replayed: true,
@@ -621,7 +693,7 @@ export function createBenchJobService(options: {
             record: recheckComplete.record,
           };
         }
-        return await executeAndPersist(key, existingIntent.intent);
+        return await executeAndPersist(key, existingIntent.intent, true);
       } finally {
         await releaseDispatchLock();
       }
