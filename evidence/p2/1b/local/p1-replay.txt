@@ -1,0 +1,13 @@
+Environment: local replay of P1 hardware captures (no boards accessed)
+UTC: 2026-12-05T13:23:19.896973+00:00
+Revision: d059122f285c3afeab7c5b2a39406107430035ee
+Working directory: repository root
+Command: PYTHONPATH=firmware/runner python3 firmware/runner/verify_1a.py evidence/p1/1a/bench-fail.json evidence/p1/1a/bench-pass.json
+Python: 3.12.3; jsonschema: 4.10.3
+schema bench-fail.json: valid
+schema bench-pass.json: valid
+re-decode bench-fail.json from evidence/p1/1a/p1-1a-buggy-01/scanner.log: FAIL/ADV_NAME_MISSING, 45 primary, 45 scan responses -> reproduces record
+re-decode bench-pass.json from evidence/p1/1a/p1-1a-fixed-01/scanner.log: PASS/ADV_NAME_MATCH, 44 primary, 44 scan responses -> reproduces record
+cross-checks: distinct job IDs and digests; same boards, DUT address, name, recipe and window; opposite outcomes
+RESULT: OK
+Exit status: 0

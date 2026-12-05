@@ -15,7 +15,7 @@ Template:
 
 ## D-P1-001 · Bench runner in Python, not Go
 
-- Date / status: 2026-12-05 · PROPOSED (no interface change; awaiting P2 acknowledgement)
+- Date / status: 2026-12-05 · AGREED (P2 acknowledged during 1B; stable subprocess CLI unchanged)
 - Plan says: MVP_ACTION_PLAN.md milestone 2, "In Go, implement free fixture precheck, a single bench lock, control-beacon check, verified flash, bounded capture, deterministic finding, and golden restore."
 - We do instead: P1's private bench runner, payload decoder and 1A capture tooling are written in Python 3.11 under `firmware/runner/`, run from the ESP-IDF v5.5.2 Python environment. Python standard library plus `pyserial` and `esptool`, which that environment already ships.
 - Why: The P1/P2 boundary is a command that prints one bench v1 JSON object to stdout, so the runner language is invisible to P2. Flashing, verification and serial access are esptool/pyserial, which are Python; Go would shell out to esptool anyway and adds a toolchain not installed on the bench host. The Gate 0 mock already depends on `python3`.
