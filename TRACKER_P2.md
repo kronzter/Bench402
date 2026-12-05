@@ -1,0 +1,19 @@
+# bench402 · P2 application and payments
+
+P2 updates this file and owns `contracts/`, `server/`, `app/` and `site/`. Store new integration evidence under `evidence/p2/`. Compare the same ID in the [P1 tracker](TRACKER_P1.md) before a handoff. P2 records completed milestones in the [milestone tracker](TRACKER.md) once the relevant evidence is linked.
+
+| ID | P2 work and exit check | What to check against P1 | State | Evidence |
+|---|---|---|---|---|
+| 0 | Start from the locked quote and bench fixtures. | Validate runner output against the [bench v1 schema](schema/bench-v1.schema.json). | MOCKED | [Quote](schema/fixtures/402-quote.json) and [mock bench](scripts/mock-bench.sh) |
+| 1A | P1 leads the capture work. Continue 1B and local payment development. | Review the real result pair when available. Flag evidence the consumer cannot represent. | — | — |
+| 1B | Resolve the registered ENSv2 name from an independent client and reach its endpoint. Make a committed Signet write and read back its effect. While provisioning, exercise the session guard on Anvil. | These checks run independently of P1’s boards. | TODO | — |
+| 2 | Dispatch from the daemon to the mock and parse both outcomes. Handle BUSY without counting a run and INFRA_ERROR separately from a measured FAIL. | Replay P1’s real CLI outputs through the same parser when available. Compare job ID, recipe, expected name and flashed digest. | TODO | — |
+| 3 | Reject mismatched quotes before reserving. Verify the committed reservation before dispatch, settle the physical FAIL, then confirm the separate infrastructure refund. Retry a duplicate request. | Join P1’s evidence to the reservation and receipt by job ID and digest. Confirm one flash for the duplicate request. | TODO | — |
+| 4 | Run the buyer repair loop through MCP. Verify two settlements of 20,000 atomic units each and a third distinct reservation refused at the session cap. | Match the repair diff and second digest to P1’s PASS packet. Compare the refusal with P1’s count of two executions. | TODO | — |
+| 5 | Rehearse from an external browser with a fresh session. Check the public URL, receipts, balances, refund and timeout drills, then record the demo. | Match the displayed UART, packets and digests to P1’s evidence for those run IDs. | TODO | — |
+
+## Updating a handoff
+
+Update only the P2 state and evidence here. Use the states in the project tracker. A dash in State means the other builder owns that milestone. Record the command, revision, environment and observed result. For live purchases include the job ID, image digest and relevant transaction links. Label local-chain, Sepolia and Signet results individually.
+
+P2 maintains the quote fixture, integration scripts and public documentation. P1 maintains the bench schema, measurement fixtures and mock. Propose changes to those files through P1. For a shared interface change, check a producer example with the actual consumer before recording compatibility. Record both hardware and chain evidence when closing a joined milestone.

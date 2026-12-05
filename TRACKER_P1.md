@@ -1,0 +1,19 @@
+# bench402 · P1 physical bench
+
+P1 updates this file and owns `firmware/`, including the private runner. Store new hardware evidence under `evidence/p1/`. Compare the same ID in the [P2 tracker](TRACKER_P2.md) before a handoff. The [milestone tracker](TRACKER.md) records project-wide completion.
+
+| ID | P1 work and exit check | What P2 can consume or verify | State | Evidence |
+|---|---|---|---|---|
+| 0 | Use the locked health and run CLI. | P2 can start with the same flags and fixture JSON. | MOCKED | [Bench schema](schema/bench-v1.schema.json) and [fixtures](schema/fixtures/) |
+| 1A | Pin both boards. Capture buggy and fixed images using the same DUT identity, expected name and bounded window. Decode the primary payload independently of UART. | Give P2 the raw packets, UART excerpts and image digests. Compare both observations with the schema and flag any field that cannot represent them. | TODO | — |
+| 1B | P2 leads the network work. Continue 1A and 2 while networks provision. | See P2’s 1B evidence. | — | — |
+| 2 | Run both images through the real CLI. Exercise busy, duplicate job and scanner disconnect. Verify golden restore and that retries cannot flash twice. | Supply the invocation, expected runtime and schema-valid stdout from real runs. P2 can replay these outputs through its parser. | TODO | — |
+| 3 | Supply the approved buggy image and run the joined FAIL. In a separate session, induce an instrument failure after reservation. | Give P2 the job ID, flashed digest and capture for the paid run, plus the infrastructure result for the refund drill. | TODO | — |
+| 4 | Build the controlled repair and capture a fresh PASS. Check the bench execution count across the two paid jobs and the third attempt. | Give P2 both digests and the new packet. Confirm the count stays at two after the guard refusal. | TODO | — |
+| 5 | Restore golden firmware, verify bench health and keep the boards available for the external rehearsal. | Match physical evidence to the run IDs P2 shows in the public console and recording. | TODO | — |
+
+## Updating a handoff
+
+Update only the P1 state and evidence here. Use the states in the project tracker. A dash in State means the other builder owns that milestone. Record the command, revision, environment and observed result. Once a real job exists, include its job ID and image digest so P2 can match the record.
+
+P1 maintains the bench schema, measurement fixtures and mock. P2 maintains the quote fixture. If the CLI or measurement shape needs to change, agree on the example with P2 first and verify it with both the runner and the consumer. Keep hardware scripts with the runner in `firmware/`.
