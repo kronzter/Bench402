@@ -5,7 +5,7 @@
 | ID | Owner | Deliverable | Contract | State | Evidence | Blocking Next |
 |---|---|---|---|---|---|---|
 | 0 | P1 + P2 | Locked handoff, sample quote and mock bench | [Bench v1](schema/bench-v1.schema.json) | MOCKED | [Synthetic measurements and quote](schema/fixtures/), [executable mock](scripts/mock-bench.sh) | P1 and P2 can start independently |
-| 1A | P1 | Two attributable raw captures on the same boards | Same expected name and bounded primary advertising window | TODO | Awaiting UART, image digests and opposite packet findings | 2 |
+| 1A | P1 | Two attributable raw captures on the same boards | Same expected name and bounded primary advertising window | LIVE_HARDWARE | [P1 proof](evidence/p1/1a/README.md), source `d2e160a`, phone-scanner human check; [P2 local replay](evidence/p2/1b/local/p1-replay.txt) | 2 |
 | 1B | P2 | Signet write and independent ENSv2 resolution | Live registered name, reachable endpoint and committed write | TODO | Awaiting resolver output and transaction | 3 |
 | 2 | P1 | Single-job hardware runner (Python, [D-P1-001](DECISIONS_P1.md#d-p1-001--bench-runner-in-python-not-go)) with verified flash and golden restore | Bench v1 health and run, including disconnect | TODO | Awaiting physical command outputs | 3 |
 | 3 | P2 + P1 | First paid FAIL and infrastructure refund | Quote → reserve → verify → measure → settle or refund | TODO | Awaiting joined physical and testnet receipts | 4 |
