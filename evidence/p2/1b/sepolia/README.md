@@ -2,6 +2,8 @@
 
 As of 2026-12-05T19:18:45Z, Sepolia discovery for `bench402.eth` is **LIVE_TESTNET**.
 
+Tunnel and endpoint setup on the bench host: [endpoint.md](endpoint.md).
+
 - **Registered name:** `bench402.eth` (Sepolia chain ID `11155111`)
 - **Owner (smart account):** `0x36b7c556c584d65bd44ae57656b64b68bb88e2cf` (registration tx [`0x76a19689f817b34c86c8b660cdeaa1ac4ffd99ddf320dbe33bc02663fee97b78`](https://sepolia.etherscan.io/tx/0x76a19689f817b34c86c8b660cdeaa1ac4ffd99ddf320dbe33bc02663fee97b78), block `12276421`)
 - **PermissionedResolver:** [`0x12216957D95e3Cc6d7ef902b7db5553406A07A84`](https://sepolia.etherscan.io/address/0x12216957D95e3Cc6d7ef902b7db5553406A07A84) (scoped setter grants to `0x141c4D64A4eeCb1a1780B24b184EFf748aC36D6d` for Tachi coinType `0xd4434849` / `3561179209` and text keys `agent-endpoint[http]`, `agent-context`)

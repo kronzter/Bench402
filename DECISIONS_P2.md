@@ -80,6 +80,13 @@ Template:
 - Why: Uncompacted `SessionGuard` measured 1,386,043 gas on local Anvil (`D-P2-004`), exceeding Tachi Signet's 1,000,000 transaction gas cap.
 - Impact on P1 / interface: None to Gate 0 or P1. Off-chain `Quote` ABI/hashing (`quote-vector.json`) and `sessions(id)` ABI are unchanged; `runs(id)` omits hashes already emitted by `RunReserved`. Live Signet deployment awaits 1B provisioning and milestone 3.
 
+## D-P2-009 · P1 operator provisions the 1B public endpoint via a Cloudflare named tunnel
+- Date / status: 2026-12-05 · PROPOSED (needs P2 acknowledgement)
+- Plan says: P2 owns tunnel and hosting (1B provisioning item 3; P1 milestone 3 plan, decision b). BUILD_V1 names Cloudflare Tunnel.
+- We do instead: The P1 operator created named tunnel `bench402` (ID `13dfc410-6c76-41c1-940a-d153afc961d6`) on the operator's `kronzter.dev` zone, with a proxied CNAME `bench402.kronzter.dev` routing only that hostname to the loopback status server on port 4020. It runs on the Windows bench host for all of v1. A move to Linux is deferred until after v1 ([handover](docs/handover/2026-12-05-p1-linux-bench-host.md)).
+- Why: Unblocks 1B item 3 without waiting on separate hosting. The status service is read-only and holds no signer.
+- Impact on P1 / interface: No change to the runner, schema or Gate 0 CLI. P2 published this hostname as `agent-endpoint[http]` on `bench402.eth` ([Sepolia proof](evidence/p2/1b/sepolia/README.md)). Persistence (service install) and the final host are open. If the bench host moves to Linux, record the serial-port change in DECISIONS_P1.md. Evidence: [endpoint](evidence/p2/1b/sepolia/endpoint.md).
+
 ## D-P2-010 · M3 automatic escrow settlement and refund
 
 - Date / status: 2026-12-06 · PROPOSED for P1 acknowledgement of the joined drill. This records the implementation policy. Joined live evidence is pending.
