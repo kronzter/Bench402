@@ -29,6 +29,7 @@
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "host/ble_hs.h"
+#include "status_led.h"
 
 #define UART UART_NUM_0
 #define MAX_WINDOW_MS 60000
@@ -257,6 +258,7 @@ static void on_ready(uint8_t own_type, const char *addr)
 void app_main(void)
 {
     ESP_ERROR_CHECK(uart_driver_install(UART, 1024, 8192, 0, NULL, 0));
+    status_led_start(&s_ready, &s_scanning);
     bench_ble_init();
     bench_ble_run(on_ready);
     xTaskCreate(cmd_task, "cmd", 4096, NULL, 5, NULL);

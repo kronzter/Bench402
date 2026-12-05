@@ -37,13 +37,13 @@ Template:
 - Why: Avoids a JSON parser on the instrument; inputs are a few validated tokens. Output stays machine-readable, and the host ignores any line not starting with `{`.
 - Impact on P2 / interface: None. This is internal to the P1 bench; P2 consumes only bench v1 JSON from the runner.
 
-## D-P1-004 · Scanner status light deferred out of 1A
+## D-P1-004 · Scanner status light on Board B
 
 - Date / status: 2026-12-05 · LOCAL
-- Plan says: Not in the plan; requested during 1A as a "scanner alive" indicator (WS2812 on GPIO48: red blink not ready, green heartbeat idle, solid blue during a scan window).
-- We do instead: Keep B's instrument image without the light. The first attempt (RMT simple encoder, written from `examples/peripherals/rmt/led_strip_simple_encoder`) hit `rmt_tx_wait_all_done: flush timeout` and then panicked inside `rmt_tx_do_transaction` (InstrFetchProhibited), crash-looping B. Setting `min_chunk_size = 8` did not fix it. B was restored and re-checked (one boot, golden seen). The attempt is parked outside the repo for a later, separate change; the next try should use the official `espressif/led_strip` component and be soak-tested before B carries it.
-- Why: B is the trusted instrument and the 1A evidence was captured without the light; the 1A commit must match the source that produced its evidence. A cosmetic feature must not put measurements at risk.
-- Impact on P2 / interface: None.
+- Plan says: Not in the plan; requested during 1A as a "scanner alive" indicator (red blink not ready, green heartbeat idle, solid blue during a scan window).
+- We do instead: Left out of 1A. The first attempt was a hand-written RMT encoder adapted from `examples/peripherals/rmt/led_strip_simple_encoder`. It hit `rmt_tx_wait_all_done: flush timeout`, then panicked in `rmt_tx_do_transaction` (InstrFetchProhibited) and crash-looped B; B was restored. After M2 the light was rebuilt on the official `espressif/led_strip` component (as in the IDF blink example), with the pin in `CONFIG_SCANNER_LED_GPIO`. The default is GPIO38 (DevKitC-1 v1.1) because the owner saw no light on GPIO48 (v1.0). Soak-tested on B: 20/20 windows, no resets, health READY ([evidence](evidence/p1/led/README.md)). Confirming the light by eye on GPIO38 is pending.
+- Why: B is the trusted instrument. A cosmetic feature must not put measurements at risk, so it uses the maintained driver and only reads state.
+- Impact on P2 / interface: None. B's image hash changes; the runner records it but does not pin it.
 
 ## D-P1-005 · No AI-usage disclosure in project docs
 
