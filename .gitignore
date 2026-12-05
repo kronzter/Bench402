@@ -29,3 +29,11 @@ Thumbs.db
 
 # Raw bench and chain evidence logs are committed on purpose
 !evidence/**/*.log
+
+# P2 local builds and operation journals
+node_modules/
+.superpowers/
+server/.operations/
+server/.bench-jobs/
+contracts/out/
+contracts/cache/
