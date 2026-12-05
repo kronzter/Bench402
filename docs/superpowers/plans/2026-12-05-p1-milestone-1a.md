@@ -42,7 +42,7 @@ Perform this sequence twice, with separate job IDs and evidence files.
 
 - [x] Validate both JSON files with a Draft 2020-12 validator against `schema/bench-v1.schema.json`. Set `source` to `hardware`. Record the validation command and result.
 - [x] Cross-check what schema validation cannot establish. The two job IDs and flashed digests differ. Both sets of board IDs, DUT address, expected name and window length agree. Each primary packet’s advertiser equals the DUT address and its offset is inside the window. Re-decoding bytes from the saved raw logs reproduces each finding.
-- [ ] Give P2 the evidence paths, source revision, commands, digests and measured runtime. P2 can use the real outputs for parser replay as soon as they arrive. If a real observation cannot fit v1, show P2 the specific packet and field before proposing a shared interface change.
+- [x] Give P2 the evidence paths, source revision, commands, digests and measured runtime. P2 can use the real outputs for parser replay as soon as they arrive. If a real observation cannot fit v1, show P2 the specific packet and field before proposing a shared interface change.
 - [x] Mark only P1’s 1A row `LIVE_HARDWARE` once both records pass and a human verifies the board mapping and capture pair. Link the evidence there. P2 owns the project-wide tracker update.
 
 **Exit decision.** Two attributable packets, opposite findings and reproducible evidence close 1A. A fixture-only result, UART-only result or empty window leaves 1A open.
