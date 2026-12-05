@@ -1,6 +1,6 @@
 # 1A · Two attributable raw captures (hardware)
 
-**Environment:** hardware. Two ESP32-S3 (QFN56) rev v0.2 boards on CP2102 UART bridges, Windows 11 bench host, ESP-IDF v5.5.2, esptool 4.11.dev2, pyserial 3.5. Captured 2026-12-05. Source: working tree on `9b3ed9e` (commit pending).
+**Environment:** hardware. Two ESP32-S3 (QFN56) rev v0.2 boards on CP2102 UART bridges, Windows 11 bench host, ESP-IDF v5.5.2, esptool 4.11.dev2, pyserial 3.5. Captured 2026-12-05. Source: commit `d2e160a`; captured from that working tree (on `9b3ed9e`) before it was committed.
 
 **Result:** the buggy image prints `advertising started` while B captures A's primary payload with no name: **FAIL / ADV_NAME_MISSING**. The fixed image, same boards, address, name and 5,000 ms window, gives **PASS / ADV_NAME_MATCH**. Both findings come from real primary packets, not an empty window.
 
