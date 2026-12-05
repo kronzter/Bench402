@@ -14,7 +14,11 @@ export async function durableCreate(path: string, data: unknown) {
 }
 // Fail closed after crashes: operator reconciles any signed hash before removing a stale lock.
 export async function withSignerLock<T>(root: string, pubKey: string, action: () => Promise<T>): Promise<T> {
-  await mkdir(root, { recursive: true, mode: 0o700 });
+  // Parent must already exist; sync its new directory entry before any signing.
+  try { await mkdir(root, { mode: 0o700 }); }
+  catch (error) { if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error; }
+  const parent = await open(dirname(root), 'r');
+  try { await parent.sync(); } finally { await parent.close(); }
   const path = join(root, `${pubKey}.lock`);
   try { await durableCreate(path, { pid: process.pid, createdAt: new Date().toISOString() }); }
   catch { throw Error('Signer locked: reconcile existing operations before removing a stale lock'); }
