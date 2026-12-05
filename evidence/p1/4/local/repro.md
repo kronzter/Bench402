@@ -43,3 +43,19 @@ With only `CONFIG_APP_REPRODUCIBLE_BUILD=y` and a fixed `PROJECT_VER`, the clean
 
 - The agent's own build matches only with the same IDF version and toolchain. The lab's build is authoritative.
 - The boards are not involved here. The FAIL on hardware is a separate step.
+
+## Re-run after adding the Board A LED (2026-12-06): PASS
+
+`firmware/example` now calls `board_led_show(BOARD_LED_ADVERTISING)` (shared `firmware/components/board_led`, with `espressif/led_strip` 3.1.1 from the ESP component registry). Its digest changes, so the proof was repeated with the same script. All five builds give **`efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a`** (529728 bytes). `git describe` for C was `9025062-dirty`.
+
+| Build | Seconds | SHA-256 |
+|---|---|---|
+| A-clean | 129.9 | `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a` |
+| B-clean | 140.1 | `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a` |
+| C-dirty-git | 140.0 | `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a` |
+| A2-after-edit | 28.4 | `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a` |
+| A3-incremental-revert | 13.6 | `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a` |
+
+- Both clean builds resolved an identical `dependencies.lock` (`led_strip` 3.1.1). That lock is committed in `firmware/example/` so the component version cannot drift.
+- The component lives inside the project folder (`managed_components/`), so the existing path mapping already covers it.
+- The digests in the first section (`134b2750…`) describe the example before the LED. The evidence sections in the README say which example commit each job used.

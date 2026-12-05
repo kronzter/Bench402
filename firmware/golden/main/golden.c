@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 #include "bench_ble.h"
+#include "board_led.h"
 #include "host/ble_hs.h"
 
 static const uint8_t MFG[] = {0xFF, 0xFF, 'H', 'I', 'L', '4', '0', '2', '-', 'G', 'O', 'L', 'D', 'E', 'N'};
@@ -31,6 +32,7 @@ static void on_ready(uint8_t own_type, const char *addr)
         return;
     }
     printf("bench402 golden beacon advertising addr=%s\n", addr);
+    board_led_show(BOARD_LED_GOLDEN);
 }
 
 void app_main(void)

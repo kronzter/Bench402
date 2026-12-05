@@ -1,0 +1,2 @@
+dependencies:
+  espressif/led_strip: "3.1.1"  # same as Board B scanner (firmware/scanner/dependencies.lock)

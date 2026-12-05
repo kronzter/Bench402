@@ -299,9 +299,11 @@ def _build(base, diff, rec, answer, state_dir, pinned, workspace, compile_fn, ch
             (project / "sdkconfig").unlink(missing_ok=True)
             shutil.rmtree(project / "build", ignore_errors=True)
             marker.write_text(base + "\n", encoding="utf-8")
-        # Back to the exact base; keep the build directory and the sdkconfig generated from the
+        # Back to the exact base; keep the build directory, downloaded components (pinned by the
+        # committed dependencies.lock) and the sdkconfig generated from the
         # unchangeable sdkconfig.defaults, so a rebuild is incremental.
-        for args in (("checkout", "-q", "--force", "--detach", base), ("clean", "-q", "-fdx", "-e", "build/", "-e", "sdkconfig")):
+        for args in (("checkout", "-q", "--force", "--detach", base), ("clean", "-q", "-fdx", "-e", "build/", "-e", "sdkconfig",
+                                                                   "-e", "managed_components/")):
             proc = _git(workspace, *args)
             if proc.returncode != 0:
                 return answer("UNAVAILABLE", "LAB_NOT_CONFIGURED",

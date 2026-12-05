@@ -126,3 +126,15 @@ Template:
 - We do instead: `run` admits a digest that is in the committed `approved.json` **or** in `state/admitted.json`. Only `bench.py build` writes `admitted.json`, atomically, with each digest's base commit and `diffSha256`. The committed file is never edited at runtime. `bench.py count --since <UTC>` prints the jobs that flashed Board A (from `phases.log` FLASHED or `flashedSha256`, claimed at or after that time), for the "bench count stays at two" check.
 - Why: Each repair has a new digest, and hand-editing a committed allowlist mid-demo is error-prone. `count` reads the bench's own state, so it doesn't depend on P2's database.
 - Impact on P2 / interface: P2's own approved-image check must accept digests from a `build` record (or from `state/admitted.json`). `count` is read-only, and P2 can show its output in evidence.
+
+## D-P1-012 · Board A RGB LED in golden and the M4 example
+
+- Date / status: 2026-12-06 · PROPOSED (golden on Board A changed after P2's M3 run-sheet revision `0ca0168`; the user is informing P2 before the M3 drills)
+- Plan says: Nothing specific. P2's M3 run sheet asks P1 not to modify firmware, the runner or the schema during the joined drills.
+- We do instead: A shared component, `firmware/components/board_led`, drives the DevKitC-1 RGB LED (GPIO38) through the official `espressif/led_strip` 3.1.1, the same version and setup as Board B's scanner.
+  - Golden shows a green heartbeat once its beacon is advertising.
+  - `firmware/example` shows solid yellow after `advertising started`.
+  - Both projects commit `dependencies.lock`. The lab's build cleanup now keeps `managed_components/`, so a build doesn't download again.
+  - **Unchanged:** `firmware/approved/buggy.bin` and `fixed.bin`, the scanner, the golden beacon payload (`HIL402-GOLDEN`) and its UART line. `health` returned READY with the new golden.
+- Why: The bench owner had no visible sign of what Board A is running. The M3 images keep their digests, so P2's hard-coded `APPROVED_HARDWARE_DIGESTS` still hold.
+- Impact on P2 / interface: None to the CLI, the schema or the approved digests. The M4 example digest changes from `134b2750…` to `efe4178d…` (see `evidence/p1/4/local/repro.md`).

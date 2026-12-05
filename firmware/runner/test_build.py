@@ -308,7 +308,8 @@ class BuildTest(unittest.TestCase):
         sub = self.ws / "firmware" / "example"
         (sub / "main").mkdir(parents=True)
         (sub / "main" / "ble_adv.c").write_text(BUGGY_C, encoding="utf-8", newline="\n")
-        (self.ws / "firmware" / ".gitignore").write_text("build/\nsdkconfig\n", encoding="utf-8")  # as in bench402
+        (self.ws / "firmware" / ".gitignore").write_text("build/\nmanaged_components/\nsdkconfig\n",
+                                                          encoding="utf-8")  # as in bench402
         git(self.ws, "add", ".")
         git(self.ws, "commit", "-q", "-m", "example dir")
         base1 = git(self.ws, "rev-parse", "HEAD")
@@ -322,6 +323,12 @@ class BuildTest(unittest.TestCase):
         second = run(base1, edit('    adv_set_name("Other");\n'))
         self.assertEqual(second["status"], "ADMITTED", second)
         self.assertTrue((sub / "sdkconfig").is_file(), "same base: generated sdkconfig is kept")
+        managed = sub / "managed_components" / "espressif__led_strip"
+        managed.mkdir(parents=True)
+        (managed / "idf_component.yml").write_text("version: 3.0.0\n", encoding="utf-8")
+        self.assertEqual(run(base1, GOOD)["status"], "ADMITTED")  # stored record: no rebuild, no clean
+        self.assertEqual(run(base1, edit('    adv_set_name("Third");\n'))["status"], "ADMITTED")
+        self.assertTrue((managed / "idf_component.yml").is_file(), "downloaded components survive the clean")
         (self.ws / "README").write_text("bump\n", encoding="utf-8")
         git(self.ws, "add", "README")  # only the bump, not the last build's applied diff
         git(self.ws, "commit", "-q", "-m", "bump")

@@ -1,0 +1,8 @@
+menu "bench402 board LED"
+    config BOARD_LED_GPIO
+        int "GPIO of the on-board WS2812 LED on Board A (-1 disables)"
+        range -1 48
+        default 38
+        help
+            ESP32-S3-DevKitC-1 v1.1 (this bench) uses GPIO38; v1.0 uses GPIO48.
+endmenu

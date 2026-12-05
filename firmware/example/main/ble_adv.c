@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "bench_ble.h"
+#include "board_led.h"
 #include "host/ble_hs.h"
 #include "services/gap/ble_svc_gap.h"
 
@@ -31,6 +32,7 @@ static void advertise(void)
         return;
     }
     printf("advertising started\n");
+    board_led_show(BOARD_LED_ADVERTISING);
 }
 
 static int gap_event(struct ble_gap_event *event, void *arg)
