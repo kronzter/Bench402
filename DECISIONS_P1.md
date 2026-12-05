@@ -55,7 +55,7 @@ Template:
 
 ## D-P1-006 · Runner exits 0 for every printed record, including INFRA_ERROR and BUSY
 
-- Date / status: 2026-12-05 · PROPOSED
+- Date / status: 2026-12-05 · AGREED (P2 acknowledged 2026-12-05 after consumer proof in milestone 2)
 - Plan says: TRACKER.md Gate 0, "A valid FAIL exits zero. Invalid arguments exit 2." Exit codes for INFRA_ERROR and BUSY are not specified; the 1A capture tool used 3 for INFRA_ERROR.
 - We do instead: `firmware/runner/bench.py` exits 0 whenever it prints a bench v1 record (PASS, FAIL, INFRA_ERROR, BUSY, and every health status). 2 means bad arguments or an image that failed admission (D-P1-007), with nothing on stdout. 1 means a runner bug, with nothing on stdout.
 - Why: The consumer's rule becomes "exit 0 means parse stdout and read `outcome`". Money decisions follow `outcome`, never the exit code.
@@ -63,7 +63,7 @@ Template:
 
 ## D-P1-007 · Admission rejection is exit 2 with no record
 
-- Date / status: 2026-12-05 · PROPOSED
+- Date / status: 2026-12-05 · AGREED (P2 acknowledged 2026-12-05 after consumer admission and replay proof in milestone 2)
 - Plan says: BUILD_V1.md §4.6/A2, a structured `REJECTED` result for a bad image before payment; MVP plan milestone 2, "free fixture precheck". Bench v1 has no `REJECTED` run record.
 - We do instead: Before taking the lock, `bench.py run` checks the image: it exists, `esptool image_info` reports an ESP32-S3 app with valid checksum and hash, it fits the 1 MB factory partition, and its SHA-256 is in `firmware/runner/approved.json` (the controlled demo builds, AGENTS.md rule 6). A failure exits 2 with the reason on stderr and nothing on stdout; no job ID is claimed and the bench is not touched.
 - Why: Keeps the locked v1 schema unchanged. Rejection happens before any money should move, so P2 can map exit 2 to its own pre-quote rejection.

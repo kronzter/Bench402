@@ -7,6 +7,7 @@
   },
   "scripts": {
     "start": "node --import tsx src/status.ts",
+    "bench": "node --import tsx src/bench-cli.ts",
     "check": "tsc --noEmit",
     "test": "node --import tsx --test test/*.test.ts",
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
@@ -19,13 +20,15 @@
     "test:anvil": "node --import tsx src/anvil-check.ts"
   },
   "dependencies": {
-    "viem": "2.58.10",
+    "@noble/curves": "2.0.1",
     "@tachibtc/tachi-sdk-ts": "0.3.0",
-    "@noble/curves": "2.0.1"
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "viem": "2.58.10"
   },
   "devDependencies": {
-    "typescript": "5.9.3",
+    "@types/node": "25.0.0",
     "tsx": "4.23.15",
-    "@types/node": "25.0.0"
+    "typescript": "5.9.3"
   }
 }
