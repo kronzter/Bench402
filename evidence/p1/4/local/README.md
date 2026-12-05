@@ -66,7 +66,16 @@ The PASS primary payload from `94:A9:90:1C:80:52` is `0201060a094c616253656e736f
 
 `bench.py count --since 2026-12-05T20:00:00Z` gives **2**: `p1-m4-example-01` (FAIL, `134b2750…`) and `p1-m4-repair-01` (PASS, `33dadf3f…`). The rejected diff added nothing. See [count.json](count.json).
 
-## Still to do (M4 plan §7)
+## 7. Human verification (bench owner, 2026-12-05T21:02Z)
 
-- **Human check (bench owner):** confirm the PASS packet with nRF Connect, as in 1A. Flash the repair image on A, then check for `LabSensor` in the advertising data. Also confirm that B turned blue during the captures.
+The repair image was flashed again so the bench owner could watch with a phone. The first attempt, `p1-m4-repair-02` (21:00:09–21:00:54Z, PASS), was not observed. The second was `p1-m4-repair-03`: 21:01:35–21:02:19Z, PASS / ADV_NAME_MATCH, flashed `33dadf3f…`, capture window 21:02:00.0–21:02:05.0Z. Its files are in [p1-m4-repair-03/](p1-m4-repair-03/), and `verify.py` re-decodes it (43 primary packets).
+
+The bench owner observed, and reported to P1:
+1. nRF Connect showed **`LabSensor`** advertised by Board A.
+2. The advertisement details showed a **complete local name of `LabSensor`**.
+3. Board B **turned blue** during the capture.
+
+Board A has no visible indicator: its images (golden, demo, example) do not drive the RGB LED. Only Board B's scanner firmware does.
+
+These two runs make the local `count --since 2026-12-05T20:00:00Z` **4** (example-01, repair-01, -02, -03). The "count stays at two" check belongs to the paid session in step 6, which starts a fresh `--since`.
 - The agent rehearsal (step 6) needs P2's M3, the buyer tools, and P2 accepting built images (D-P1-010/011).
