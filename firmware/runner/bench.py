@@ -232,7 +232,7 @@ def _run(args, state_dir: pathlib.Path, runner, admit_fn, recover, err) -> tuple
 def _lab_builder(base: str, diff: bytes, state_dir: pathlib.Path) -> dict:
     """`build` on the real bench host. bench.json `example`: {commit, dir, idfPath}.
 
-    The workspace state/build-work is a clone of bench402; `dir` is the example project inside it
+    The workspace state/build-work is a detached git worktree of bench402; `dir` is the example inside it
     (e.g. firmware/example) and `commit` the bench402 commit the buyer's diff must be based on.
     """
     commit, project_dir, idf_path = example_config(hw.CONFIG.get("example"))
