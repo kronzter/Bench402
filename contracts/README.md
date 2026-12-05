@@ -22,9 +22,10 @@ Approvals consume finite allowances; `uint256.max` is rejected. The client shoul
 approve exactly 60,000 atomic units for the expected guard.
 
 `SessionGuard(address token,address lab,uint64 leaseDuration)` uses an immutable
-payee, 60,000-unit session budget, 20,000-unit price, recipe ID 1 (`ble.adv`) and a
-two-reservation cap. `openSession(uint64 expiresAt)` transfers the budget into
-escrow. Sessions are owned by their opening caller.
+payee, 60,000-unit session budget, 20,000-unit price, recipe ID 1 (`ble.adv`),
+a two-reservation cap and `leaseDuration <= 365 days`. `openSession(uint64 expiresAt)`
+transfers the budget into escrow and requires `expiresAt <= uint40.max`. Sessions
+are owned by their opening caller.
 
 `reserve(Quote)` takes the tuple in this exact order:
 
@@ -51,8 +52,9 @@ state. `closeSession(sessionId)` returns unused budget only when no live
 reservation exists, including after session expiry.
 
 `sessions(id)` returns buyer, available, expiresAt, runCount, liveReservations,
-closed. `runs(id)` returns sessionId, quoteHash, jobId, firmwareHash, paramsHash,
-leaseDeadline, status. Status: None=0, Reserved=1, Settled=2, Refunded=3, TimedOut=4.
+closed. `runs(id)` returns sessionId, leaseDeadline, status (Status: None=0,
+Reserved=1, Settled=2, Refunded=3, TimedOut=4); quote/job/firmware/params hashes
+are emitted in `RunReserved`.
 
 For gas reproduction start a fresh local Anvil in another terminal, then run:
 
@@ -61,7 +63,8 @@ anvil --silent --port 18545 --hardfork cancun --chain-id 31337
 python3 script/measure-local.py
 ```
 
-`evidence/deployment-gas.json` records local receipts. TestUSD used 424,828 gas;
-the guard used 1,386,043 gas and requires compaction before a Signet deployment
-under its documented 1,000,000 cap. All results here are `LOCAL_PASS`; no Signet or
-hardware result is claimed. AI implementation/verification; human review pending.
+`evidence/deployment-gas.json` records local receipts (compiled with `via_ir = true`,
+`optimizer_runs = 1`). TestUSD used 365,743 gas; the compacted guard used 823,088 gas,
+below Signet's documented 1,000,000 cap (and within a 1.2x estimation buffer). Live
+Signet deployment remains pending; all results here are `LOCAL_PASS` with no Signet
+or hardware result claimed. AI implementation/verification; human review pending.

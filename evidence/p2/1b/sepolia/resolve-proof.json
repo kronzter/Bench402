@@ -1,0 +1,32 @@
+{
+  "observed": {
+    "name": "bench402.eth",
+    "network": "sepolia",
+    "chainId": 1413695561,
+    "receivingCoinType": "3561179209",
+    "endpoint": "https://bench402.kronzter.dev/health",
+    "receivingAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+    "profile": {
+      "service": "bench402",
+      "benchId": "bench402-01",
+      "recipe": "ble.adv",
+      "chainId": 1413695561
+    },
+    "health": {
+      "service": "bench402",
+      "benchId": "bench402-01",
+      "recipe": "ble.adv",
+      "hardwareDispatchAvailable": false
+    }
+  },
+  "name": "bench402.eth",
+  "owner": "0x36b7c556c584d65bd44ae57656b64b68bb88e2cf",
+  "publisher": "0x141c4D64A4eeCb1a1780B24b184EFf748aC36D6d",
+  "resolver": "0x12216957D95e3Cc6d7ef902b7db5553406A07A84",
+  "publishTxHash": "0x2ec80f77d422d096d73ac427fe1ee5d41964b7b566c8bc6c1a25a81cf98ed18a",
+  "blockNumber": "12277713",
+  "status": "success",
+  "explorer": "https://sepolia.etherscan.io/tx/0x2ec80f77d422d096d73ac427fe1ee5d41964b7b566c8bc6c1a25a81cf98ed18a",
+  "checkedAt": "2026-12-05T19:18:45Z",
+  "humanCheck": "Person 2 (2026-12-05T19:18:45Z)"
+}

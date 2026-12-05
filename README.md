@@ -2,7 +2,7 @@
 
 A coding agent hires a physical ESP32 bench by ENS name, buys a BLE test on Tachi Signet, and fixes firmware using an independent radio capture. Follow the [milestone tracker](TRACKER.md) for build order, acceptance checks, scope cuts and rehearsal.
 
-Local 1B implementation: [verification evidence](evidence/p2/1b/README.md) and [operator provisioning/runbook](docs/handover/2026-12-05-p2-1b-provisioning.md). Live ENS discovery and committed Signet mint proof remain pending.
+Live 1B discovery & Signet proofs (`LIVE_TESTNET`): [1B summary](evidence/p2/1b/README.md), [Sepolia ENSv2 `bench402.eth`](evidence/p2/1b/sepolia/README.md), [Tachi Signet `TestUSD`](evidence/p2/1b/signet/README.md), and [operator runbook](docs/handover/2026-12-05-p2-1b-provisioning.md).
 
 ## Build the smallest inspectable integration
 

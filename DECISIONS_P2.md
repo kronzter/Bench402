@@ -69,3 +69,13 @@ Template:
   - Acknowledge D-P1-006 and D-P1-007 in `DECISIONS_P1.md`; carry forward D-P1-001 (`AGREED`). Keep D-P1-009 deferred (v1 rejects empty `payloadHex`) and D-P1-005 unaccepted under AGENTS rule 7.
 - Why: Keeps Gate 0 locked, prevents duplicate flashing or silent classification of uncertain runs, and verifies the exact parser/decoder against both `mock-bench.sh` and P1's captured hardware outputs.
 - Impact on P1 / interface: None to the Gate 0 CLI or schema. Updates D-P1-006 and D-P1-007 to `AGREED`.
+
+## D-P2-008 · Compact SessionGuard below Signet's 1,000,000 gas cap
+- Date / status: 2026-12-05 · LOCAL (updates D-P2-004 limitation)
+- Plan says: Compact `SessionGuard` below Signet's 1,000,000 gas cap before milestone 3 while preserving quote hashing, two-run cap, refunds, timeout boundary and single-session conservation.
+- We do instead:
+  - Compile `contracts/` with `via_ir = true` and `optimizer_runs = 1` in `contracts/foundry.toml`.
+  - Pack each `Session` and `Run` into a single `uint256` storage word (`_sessions` and `_runs`), replace non-zero constructor counter initializations with zero-initialized `_sessionCount`/`_runCount` exposed via `nextSessionId()`/`nextRunId()` (`+ 1`), replace `Status` enum checks with `uint8` constants, bound `leaseDuration <= 365 days` and `session.expiresAt <= type(uint40).max`, drop the dead `InsufficientBudget` branch (unreachable under `runCount < 2` and `available >= PRICE`), make constants and `_usedQuoteIds` private, and keep `RunReserved` event fields on logs rather than duplicating `quoteHash`/`jobId`/`firmwareHash`/`paramsHash` in `Run` storage (`runs(id)` returns `(sessionId, leaseDeadline, status)` while `sessions(id)` keeps its exact 6-field ABI).
+  - Update `server/src/anvil-check.ts` to read `leaseDeadline` from `run[1]`, re-export `contracts/artifacts/`, and update `contracts/evidence/deployment-gas.json` (`TestUSD` 365,743 gas; `SessionGuard` 823,088 gas, within 1,000,000 even with a 1.2x estimation buffer).
+- Why: Uncompacted `SessionGuard` measured 1,386,043 gas on local Anvil (`D-P2-004`), exceeding Tachi Signet's 1,000,000 transaction gas cap.
+- Impact on P1 / interface: None to Gate 0 or P1. Off-chain `Quote` ABI/hashing (`quote-vector.json`) and `sessions(id)` ABI are unchanged; `runs(id)` omits hashes already emitted by `RunReserved`. Live Signet deployment awaits 1B provisioning and milestone 3.

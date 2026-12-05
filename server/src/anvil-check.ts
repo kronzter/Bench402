@@ -74,7 +74,7 @@ try {
   console.log('LOCAL_PASS: lab refund returned 20000; closing returned unused 40000; escrow zero');
   const timeoutSession = await openSession(); const timeoutRun = await reserve(await quote(timeoutSession));
   const run = await read(guardAddress, guard.abi, 'runs', [timeoutRun]) as readonly unknown[];
-  await c.request({ method: 'evm_setNextBlockTimestamp' as never, params: [Number(run[5])] as never });
+  await c.request({ method: 'evm_setNextBlockTimestamp' as never, params: [Number(run[1])] as never });
   const buyerBeforeTimeout = await balance(buyer);
   // Mine the boundary block before simulation, which reads latest committed state.
   await c.request({ method: 'evm_mine' as never, params: [] as never });

@@ -1,0 +1,40 @@
+{
+  "contract": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+  "recipient": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+  "hash": "683866398df0d0d78238697b03da60d05dd658c68fd53b2e16aad0d7d9704142",
+  "before": "0",
+  "amount": "60000",
+  "after": "60000",
+  "decimals": 6,
+  "state": "committed",
+  "receipt": {
+    "tx_hash": "683866398df0d0d78238697b03da60d05dd658c68fd53b2e16aad0d7d9704142",
+    "height": 2093306,
+    "tx_index": 0,
+    "block_time": 1796495478,
+    "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+    "bitcoin_address": "tb1pfv0wj8gmjnk8nkaufc7wx0ckes42upxpqq8ywe9dps7f44wnn9sqvnxm0y",
+    "to": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+    "gas_limit": 81860,
+    "gas_price": 1,
+    "status": 1,
+    "gas_used": 68216,
+    "fee_sats": 69,
+    "refund_sats": 13,
+    "refund_vtxo_id": "754b68aa3d902045ae58fc1695e248719aa284809695cd28c310bedd9f54e30c",
+    "logs": [
+      {
+        "log_index": 0,
+        "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+        "topics": [
+          "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+          "0x0000000000000000000000000000000000000000000000000000000000000000",
+          "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+        ],
+        "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+      }
+    ]
+  },
+  "checkedAt": "2026-12-05T18:31:24.897Z",
+  "explorer": "https://signet.tachibtcscan.com/tx/683866398df0d0d78238697b03da60d05dd658c68fd53b2e16aad0d7d9704142"
+}

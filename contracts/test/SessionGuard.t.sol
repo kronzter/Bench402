@@ -355,6 +355,28 @@ contract SessionGuardTest {
         balances(40_000, 20_000, 0);
     }
 
+    function testPackedRunAndSessionGettersAndBounds() public {
+        uint64 expiry = uint64(block.timestamp + 3600);
+        (address buyer, uint128 available, uint64 expiresAt, uint8 runCount, uint8 liveReservations, bool closed) =
+            guard.sessions(sessionId);
+        require(buyer == BUYER && available == 60_000 && expiresAt == expiry, "initial session");
+        require(runCount == 0 && liveReservations == 0 && !closed, "initial counts");
+
+        uint256 runId = reserve(1);
+        (uint256 rSessionId, uint64 leaseDeadline, uint8 status) = guard.runs(runId);
+        eq(rSessionId, sessionId);
+        eq(leaseDeadline, block.timestamp + LEASE);
+        eq(status, 1);
+
+        vm.prank(LAB);
+        guard.settle(runId, SessionGuard.Outcome.Pass, bytes32(0));
+        (,, status) = guard.runs(runId);
+        eq(status, 2);
+
+        vm.expectRevert(SessionGuard.InvalidConfiguration.selector);
+        new SessionGuard(address(token), LAB, 365 days + 1);
+    }
+
     function testFuzzTerminalConservation(uint8 selectedOutcome, bytes32 evidence) public {
         uint256 runId = reserve(1);
         uint256 outcome = uint256(selectedOutcome) % 3;
