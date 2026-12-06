@@ -170,3 +170,7 @@ Template:
   - **No server change:** `precheck_firmware`'s `base` is optional and must equal `8354774` when given (`server/src/public-mcp.ts:385`). The lab still builds every diff against `8354774`.
 - Checks: site 30/30 tests, typecheck, lint and build pass. A simulated buyer clones the challenge repo, edits `ble_adv.c` and takes a root-relative `git diff`: LF only, and `git apply --check` succeeds on a worktree at `8354774`.
 - Impact on P2 / interface: Vercel gets `VITE_CHALLENGE_REPO_URL=https://github.com/kronzter/bench402-challenge` and `VITE_CHALLENGE_COMMIT=d80ec33…`. The M4 run sheet's clean buyer workspace can use this repo instead of a restricted checkout of the main repo.
+- Published 2026-12-06:
+  - **GitHub:** the repo is public. An anonymous clone gives `d80ec33` with 17 files, no repair, demo or evidence files, and `ble_adv.c` identical to `8354774`.
+  - **Vercel:** both values are set, and production redeployed from `67cddaa` (`dpl_AHsSJ32CMjgeEu5DtpTKFAEnkmqt`).
+  - **Live guide:** `https://silica.kronzter.dev/agent-guide.txt` clones the challenge repo at `d80ec33` and names `https://judge.kronzter.dev/mcp`. It mentions the full `kronzter/Bench402` zero times.

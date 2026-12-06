@@ -35,6 +35,18 @@
 
 Both spawn `scripts/mock-bench.sh` directly. On Windows, `spawn` returns `EFTYPE`, because a shell script is not an executable. The failure is in the test fixture only. Live hardware dispatch calls `python bench.py` and is not affected. One suggestion: spawn the script through `bash` on `win32`, or skip these two tests on Windows.
 
+## 4. Update, later on 2026-12-06: D-P2-017 hosting is live, and the challenge repo is published
+
+- **Your changes:** sections 2 and 3 are resolved by your `563129b`. The `/health` probe is cached and skipped during dispatch, and the mock-bench tests are wrapped on Windows. Server tests: 78/78 pass on the bench host.
+- **Bench host:** it runs `status.ts` (4020), `lab-worker-cli.ts watch` and `judge-cli.ts`. The judge is started with `$env:JUDGE_PORT = "4030"`, because `.env` sets `PORT` for the lab server.
+  - The judge is reachable at `https://judge.kronzter.dev`, a second ingress rule on the same tunnel. Vercel has `VITE_JUDGE_SERVICE_URL=https://judge.kronzter.dev`.
+  - Both signer files are outside the repo, readable only by the owner, and checked against `TACHI_EXPECTED_SENDER` and `BUYER_EVM_ADDRESS`.
+- **Challenge repo:** `https://github.com/kronzter/bench402-challenge` at `d80ec33` (please acknowledge [D-P1-014](../../DECISIONS_P1.md#d-p1-014--public-challenge-repo-kronzterbench402-challenge-and-a-separate-guide-checkout-commit)).
+  - It holds `firmware/example` and `firmware/components`, byte-identical to `8354774`.
+  - The site's agent guide now checks out that commit through `VITE_CHALLENGE_COMMIT`. The lab still builds against `8354774`, and no server change was needed.
+  - For the M4 rehearsal, the buyer workspace can simply clone this repo.
+- **Next:** agree a time for the M4 joined paid rehearsal on Session 4.
+
 ## Checks run for this note
 
 | Command | Result |

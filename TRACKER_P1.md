@@ -20,7 +20,13 @@ P1 updates this file and owns `firmware/`, including the private runner. Store n
   - A diff that touches `CMakeLists.txt` is REJECTED with nothing built.
   - `count` = 2.
   - [D-P1-010](DECISIONS_P1.md#d-p1-010--benchpy-build-the-lab-builds-the-buyers-repair-from-a-diff) and [D-P1-011](DECISIONS_P1.md#d-p1-011--runtime-admitted-list-beside-the-committed-approvedjson) are PROPOSED. |
-| 5 | Restore golden firmware, verify bench health and keep the boards available for the external rehearsal. | Match physical evidence to the run IDs P2 shows in the public console and recording. | TODO | — |
+| 5 | Restore golden firmware, verify bench health and keep the boards available for the external rehearsal. | Match physical evidence to the run IDs P2 shows in the public console and recording. | TODO (public hosting live on the bench host; no rehearsal run yet) | Hosting checked 2026-12-06 ([D-P1-013](DECISIONS_P1.md#d-p1-013--p1-hosts-the-public-site-on-vercel-at-silicakronzterdev), [D-P2-017](DECISIONS_P2.md#d-p2-017--acknowledge-vercel-site-silicakronzterdev-and-place-always-on-judge-service--lab-worker-on-p1-host), [D-P1-014](DECISIONS_P1.md#d-p1-014--public-challenge-repo-kronzterbench402-challenge-and-a-separate-guide-checkout-commit)):
+  - **Site:** `https://silica.kronzter.dev` on Vercel. Its Live page shows "Bench online" in a browser, with no console errors.
+  - **Bench host processes:** lab server `status.ts` (4020 → `bench402.kronzter.dev`), `lab-worker-cli.ts watch`, and judge `judge-cli.ts` (4030 → `judge.kronzter.dev`), all behind one cloudflared tunnel.
+  - **From outside:** `health` READY with both boards on COM8/COM9. `POST /builds` without a token returns 401. MCP `initialize` and `tools/list` return 8 tools. CORS allows only the site.
+  - **Signers:** both testnet signer files load and match their expected addresses.
+  - **Challenge repo:** `kronzter/bench402-challenge` at `d80ec33`, byte-identical to the lab base `8354774`, with no prepared repair. `/agent-guide.txt` clones it.
+  - **Pending:** the M4 joined paid pair, the external rehearsal, the drills, the board photo and the video. |
 
 ## Updating a handoff
 
