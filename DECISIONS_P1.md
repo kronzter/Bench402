@@ -142,7 +142,7 @@ Template:
 
 ## D-P1-013 · P1 hosts the public site on Vercel at `silica.kronzter.dev`
 
-- Date / status: 2026-12-06 · PROPOSED (affects P2's `site/` and judge service)
+- Date / status: 2026-12-06 · AGREED (P2 acknowledged in D-P2-017; verified `https://silica.kronzter.dev` HTTP 200 across `/`, `/simulator`, `/live`, `/docs`, `/agent-guide.txt`)
 - Plan says: P2's M5 plan, Task 2: "Deploy the existing Vercel project with root `site/`", set `VITE_JUDGE_SERVICE_URL` and `VITE_CHALLENGE_REPO_URL` before building, and set the judge's `JUDGE_ALLOWED_ORIGIN` to the actual site origin.
 - We do instead: The bench owner deployed `site/` to a new Vercel project on P1's account.
   - **Project:** `bench402` (`prj_DNGUG7xgdiI04C1nQ0vT7sYXWDtz`), Git-linked to `kronzter/Bench402`, root directory `site/`, production branch `main`. Every push to `main` redeploys it, using the build settings in `site/vercel.json`.
