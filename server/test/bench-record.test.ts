@@ -14,11 +14,17 @@ import {
   createIntent,
   parseHealth,
   parseRun,
+  parseBuild,
+  parseCount,
   type BenchProfile,
   type BenchIntent,
 } from '../src/bench-record.ts';
 import passFixture from '../../schema/fixtures/bench-pass.json' with { type: 'json' };
 import failFixture from '../../schema/fixtures/bench-fail.json' with { type: 'json' };
+import buildEmptyLedFixture from '../../evidence/p1/4/local/build-led-empty-diff.json' with { type: 'json' };
+import buildRepairLedFixture from '../../evidence/p1/4/local/build-repair-led.json' with { type: 'json' };
+import buildRejectCmakeFixture from '../../evidence/p1/4/local/build-reject-cmake.json' with { type: 'json' };
+import countLedFixture from '../../evidence/p1/4/local/count-led.json' with { type: 'json' };
 
 function clone<T>(value: T): T {
   return structuredClone(value);
@@ -293,4 +299,61 @@ test('image admission binds fixture digests and hashes exact hardware manifest b
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test('build and count schema branches parse P1 producer records and D-P1-009 empty PDU distinguishes FAIL from ADV_NOT_SEEN', () => {
+  const admitted = parseBuild(clone(buildEmptyLedFixture));
+  assert.equal(admitted.status, 'ADMITTED');
+  if (admitted.status !== 'ADMITTED') throw Error('expected ADMITTED');
+  assert.equal(admitted.imageSha256, 'efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a');
+
+  const admittedRepair = parseBuild(clone(buildRepairLedFixture));
+  assert.equal(admittedRepair.status, 'ADMITTED');
+
+  const rejected = parseBuild(clone(buildRejectCmakeFixture));
+  assert.equal(rejected.status, 'REJECTED');
+  if (rejected.status !== 'REJECTED') throw Error('expected REJECTED');
+  assert.equal(rejected.reason.code, 'DIFF_POLICY');
+
+  const unavailable = parseBuild({
+    version: 1,
+    command: 'build',
+    base: '8354774b399a10b85958f195bffe9b5774083665',
+    diffSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    status: 'UNAVAILABLE',
+    reason: { code: 'BUILD_TIMEOUT', detail: 'The lab build timed out; nothing was admitted.' },
+  });
+  assert.equal(unavailable.status, 'UNAVAILABLE');
+
+  assert.throws(
+    () =>
+      parseBuild({
+        version: 1,
+        command: 'build',
+        base: '8354774b399a10b85958f195bffe9b5774083665',
+        diffSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+        status: 'ADMITTED',
+        imageSha256: 'e'.repeat(64),
+        imagePath: '/tmp/app.bin',
+        reason: { code: 'DIFF_POLICY', detail: 'should not have reason' },
+      }),
+    /Invalid bench v1/,
+  );
+
+  const countRec = parseCount(clone(countLedFixture));
+  assert.equal(countRec.count, 2);
+  assert.equal(countRec.jobs.length, 2);
+
+  // D-P1-009: captured empty primary PDU is valid FAIL / ADV_PAYLOAD_MALFORMED, distinct from ADV_NOT_SEEN
+  const emptyPduFail = clone(failFixture) as Record<string, unknown>;
+  (emptyPduFail.finding as Record<string, unknown>).code = 'ADV_PAYLOAD_MALFORMED';
+  ((emptyPduFail.capture as Record<string, unknown>).primaryPackets as Array<Record<string, unknown>>)[0].payloadHex = '';
+  const parsedEmptyPdu = parseRun(emptyPduFail, fixtureIntentBuggy, FIXTURE_PROFILE);
+  assert.equal(parsedEmptyPdu.outcome, 'FAIL');
+  assert.equal(parsedEmptyPdu.finding.code, 'ADV_PAYLOAD_MALFORMED');
+
+  // Empty payloadHex on non-malformed FAIL (e.g. ADV_NAME_MISSING) must still be rejected
+  const emptyPduMissing = clone(failFixture) as Record<string, unknown>;
+  ((emptyPduMissing.capture as Record<string, unknown>).primaryPackets as Array<Record<string, unknown>>)[0].payloadHex = '';
+  assert.throws(() => parseRun(emptyPduMissing, fixtureIntentBuggy, FIXTURE_PROFILE), /Invalid bench v1/);
 });

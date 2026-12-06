@@ -105,7 +105,60 @@ export type BenchRunRecord =
   | BenchInfraErrorRecord
   | BenchBusyRecord;
 
-export type BenchRecord = BenchHealthRecord | BenchRunRecord;
+export type BenchBuildRejectCode =
+  | 'BASE_NOT_PINNED'
+  | 'DIFF_POLICY'
+  | 'DIFF_DOES_NOT_APPLY'
+  | 'COMPILE_ERROR'
+  | 'IMAGE_INVALID';
+
+export type BenchBuildUnavailableCode =
+  | 'LAB_NOT_CONFIGURED'
+  | 'BUILD_BUSY'
+  | 'BUILD_TIMEOUT'
+  | 'BUILD_ENV'
+  | 'LAB_INTERNAL';
+
+export type BenchBuildRecord =
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'ADMITTED';
+      imageSha256: string;
+      imagePath: string;
+    }
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'REJECTED';
+      reason: { code: BenchBuildRejectCode; detail: string };
+    }
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'UNAVAILABLE';
+      reason: { code: BenchBuildUnavailableCode; detail: string };
+    };
+
+export interface BenchCountRecord {
+  version: 1;
+  command: 'count';
+  count: number;
+  since: string;
+  jobs: Array<{
+    jobId: string;
+    imageSha256: string;
+    outcome: 'PASS' | 'FAIL' | 'INFRA_ERROR' | null;
+  }>;
+}
+
+export type BenchRecord = BenchHealthRecord | BenchRunRecord | BenchBuildRecord | BenchCountRecord;
 
 export interface BenchProfile {
   source: BenchSource;
@@ -385,6 +438,31 @@ export function parseHealth(record: unknown, profile: BenchProfile): BenchHealth
   }
   if (validated.benchId !== profile.benchId) {
     throw Error(`Health benchId ${validated.benchId} does not match expected ${profile.benchId}`);
+  }
+  return validated;
+}
+
+export function parseBuild(record: unknown, expectedBase?: string, expectedDiffSha256?: string): BenchBuildRecord {
+  const validated = validateAgainstSchema(record);
+  if (validated.command !== 'build') {
+    throw Error(`Expected build record, got command=${validated.command}`);
+  }
+  if (expectedBase !== undefined && validated.base !== expectedBase) {
+    throw Error(`Build base ${validated.base} does not match expected ${expectedBase}`);
+  }
+  if (expectedDiffSha256 !== undefined && validated.diffSha256 !== expectedDiffSha256) {
+    throw Error(`Build diffSha256 ${validated.diffSha256} does not match expected ${expectedDiffSha256}`);
+  }
+  return validated;
+}
+
+export function parseCount(record: unknown): BenchCountRecord {
+  const validated = validateAgainstSchema(record);
+  if (validated.command !== 'count') {
+    throw Error(`Expected count record, got command=${validated.command}`);
+  }
+  if (!Number.isFinite(Date.parse(validated.since))) {
+    throw Error(`Invalid count since timestamp: ${validated.since}`);
   }
   return validated;
 }

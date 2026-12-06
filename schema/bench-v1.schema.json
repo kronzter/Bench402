@@ -29,6 +29,20 @@
               "additionalProperties": false,
               "required": ["code", "detail"],
               "properties": {"code": {"const": "ADV_NAME_MATCH"}, "detail": {"type": "string", "minLength": 1}}
+            },
+            "capture": {
+              "type": "object",
+              "properties": {
+                "primaryPackets": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+                    }
+                  }
+                }
+              }
             }
           }
         }
@@ -58,6 +72,32 @@
                   ]
                 },
                 "detail": {"type": "string", "minLength": 1}
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "finding": {
+                "properties": {
+                  "code": {"enum": ["ADV_NAME_MISSING", "ADV_NAME_MISMATCH", "ADV_FLAGS_INVALID"]}
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "capture": {
+                "properties": {
+                  "primaryPackets": {
+                    "items": {
+                      "properties": {
+                        "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+                      }
+                    }
+                  }
+                }
               }
             }
           }
@@ -123,7 +163,7 @@
                     "properties": {
                       "offsetMs": {"type": "integer", "minimum": 0},
                       "advertiser": {"type": "string", "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$"},
-                      "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+                      "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})*$"}
                     }
                   }
                 }
@@ -156,6 +196,86 @@
         }
       ],
       "unevaluatedProperties": false
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "command", "base", "diffSha256", "status", "imageSha256", "imagePath"],
+      "properties": {
+        "version": {"const": 1},
+        "command": {"const": "build"},
+        "base": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "diffSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"const": "ADMITTED"},
+        "imageSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "imagePath": {"type": "string", "minLength": 1}
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "command", "base", "diffSha256", "status", "reason"],
+      "properties": {
+        "version": {"const": 1},
+        "command": {"const": "build"},
+        "base": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "diffSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"const": "REJECTED"},
+        "reason": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "detail"],
+          "properties": {
+            "code": {"enum": ["BASE_NOT_PINNED", "DIFF_POLICY", "DIFF_DOES_NOT_APPLY", "COMPILE_ERROR", "IMAGE_INVALID"]},
+            "detail": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "command", "base", "diffSha256", "status", "reason"],
+      "properties": {
+        "version": {"const": 1},
+        "command": {"const": "build"},
+        "base": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "diffSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "status": {"const": "UNAVAILABLE"},
+        "reason": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["code", "detail"],
+          "properties": {
+            "code": {"enum": ["LAB_NOT_CONFIGURED", "BUILD_BUSY", "BUILD_TIMEOUT", "BUILD_ENV", "LAB_INTERNAL"]},
+            "detail": {"type": "string", "minLength": 1}
+          }
+        }
+      }
+    },
+    {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version", "command", "count", "jobs", "since"],
+      "properties": {
+        "version": {"const": 1},
+        "command": {"const": "count"},
+        "count": {"type": "integer", "minimum": 0},
+        "since": {"type": "string", "format": "date-time"},
+        "jobs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["jobId", "imageSha256", "outcome"],
+            "properties": {
+              "jobId": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+              "imageSha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "outcome": {"enum": ["PASS", "FAIL", "INFRA_ERROR", null]}
+            }
+          }
+        }
+      }
     }
   ],
   "$defs": {
@@ -187,7 +307,7 @@
             "properties": {
               "offsetMs": {"type": "integer", "minimum": 0},
               "advertiser": {"type": "string", "pattern": "^([0-9A-F]{2}:){5}[0-9A-F]{2}$"},
-              "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})+$"}
+              "payloadHex": {"type": "string", "pattern": "^(?:[a-fA-F0-9]{2})*$"}
             }
           }
         }
