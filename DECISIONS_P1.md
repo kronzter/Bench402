@@ -157,3 +157,16 @@ Template:
   - When the judge is deployed, start it with `JUDGE_ALLOWED_ORIGIN=https://silica.kronzter.dev`. P1 then sets `VITE_JUDGE_SERVICE_URL` in Vercel and redeploys.
   - `VITE_CHALLENGE_REPO_URL` must point to the public challenge repo before the external rehearsal. The fallback is the full `kronzter/Bench402`, which contains `firmware/demo/` and `repair.patch`.
   - P2 can be added to the Vercel project if P2 wants to manage the deployments.
+
+## D-P1-014 · Public challenge repo `kronzter/bench402-challenge` and a separate guide checkout commit
+
+- Date / status: 2026-12-06 · PROPOSED (changes P2's `site/` agent guide; meets condition 3 of D-P2-017)
+- Plan says: The buyer gets "a repo and a name" (AGENTS rule 4), and the agent derives the repair from the bench's finding (M4/M5 plans). The site's agent guide clones `VITE_CHALLENGE_REPO_URL` (fallback: the full `kronzter/Bench402`) and checks out the lab's pinned base `8354774`.
+- Problem: At `8354774` the full repo contains `evidence/p1/4/local/repair.patch` (the prepared repair), `firmware/demo/main/ble_adv.c` (the fixed source) and evidence that names the bug. An agent working in that checkout can copy the fix instead of deriving it.
+- We do instead:
+  - **Challenge repo** `kronzter/bench402-challenge`, first commit `d80ec33277609361135def85cb99f47a782b6e06`. It holds `firmware/example/` and `firmware/components/`, exported from `8354774` with line-ending conversion off. All 14 files are byte-identical to `8354774`; `ble_adv.c` is 1847 bytes. It also has a README with the rules and `.gitattributes` `* -text`, so clones on Windows stay byte-exact.
+  - **Left out:** `firmware/demo/`, `firmware/approved/`, the runner, `evidence/` and `docs/`.
+  - **Site:** `createBuyerGuide` (`site/src/data/agentGuide.ts`) takes an optional `checkout` commit, read from `VITE_CHALLENGE_COMMIT` in `vite.config.ts` and `DocsPage.tsx`. When it is set, the guide checks out that commit and states that its `firmware/example` matches the lab base `8354774`. When it is unset, or equal to the base, the output is unchanged. Covered by `site/src/data/agentGuide.test.ts`.
+  - **No server change:** `precheck_firmware`'s `base` is optional and must equal `8354774` when given (`server/src/public-mcp.ts:385`). The lab still builds every diff against `8354774`.
+- Checks: site 30/30 tests, typecheck, lint and build pass. A simulated buyer clones the challenge repo, edits `ble_adv.c` and takes a root-relative `git diff`: LF only, and `git apply --check` succeeds on a worktree at `8354774`.
+- Impact on P2 / interface: Vercel gets `VITE_CHALLENGE_REPO_URL=https://github.com/kronzter/bench402-challenge` and `VITE_CHALLENGE_COMMIT=d80ec33…`. The M4 run sheet's clean buyer workspace can use this repo instead of a restricted checkout of the main repo.

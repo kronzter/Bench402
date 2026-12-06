@@ -10,6 +10,7 @@ export default defineConfig(({ mode }) => {
     env.VITE_CHALLENGE_REPO_URL || "https://github.com/kronzter/Bench402",
     BENCH_PUBLIC_DATA.identity.pinnedBaseCommit,
     (env.VITE_JUDGE_SERVICE_URL || "").replace(/\/+$/, ""),
+    env.VITE_CHALLENGE_COMMIT || undefined,
   );
   return {
     plugins: [

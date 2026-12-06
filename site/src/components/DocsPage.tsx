@@ -15,6 +15,7 @@ const { buyerPrompt, clone } = createBuyerGuide(
   repo,
   data.identity.pinnedBaseCommit,
   judgeUrl,
+  import.meta.env.VITE_CHALLENGE_COMMIT || undefined,
 );
 export function AgentSetup() {
   const [client, setClient] = useState("Claude Code");
