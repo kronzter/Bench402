@@ -117,3 +117,10 @@
   - `closeSession(9)` committed: `7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe` (`returnedAmount: 40000`, `closed: true`)
   - Post-close Signet balances: `buyer: 300000`, `lab: 60000`, `guard: 0`
 - **Recovery Verified:** After Board B reconnected, `GET https://bench402.kronzter.dev/health` returned `READY` (`Available`, `2026-12-06T12:13:05.859Z`) and `GET https://judge.kronzter.dev/api/availability` returned `Available` (`sponsorRemainingSessions: 3`).
+
+### Live console & external MCP protocol checks (`LIVE_SERVICE`)
+
+- **Public console Playwright check (`https://silica.kronzter.dev`):** verified at desktop `1440x900` and mobile `390x844` across `/`, `/simulator`, `/live`, and `/docs` (`0 px` horizontal overflow on all routes, `0` console errors, `0` page errors, `0` failed network requests).
+- **Live `/live` Recorded Evidence check:** expanded `Inspect previous hardware measurements` -> verified `Complete single-session paid replay` pill and `9` observations led by `Session 7 Baseline FAIL (Run 4)` and `Session 7 Agent Repair PASS (Run 5)`.
+- **Live `/simulator` interactive check:** ran baseline (`ADV_NAME_MISSING`) -> repaired (`ADV_NAME_MATCH`) -> third-purchase refusal (`RunCapExceeded · Two-run limit reached. No third payment or flash.`) in `7.07 s` (`7071 ms`).
+- **Live `/agent-guide.txt` & `https://judge.kronzter.dev/mcp` check:** `/agent-guide.txt` returned `200 OK` (`5066` bytes); Streamable HTTP `initialize` (`200 OK`, `Mcp-Session-Id` issued, `bench402-public-mcp 1.0.0`) + `tools/list` (`200 OK`) returned all `8` tools (`resolve_lab`, `precheck_firmware`, `run_on_hardware`, `get_recorded_evidence`, `get_session`, `check_run_cap`, `claim_timeout`, `close_session`). External CLI flag parity checked with installed `claude mcp add --help` and `codex mcp add --help` (matching `/docs` setup).

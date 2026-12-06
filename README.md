@@ -4,6 +4,12 @@ A coding agent hires a physical ESP32 bench by ENS name, buys a BLE test on Tach
 
 Live 1B discovery & Signet proofs (`LIVE_TESTNET`): [1B summary](evidence/p2/1b/README.md), [Sepolia ENSv2 `bench402.eth`](evidence/p2/1b/sepolia/README.md), [Tachi Signet `TestUSD`](evidence/p2/1b/signet/README.md), and [operator runbook](docs/handover/2026-12-05-p2-1b-provisioning.md).
 
+Live public demo & M5 proofs (`LIVE_HARDWARE + LIVE_TESTNET`):
+- **Public console:** https://silica.kronzter.dev (`/`, `/simulator`, `/live`, `/docs`, `/agent-guide.txt`)
+- **Public MCP endpoint:** https://judge.kronzter.dev/mcp (bench health: https://bench402.kronzter.dev/health)
+- **Public challenge repo:** https://github.com/kronzter/bench402-challenge at `d80ec33277609361135def85cb99f47a782b6e06`
+- **M5 evidence & failure drills:** [M5 evidence index](evidence/p2/5/README.md) (Session 7 paid FAIL->PASS MCP replay, Drill 1 post-reserve `INFRA_ERROR` refund, Drill 2 `claimTimeout`, `SessionGuard` Anvil/Foundry suite) and [P2→P1 M5 handover](docs/handover/2026-12-06-p2-to-p1-after-m5.md).
+
 ![The bench402 bench: two ESP32-S3 DevKitC-1 boards on the bench host](docs/images/boards.jpg)
 
 The physical bench (`bench402-01`). It has two ESP32-S3 DevKitC-1 boards:
