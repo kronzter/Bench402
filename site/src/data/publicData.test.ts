@@ -51,8 +51,16 @@ describe('BENCH_PUBLIC_DATA evidence boundary', () => {
     expect(m4Prepared!.record.capture?.primaryPackets[0]?.payloadHex).toBe('0201060a094c616253656e736f72');
   });
 
-  it('does not claim a complete single-session paid replay before one exists', () => {
-    expect(BENCH_PUBLIC_DATA.paidReplayComplete).toBe(false);
+  it('publishes a provenance-verified single-session paid replay (Session 7)', () => {
+    expect(BENCH_PUBLIC_DATA.paidReplayComplete).toBe(true);
+    const s7Fail = BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'session-7-paid-fail');
+    const s7Pass = BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'session-7-paid-pass');
+    const m4Prepared = BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'm4-local-repair-pass');
+    expect(s7Fail?.payment?.sessionId).toBe('7');
+    expect(s7Pass?.payment?.sessionId).toBe('7');
+    expect(s7Pass?.isPreparedRepair).toBe(false);
+    expect(s7Pass?.build?.imageSha256).toBeDefined();
+    expect(s7Pass?.build?.imageSha256).not.toBe(m4Prepared?.build?.imageSha256);
   });
 
   it('keeps simulator scenario free of real run IDs, receipts, charges, and capture timestamps', () => {

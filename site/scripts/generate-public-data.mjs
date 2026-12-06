@@ -88,6 +88,17 @@ function buildPaidObservation({ id, label, sourcePath, testedRevision, summary, 
     summary,
     record: rec,
     payment,
+    ...(drill.build
+      ? {
+          build: {
+            baseCommit: drill.build.base,
+            diffSha256: drill.build.diffSha256,
+            imageSha256: drill.build.imageSha256,
+            patchText: readText(drill.build.patchPath),
+            sourcePath: drill.build.patchPath,
+          },
+        }
+      : {}),
   };
 }
 
@@ -145,6 +156,51 @@ const m3RefundRestore = readJson('evidence/p2/3/drill-1-refund.json');
 const m4BuildEmpty = readJson('evidence/p1/4/local/build-led-empty-diff.json');
 const m4BuildRepair = readJson('evidence/p1/4/local/build-repair-led.json');
 const m4RepairPatch = readText('evidence/p1/4/local/repair-led.patch');
+
+const s7Fail = readJson('evidence/p2/5/session-7-paid-fail.json');
+const s7Pass = readJson('evidence/p2/5/session-7-paid-pass.json');
+const s7Cap = readJson('evidence/p2/5/session-7-cap-simulation.json');
+const s7Count = readText('evidence/p1/4/count-after-close.json')
+  .trim()
+  .split('\n')
+  .map((line) => JSON.parse(line))[0];
+
+const session7JoinedReplay = {
+  fail: buildPaidObservation({
+    id: 'session-7-paid-fail',
+    label: 'Session 7 Baseline FAIL (Run 4)',
+    sourcePath: 'evidence/p2/5/session-7-paid-fail.json',
+    testedRevision: s7Fail.testedRevision,
+    summary:
+      'Unmodified firmware/example built (efe4178d...) and ran in Session 7. UART printed name=LabSensor + advertising started while Board B captured 02 01 06 (ADV_NAME_MISSING). Settled 0.02 TestUSD.',
+    drill: s7Fail,
+  }),
+  pass: buildPaidObservation({
+    id: 'session-7-paid-pass',
+    label: 'Session 7 Agent Repair PASS (Run 5)',
+    sourcePath: 'evidence/p2/5/session-7-paid-pass.json',
+    testedRevision: s7Pass.testedRevision,
+    summary:
+      'Agent authored a 4-line repair in firmware/example/main/ble_adv.c (991b5561..., distinct from P1 prepared repair). Board B captured 02 01 06 0a 09 4c 61 62 53 65 6e 73 6f 72 ("LabSensor", ADV_NAME_MATCH). Settled 0.02 TestUSD.',
+    drill: s7Pass,
+  }),
+  capProof: {
+    sessionId: s7Cap.sessionId,
+    simulationOnly: s7Cap.simulationOnly,
+    revertName: s7Cap.revertName,
+    revertData: s7Cap.revertData,
+    runCount: s7Cap.runCount,
+    remainingAtomic: s7Cap.remainingAtomic,
+    quoteHash: s7Cap.quoteHash,
+    calldata: s7Cap.calldata,
+  },
+  physicalCount: {
+    sinceUtc: s7Count.since,
+    count: s7Count.count,
+    jobIds: s7Count.jobs.map((j) => j.jobId),
+    digests: s7Count.jobs.map((j) => j.imageSha256),
+  },
+};
 
 const observations = [
   buildPaidObservation({
@@ -220,7 +276,7 @@ const observations = [
 ];
 
 export function buildPublicData(options = {}) {
-  const joinedReplay = options.joinedReplay ?? null;
+  const joinedReplay = options.joinedReplay === undefined ? session7JoinedReplay : options.joinedReplay;
   let paidReplayComplete = false;
   let joinedObservations = [];
 

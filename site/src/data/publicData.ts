@@ -25,9 +25,581 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
     "expectedName": "LabSensor",
     "windowMs": 5000
   },
-  "paidReplayComplete": false,
-  "paidReplayNotice": "A complete single-session paid replay (matching paid FAIL, agent-authored diff, paid PASS, and RunCapExceeded cap proof) will publish here once the joined Session 4 / M5 live rehearsal completes. Meanwhile, inspect the live M3 paid FAIL, live M3 infrastructure refunds, and P1 hardware-only repair pair independently below.",
+  "paidReplayComplete": true,
+  "paidReplayNotice": "Complete single-session paid replay verified for Session 7 (paid FAIL, agent-authored PASS, RunCapExceeded simulation, physical count 2).",
   "observations": [
+    {
+      "kind": "recorded",
+      "id": "session-7-paid-fail",
+      "label": "Session 7 Baseline FAIL (Run 4)",
+      "isPreparedRepair": false,
+      "sourcePath": "evidence/p2/5/session-7-paid-fail.json",
+      "testedRevision": "56f2e07",
+      "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+      "captureTime": "2026-12-06T11:16:25.701Z",
+      "summary": "Unmodified firmware/example built (efe4178d...) and ran in Session 7. UART printed name=LabSensor + advertising started while Board B captured 02 01 06 (ADV_NAME_MISSING). Settled 0.02 TestUSD.",
+      "record": {
+        "version": 1,
+        "source": "hardware",
+        "command": "run",
+        "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "outcome": "FAIL",
+        "flashedSha256": "efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+        "boards": {
+          "benchId": "bench402-01",
+          "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+          "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+          "dutAddress": "94:A9:90:1C:80:52"
+        },
+        "control": {
+          "goldenBeaconSeen": true
+        },
+        "capture": {
+          "startedAt": "2026-12-06T11:16:25.701Z",
+          "durationMs": 5000,
+          "primaryPackets": [
+            {
+              "offsetMs": 221,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 320,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 427,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 529,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 637,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 738,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 844,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 948,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1058,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1166,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1268,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1373,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1481,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1585,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1693,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1802,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 1908,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2113,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2321,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2421,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2522,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2733,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2842,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 2948,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3056,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3159,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3262,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3371,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3478,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3586,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3689,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3788,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 3888,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4000,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4106,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4209,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4318,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4419,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4519,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4631,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4732,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4831,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            },
+            {
+              "offsetMs": 4939,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "020106"
+            }
+          ]
+        },
+        "uart": {
+          "excerpt": "ec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=12d8ch ( 77196) map\nI (100) esp_image: segment 1: paddr=00022db4 vaddr=3fc9af00 size=04168h ( 16744) load\nI (104) esp_image: segment 2: paddr=00026f24 vaddr=40374000 size=090f4h ( 37108) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=53730h (341808) map\nI (173) esp_image: segment 4: paddr=00083758 vaddr=4037d0f4 size=0dd90h ( 56720) load\nI (185) esp_image: segment 5: paddr=000914f0 vaddr=50000000 size=00020h (    32) load\nI (194) boot: Loaded app from partition at offset 0x10000\nI (195) boot: Disabling RNG early entropy source...\nW (215) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nble-sensor-demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+        },
+        "finding": {
+          "code": "ADV_NAME_MISSING",
+          "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+        }
+      },
+      "payment": {
+        "sessionId": "7",
+        "runId": "4",
+        "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+        "admittedSha256": "efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+        "amountAtomic": "20000",
+        "tokenSymbol": "TestUSD",
+        "quoteHash": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2",
+        "reserveTx": "3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+        "terminalKind": "settlement",
+        "terminalState": "committed",
+        "terminalTx": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+        "digestHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+        "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+        "reservationSessionId": "7",
+        "reservationRunId": "4",
+        "settlementRunId": "4",
+        "settlementJobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+        "quoteJobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+        "quoteSessionId": "7"
+      }
+    },
+    {
+      "kind": "recorded",
+      "id": "session-7-paid-pass",
+      "label": "Session 7 Agent Repair PASS (Run 5)",
+      "isPreparedRepair": false,
+      "sourcePath": "evidence/p2/5/session-7-paid-pass.json",
+      "testedRevision": "56f2e07",
+      "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+      "captureTime": "2026-12-06T11:29:59.766Z",
+      "summary": "Agent authored a 4-line repair in firmware/example/main/ble_adv.c (991b5561..., distinct from P1 prepared repair). Board B captured 02 01 06 0a 09 4c 61 62 53 65 6e 73 6f 72 (\"LabSensor\", ADV_NAME_MATCH). Settled 0.02 TestUSD.",
+      "record": {
+        "version": 1,
+        "source": "hardware",
+        "command": "run",
+        "jobId": "p2-mcp-2003689d-ef4d-466f-b544-18a16917252d",
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "outcome": "PASS",
+        "flashedSha256": "991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db",
+        "boards": {
+          "benchId": "bench402-01",
+          "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+          "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+          "dutAddress": "94:A9:90:1C:80:52"
+        },
+        "control": {
+          "goldenBeaconSeen": true
+        },
+        "capture": {
+          "startedAt": "2026-12-06T11:29:59.766Z",
+          "durationMs": 5000,
+          "primaryPackets": [
+            {
+              "offsetMs": 226,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 333,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 435,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 535,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 636,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 740,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 840,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 944,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1049,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1156,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1263,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1373,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1476,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1580,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1690,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1797,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 1898,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2010,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2110,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2214,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2428,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2531,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2635,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2741,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 2841,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3050,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3151,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3256,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3360,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3468,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3577,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3688,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3797,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 3905,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4015,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4120,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4224,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4327,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4435,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4544,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4646,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4753,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4855,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            },
+            {
+              "offsetMs": 4960,
+              "advertiser": "94:A9:90:1C:80:52",
+              "payloadHex": "0201060a094c616253656e736f72"
+            }
+          ]
+        },
+        "uart": {
+          "excerpt": "ec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=12d8ch ( 77196) map\nI (100) esp_image: segment 1: paddr=00022db4 vaddr=3fc9af00 size=04168h ( 16744) load\nI (104) esp_image: segment 2: paddr=00026f24 vaddr=40374000 size=090f4h ( 37108) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=5374ch (341836) map\nI (173) esp_image: segment 4: paddr=00083774 vaddr=4037d0f4 size=0dd90h ( 56720) load\nI (185) esp_image: segment 5: paddr=0009150c vaddr=50000000 size=00020h (    32) load\nI (194) boot: Loaded app from partition at offset 0x10000\nI (195) boot: Disabling RNG early entropy source...\nW (215) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nble-sensor-demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+        },
+        "finding": {
+          "code": "ADV_NAME_MATCH",
+          "detail": "Primary advertisement contains the complete local name LabSensor."
+        }
+      },
+      "payment": {
+        "sessionId": "7",
+        "runId": "5",
+        "jobId": "p2-mcp-2003689d-ef4d-466f-b544-18a16917252d",
+        "admittedSha256": "991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db",
+        "amountAtomic": "20000",
+        "tokenSymbol": "TestUSD",
+        "quoteHash": "0xf49259d16a77c70c37c1c97fac71d638018883921a66f76dc5b86887db5cbf94",
+        "reserveTx": "153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6",
+        "terminalKind": "settlement",
+        "terminalState": "committed",
+        "terminalTx": "7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844",
+        "digestHash": "0x1cd6378c893ae0d701c2aebb88fd5aa23a5d216ba987a361d8a347b27898cf4c",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844",
+        "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6",
+        "reservationSessionId": "7",
+        "reservationRunId": "5",
+        "settlementRunId": "5",
+        "settlementJobId": "p2-mcp-2003689d-ef4d-466f-b544-18a16917252d",
+        "quoteJobId": "p2-mcp-2003689d-ef4d-466f-b544-18a16917252d",
+        "quoteSessionId": "7"
+      },
+      "build": {
+        "baseCommit": "8354774b399a10b85958f195bffe9b5774083665",
+        "diffSha256": "80c76d40c2e3765e5ff710513320b7b0ef2147ae895039571c2a9b07729adab9",
+        "imageSha256": "991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db",
+        "patchText": "diff --git a/firmware/example/main/ble_adv.c b/firmware/example/main/ble_adv.c\nindex 8571670..e12071a 100644\n--- a/firmware/example/main/ble_adv.c\n+++ b/firmware/example/main/ble_adv.c\n@@ -14,8 +14,12 @@ static int gap_event(struct ble_gap_event *event, void *arg);\n \n static void advertise(void)\n {\n+    const char *name = ble_svc_gap_device_name();\n     struct ble_hs_adv_fields fields = {0};\n     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;\n+    fields.name = (const uint8_t *)name;\n+    fields.name_len = strlen(name);\n+    fields.name_is_complete = 1;\n     int rc = ble_gap_adv_set_fields(&fields);\n     if (rc != 0) {\n         printf(\"adv_set_fields failed rc=%d\\n\", rc);\n",
+        "sourcePath": "evidence/p2/5/session-7-agent-repair.patch"
+      }
+    },
     {
       "kind": "recorded",
       "id": "m3-paid-fail",

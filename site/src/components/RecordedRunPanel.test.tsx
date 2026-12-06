@@ -14,10 +14,15 @@ describe('RecordedRunPanel (Task 2)', () => {
     );
 
     expect(screen.getByText(/Provenance Boundary/i)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /M3 Paid Baseline FAIL/i })).toBeInTheDocument();
+    expect(screen.getAllByText(/Complete single-session paid replay/i).length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByRole('heading', { name: /Session 7 Baseline FAIL/i })).toBeInTheDocument();
     expect(screen.getAllByText(/What the chip said/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText(/What the air contained/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/Payment · committed/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Session 7 Agent Repair PASS/i }));
+    expect(screen.getByRole('heading', { name: /Session 7 Agent Repair PASS/i })).toBeInTheDocument();
+    expect(screen.getByText(/0201060a094c616253656e736f72/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /M4 Prepared Repair PASS/i }));
     expect(screen.getAllByText(/Prepared repair/i).length).toBeGreaterThanOrEqual(1);
