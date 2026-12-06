@@ -45,12 +45,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
         payee: payee as Address,
         publicOrigin: origin,
         source: mode,
+        pinnedBase: process.env.BENCH402_PINNED_BASE || undefined,
       },
     });
     createLabHttpServer({
       runsService,
       hardwareDispatchAvailable: true,
       workerAuthToken: process.env.BENCH402_WORKER_AUTH_TOKEN || undefined,
+      buildAuthToken: process.env.BENCH402_BUILD_AUTH_TOKEN || undefined,
     }).listen(port, host, () => {
       console.log(`bench402 lab server (${mode} mode, ${SIGNET_RPC}) listening on ${host}:${port}`);
     });

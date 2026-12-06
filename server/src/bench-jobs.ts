@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { durableCreate, syncDir } from './operations.ts';
 import {
   REPO_ROOT,
+  admitBuiltImage,
   admitImage,
   createIntent,
   jobIdCanonicalKey,
@@ -14,9 +15,11 @@ import {
   type BenchIntent,
   type BenchPassRecord,
   type ImageSelection,
+  type RunImageSelection,
 } from './bench-record.ts';
 import {
   createBenchRunner,
+  type BuildDispatchOutcome,
   type HealthOutcome,
   type RunnerConfig,
 } from './bench-runner.ts';
@@ -128,7 +131,10 @@ function intentsEqual(a: BenchIntent, b: BenchIntent): boolean {
     a.imagePath === b.imagePath &&
     a.admittedSha256 === b.admittedSha256 &&
     a.expectedSource === b.expectedSource &&
-    a.benchId === b.benchId
+    a.benchId === b.benchId &&
+    a.build?.buildId === b.build?.buildId &&
+    a.build?.base === b.build?.base &&
+    a.build?.diffSha256 === b.build?.diffSha256
   );
 }
 
@@ -481,6 +487,14 @@ export function createBenchJobService(options: {
       return runner.health();
     },
 
+    async build(params: {
+      base: string;
+      diffPath: string;
+      expectedDiffSha256: string;
+    }): Promise<BuildDispatchOutcome> {
+      return runner.build(params);
+    },
+
     async status(jobIdRaw: string): Promise<JobStatusResult> {
       const jobId = validateJobId(jobIdRaw);
       const key = jobIdCanonicalKey(jobId);
@@ -522,12 +536,33 @@ export function createBenchJobService(options: {
 
     async run(params: {
       jobId: string;
-      image: ImageSelection;
+      image: RunImageSelection;
       expectedName: string;
+      built?: {
+        buildId: string;
+        base: string;
+        diffSha256: string;
+        imagePath: string;
+        admittedSha256: string;
+      };
     }): Promise<JobRunResult> {
       const jobId = validateJobId(params.jobId);
       const key = jobIdCanonicalKey(jobId);
-      const admitted = await admitImage(params.image, runnerConfig.profile.source);
+      const admitted =
+        params.image === 'built'
+          ? await (() => {
+              if (!params.built) {
+                throw Error('Built image run requires build admission metadata');
+              }
+              return admitBuiltImage({
+                buildId: params.built.buildId,
+                base: params.built.base,
+                diffSha256: params.built.diffSha256,
+                imagePath: params.built.imagePath,
+                expectedSha256: params.built.admittedSha256,
+              });
+            })()
+          : await admitImage(params.image, runnerConfig.profile.source);
       const intent = createIntent({
         jobId,
         expectedName: params.expectedName,
@@ -536,6 +571,7 @@ export function createBenchJobService(options: {
         profile: runnerConfig.profile,
         admittedSha256: admitted.admittedSha256,
         imagePath: admitted.imagePath,
+        ...(admitted.build ? { build: admitted.build } : {}),
       });
 
       // Fast path: check completed / conflicting / unresolved job before taking the dispatch lock.

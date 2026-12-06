@@ -9,6 +9,7 @@ import {
   createPublicClient,
   createWalletClient,
   defineChain,
+  encodeFunctionData,
   http,
   type Abi,
   type Address,
@@ -251,6 +252,34 @@ async function main() {
         const ev = decodeGuardEvents(toEvmReceipt(receipt), g).find(e => e.eventName === 'SessionClosedEvent')!;
         const args = ev.args as { returnedAmount: bigint };
         return { hash, returnedAmount: args.returnedAmount };
+      },
+      simulateReserve: async (g, quote) => {
+        const block = await c.getBlock();
+        const calldata = encodeFunctionData({ abi: guardArtifact.abi, functionName: 'reserve', args: [quote] });
+        try {
+          await c.simulateContract({ address: g, abi: guardArtifact.abi, account: buyer, functionName: 'reserve', args: [quote] });
+          return {
+            to: g,
+            from: buyer,
+            calldata,
+            height: Number(block.number),
+            blockTime: block.timestamp,
+            status: 1 as const,
+          };
+        } catch (err) {
+          const rev = err instanceof BaseError ? err.walk(e => e instanceof ContractFunctionRevertedError) : null;
+          const decodedError = rev instanceof ContractFunctionRevertedError ? rev.data?.errorName : undefined;
+          return {
+            to: g,
+            from: buyer,
+            calldata,
+            height: Number(block.number),
+            blockTime: block.timestamp,
+            status: 0 as const,
+            returnData: rev instanceof ContractFunctionRevertedError ? (rev.raw as Hex | undefined) : undefined,
+            decodedError,
+          };
+        }
       },
     };
 

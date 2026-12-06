@@ -8,6 +8,7 @@ import {
   type BenchIntent,
   type BenchPassRecord,
   type BenchProfile,
+  type BuiltBuildRef,
 } from './bench-record.ts';
 import { durableCreate } from './operations.ts';
 
@@ -30,6 +31,7 @@ export interface FrozenEvidencePayload {
   jobId: string;
   jobIdHash: Hex;
   approvedSha256: string;
+  build?: BuiltBuildRef;
   reservation: FrozenReservationRef;
   record: BenchPassRecord | BenchFailRecord;
 }
@@ -95,6 +97,7 @@ export async function freezeEvidenceRecord(options: {
     jobId: options.reservation.jobId,
     jobIdHash: options.reservation.jobIdHash,
     approvedSha256: options.intent.admittedSha256,
+    ...(options.intent.build ? { build: options.intent.build } : {}),
     reservation: options.reservation,
     record: validated,
   };

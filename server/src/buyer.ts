@@ -1,15 +1,17 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { encodeFunctionData, isAddress, zeroAddress, type Address, type Hex } from 'viem';
+import { decodeErrorResult, encodeFunctionData, isAddress, keccak256, toHex, zeroAddress, type Address, type Hex } from 'viem';
 import {
+  PINNED_EXAMPLE_BASE,
   admitImage,
   generateJobId,
   jobIdCanonicalKey,
   validateJobId,
-  type ImageSelection,
+  type BuiltBuildRef,
+  type RunImageSelection,
 } from './bench-record.ts';
-import { resolveLab, TACHI_CHAIN_ID, type DiscoveryPolicy, type EnsReader } from './discovery.ts';
+import { readEnsProfileRecords, resolveLab, TACHI_CHAIN_ID, type DiscoveryPolicy, type EnsReader } from './discovery.ts';
 import { durableCreate } from './operations.ts';
 import { hashQuote, type Quote } from './quotes.ts';
 import {
@@ -70,6 +72,17 @@ export interface BuyerChainAdapter {
   closeSession(guard: Address, sessionId: bigint, operationId: string): Promise<{
     hash: string;
     returnedAmount: bigint;
+  }>;
+  simulateReserve(guard: Address, quote: Quote): Promise<{
+    to: Address;
+    from: Address;
+    calldata: Hex;
+    height?: number;
+    blockTime: bigint;
+    status: 0 | 1;
+    returnData?: Hex;
+    error?: string;
+    decodedError?: string;
   }>;
 }
 
@@ -284,6 +297,32 @@ export function createSignetBuyerChain(options: {
       });
       return { hash: res.hash, returnedAmount: BigInt(res.returnedAmount) };
     },
+    async simulateReserve(guard, quote) {
+      await verifyNetwork(c);
+      const info = await c.getNodeInfo();
+      const calldata = encodeFunctionData({ abi: guardAbi, functionName: 'reserve', args: [quote] });
+      const res = await c.evmCall({ from: signer.sender, to: guard, data: calldata });
+      let decodedError: string | undefined;
+      if (res.status === 0 && res.return_data && res.return_data !== '0x') {
+        try {
+          const decoded = decodeErrorResult({ abi: guardAbi, data: res.return_data as Hex });
+          decodedError = decoded.errorName;
+        } catch {
+          // leave decodedError undefined for non-guard errors
+        }
+      }
+      return {
+        to: guard,
+        from: signer.sender,
+        calldata,
+        height: info.latest_block_height,
+        blockTime: BigInt(info.latest_block_time ?? 0),
+        status: res.status,
+        returnData: res.return_data as Hex | undefined,
+        error: res.error,
+        decodedError,
+      };
+    },
   };
 }
 
@@ -298,7 +337,8 @@ interface PersistedPurchaseIntent {
   token: Address;
   payee: Address;
   buyer: Address;
-  image: ImageSelection;
+  image: RunImageSelection;
+  build?: BuiltBuildRef;
   admittedSha256: string;
   quoteHash: Hex;
   quote: {
@@ -339,7 +379,7 @@ async function readJsonOrNull<T>(path: string): Promise<T | null> {
 
 export async function verifyResolvedGuardAndToken(
   chain: BuyerChainAdapter,
-  resolved: Awaited<ReturnType<typeof resolveLab>>,
+  resolved: Pick<Awaited<ReturnType<typeof readEnsProfileRecords>>, 'profile' | 'receivingAddress' | 'chainId'>,
 ) {
   const token = resolved.profile.token;
   const guard = resolved.profile.guard;
@@ -389,12 +429,127 @@ export async function openBoundedBuyerSession(options: {
   return opened;
 }
 
+export const RUN_CAP_EXCEEDED_SELECTOR = keccak256(toHex('RunCapExceeded()')).slice(0, 10) as Hex;
+
+export async function precheckFirmware(options: {
+  name: string;
+  ensReader: EnsReader;
+  diff: string;
+  base?: string;
+  buildAuthToken: string;
+  policy?: DiscoveryPolicy;
+  fetcher?: typeof fetch;
+  retryUnavailableAttempts?: number;
+  retryDelayMs?: number;
+}): Promise<{
+  status: 'ADMITTED' | 'REJECTED' | 'UNAVAILABLE';
+  buildId?: string;
+  base: string;
+  diffSha256: string;
+  imageSha256?: string;
+  reason?: { code: string; detail: string };
+  buildsUrl: string;
+}> {
+  if (!options.buildAuthToken) {
+    throw Error('Missing build auth token (BENCH402_BUILD_AUTH_TOKEN) for authenticated precheck');
+  }
+  const base = (options.base ?? PINNED_EXAMPLE_BASE).toLowerCase();
+  if (!/^[0-9a-f]{40}$/.test(base)) {
+    throw Error('base must be a 40-character lowercase commit hash');
+  }
+  const expectedDiffSha256 = createHash('sha256').update(Buffer.from(options.diff, 'utf8')).digest('hex');
+  const fetcher = options.fetcher ?? fetch;
+  const resolved = await resolveLab(options.name, options.ensReader, fetcher, {
+    requireContracts: true,
+    ...options.policy,
+  });
+  const buildsUrl = new URL('/builds', resolved.origin).toString();
+  const maxRetries = options.retryUnavailableAttempts ?? 2;
+  const delayMs = options.retryDelayMs ?? 1500;
+
+  let lastUnavailable: {
+    status: 'UNAVAILABLE';
+    buildId?: string;
+    base: string;
+    diffSha256: string;
+    reason?: { code: string; detail: string };
+    buildsUrl: string;
+  } | null = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const res = await fetcher(buildsUrl, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${options.buildAuthToken}`,
+      },
+      body: JSON.stringify({ base, diff: options.diff }),
+      redirect: 'error',
+    });
+    const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (res.status === 200 && body?.status === 'ADMITTED') {
+      if (
+        typeof body.imageSha256 !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(body.imageSha256) ||
+        typeof body.buildId !== 'string' ||
+        body.base !== base ||
+        body.diffSha256 !== expectedDiffSha256
+      ) {
+        throw Error('Malformed or mismatched ADMITTED response from /builds (base, diffSha256, or imageSha256)');
+      }
+      return {
+        status: 'ADMITTED',
+        buildId: body.buildId,
+        base: body.base,
+        diffSha256: body.diffSha256,
+        imageSha256: body.imageSha256,
+        buildsUrl,
+      };
+    }
+    if (res.status === 422 && body?.status === 'REJECTED') {
+      if ((body.base !== undefined && body.base !== base) || (body.diffSha256 !== undefined && body.diffSha256 !== expectedDiffSha256)) {
+        throw Error('Mismatched base or diffSha256 in REJECTED response from /builds');
+      }
+      return {
+        status: 'REJECTED',
+        buildId: typeof body.buildId === 'string' ? body.buildId : undefined,
+        base,
+        diffSha256: expectedDiffSha256,
+        reason: body.reason as { code: string; detail: string } | undefined,
+        buildsUrl,
+      };
+    }
+    if (res.status === 503 && body?.status === 'UNAVAILABLE') {
+      if ((body.base !== undefined && body.base !== base) || (body.diffSha256 !== undefined && body.diffSha256 !== expectedDiffSha256)) {
+        throw Error('Mismatched base or diffSha256 in UNAVAILABLE response from /builds');
+      }
+      lastUnavailable = {
+        status: 'UNAVAILABLE',
+        buildId: typeof body.buildId === 'string' ? body.buildId : undefined,
+        base,
+        diffSha256: expectedDiffSha256,
+        reason: body.reason as { code: string; detail: string } | undefined,
+        buildsUrl,
+      };
+      if (attempt < maxRetries) {
+        await new Promise(r => setTimeout(r, delayMs));
+        continue;
+      }
+      return lastUnavailable;
+    }
+    throw Error(`Unexpected /builds response (${res.status}): ${JSON.stringify(body)}`);
+  }
+
+  return lastUnavailable!;
+}
+
 export async function buyHardwareRun(options: {
   name: string;
   ensReader: EnsReader;
   chain: BuyerChainAdapter;
   purchaseDir: string;
-  image: ImageSelection;
+  image: RunImageSelection;
+  build?: BuiltBuildRef;
   jobId?: string;
   sessionId?: bigint;
   admittedSha256?: string;
@@ -415,12 +570,16 @@ export async function buyHardwareRun(options: {
   const { token, guard, payee } = await verifyResolvedGuardAndToken(options.chain, resolved);
 
   let admittedSha256 = options.admittedSha256;
-  if (!admittedSha256) {
+  if (options.image === 'built') {
+    if (!options.build || !admittedSha256 || !/^[0-9a-f]{64}$/.test(admittedSha256)) {
+      throw Error('Built hardware run requires build metadata and 64-hex admittedSha256');
+    }
+  } else if (!admittedSha256) {
     const admitted = await admitImage(options.image, 'hardware');
     admittedSha256 = admitted.admittedSha256;
   }
 
-  const jobIdRaw = options.jobId ?? generateJobId().replace('p2-m2-', 'p2-m3-');
+  const jobIdRaw = options.jobId ?? generateJobId().replace('p2-m2-', options.image === 'built' ? 'p2-m4-' : 'p2-m3-');
   const jobId = validateJobId(jobIdRaw);
   if (jobId !== jobId.toLowerCase()) {
     throw Error('Buyer jobId must be lowercase');
@@ -436,8 +595,14 @@ export async function buyHardwareRun(options: {
     throw Error('Bench health reports hardwareDispatchAvailable=false; refusing to open session or reserve');
   }
   if (existingPurchase) {
-    if (existingPurchase.image !== options.image || existingPurchase.admittedSha256 !== admittedSha256) {
-      throw Error(`Persisted purchase for ${jobId} disagrees with requested image or SHA-256`);
+    if (
+      existingPurchase.image !== options.image ||
+      existingPurchase.admittedSha256 !== admittedSha256 ||
+      existingPurchase.build?.buildId !== options.build?.buildId ||
+      existingPurchase.build?.base !== options.build?.base ||
+      existingPurchase.build?.diffSha256 !== options.build?.diffSha256
+    ) {
+      throw Error(`Persisted purchase for ${jobId} disagrees with requested image, build, or SHA-256`);
     }
     if (options.sessionId !== undefined && existingPurchase.sessionId !== options.sessionId.toString()) {
       throw Error(`Persisted purchase for ${jobId} is bound to session ${existingPurchase.sessionId}, not ${options.sessionId.toString()}`);
@@ -476,6 +641,13 @@ export async function buyHardwareRun(options: {
         buyer: options.chain.buyerAddress,
         sessionId: sessionId.toString(),
         image: options.image,
+        ...(options.build
+          ? {
+              buildId: options.build.buildId,
+              base: options.build.base,
+              diffSha256: options.build.diffSha256,
+            }
+          : {}),
         expectedName: BLE_ADV_EXPECTED_NAME,
         jobId,
         firmwareSha256: admittedSha256,
@@ -513,6 +685,7 @@ export async function buyHardwareRun(options: {
       payee,
       buyer: options.chain.buyerAddress,
       image: options.image,
+      ...(options.build ? { build: options.build } : {}),
       admittedSha256,
       quoteHash: verifiedQuote.quoteHash,
       quote: {
@@ -678,7 +851,7 @@ export async function buyerClaimTimeout(options: {
   operationId?: string;
   fetcher?: typeof fetch;
 }) {
-  const resolved = await resolveLab(options.name, options.ensReader, options.fetcher ?? fetch, { requireContracts: true });
+  const resolved = await readEnsProfileRecords(options.name, options.ensReader, { requireContracts: true });
   const { guard } = await verifyResolvedGuardAndToken(options.chain, resolved);
   const run = await options.chain.getRun(guard, options.runId);
   const chainTime = await options.chain.getChainTime();
@@ -701,7 +874,7 @@ export async function buyerCloseSession(options: {
   operationId?: string;
   fetcher?: typeof fetch;
 }) {
-  const resolved = await resolveLab(options.name, options.ensReader, options.fetcher ?? fetch, { requireContracts: true });
+  const resolved = await readEnsProfileRecords(options.name, options.ensReader, { requireContracts: true });
   const { guard } = await verifyResolvedGuardAndToken(options.chain, resolved);
   const session = await options.chain.getSession(guard, options.sessionId);
   if (session.closed) {
@@ -712,4 +885,129 @@ export async function buyerCloseSession(options: {
   }
   const res = await options.chain.closeSession(guard, options.sessionId, options.operationId ?? `close-${randomUUID()}`);
   return { hash: res.hash, sessionId: options.sessionId.toString(), returnedAmount: res.returnedAmount.toString() };
+}
+
+export async function simulateThirdAttemptCap(options: {
+  name: string;
+  ensReader: EnsReader;
+  chain: BuyerChainAdapter;
+  sessionId: bigint;
+  image: RunImageSelection;
+  build?: BuiltBuildRef;
+  admittedSha256?: string;
+  jobId?: string;
+  fetcher?: typeof fetch;
+  policy?: DiscoveryPolicy;
+}) {
+  const fetcher = options.fetcher ?? fetch;
+  const resolved = await resolveLab(options.name, options.ensReader, fetcher, {
+    requireContracts: true,
+    ...options.policy,
+  });
+  const { token, guard, payee } = await verifyResolvedGuardAndToken(options.chain, resolved);
+
+  let admittedSha256 = options.admittedSha256;
+  if (options.image === 'built') {
+    if (!options.build || !admittedSha256 || !/^[0-9a-f]{64}$/.test(admittedSha256)) {
+      throw Error('Built cap simulation requires build metadata and 64-hex admittedSha256');
+    }
+  } else if (!admittedSha256) {
+    const admitted = await admitImage(options.image, 'hardware');
+    admittedSha256 = admitted.admittedSha256;
+  }
+
+  const jobId = validateJobId(options.jobId ?? generateJobId().replace('p2-m2-', 'p2-m4-cap-'));
+  if (jobId !== jobId.toLowerCase()) {
+    throw Error('Cap simulation jobId must be lowercase');
+  }
+
+  const [session, chainTime] = await Promise.all([
+    options.chain.getSession(guard, options.sessionId),
+    options.chain.getChainTime(),
+  ]);
+  if (session.buyer.toLowerCase() !== options.chain.buyerAddress.toLowerCase()) {
+    throw Error(`Session ${options.sessionId.toString()} does not belong to buyer ${options.chain.buyerAddress}`);
+  }
+  if (session.closed || chainTime >= session.expiresAt) {
+    throw Error(`Session ${options.sessionId.toString()} must be open and unexpired for cap simulation`);
+  }
+  if (session.runCount < 2 || session.available < BLE_ADV_AMOUNT) {
+    throw Error(
+      `Session ${options.sessionId.toString()} requires runCount>=2 and available>=20000 (got runCount=${session.runCount}, available=${session.available.toString()})`,
+    );
+  }
+
+  const quoteResp = await fetcher(resolved.runsUrl, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({
+      buyer: options.chain.buyerAddress,
+      sessionId: options.sessionId.toString(),
+      image: options.image,
+      ...(options.build
+        ? {
+            buildId: options.build.buildId,
+            base: options.build.base,
+            diffSha256: options.build.diffSha256,
+          }
+        : {}),
+      expectedName: BLE_ADV_EXPECTED_NAME,
+      jobId,
+      firmwareSha256: admittedSha256,
+      simulationOnly: true,
+    }),
+  });
+  if (quoteResp.status !== 402) {
+    const txt = await quoteResp.text();
+    throw Error(`Expected simulation-only HTTP 402 quote, got ${quoteResp.status}: ${txt}`);
+  }
+  const envelope = await quoteResp.json();
+  const quoteChainTime = await options.chain.getChainTime();
+  const verifiedQuote = verify402EnvelopeAgainstQuote(envelope, {
+    expectedResource: resolved.runsUrl,
+    expectedPayee: payee,
+    expectedToken: token,
+    expectedGuard: guard,
+    expectedChainId: options.chain.chainId,
+    expectedBuyer: options.chain.buyerAddress,
+    expectedSessionId: options.sessionId,
+    expectedJobId: jobId,
+    expectedFirmwareSha256: admittedSha256,
+    expectedName: BLE_ADV_EXPECTED_NAME,
+    currentChainTime: quoteChainTime,
+  });
+
+  const sim = await options.chain.simulateReserve(guard, verifiedQuote.quote);
+  if (
+    sim.status !== 0 ||
+    sim.returnData?.toLowerCase() !== RUN_CAP_EXCEEDED_SELECTOR.toLowerCase() ||
+    sim.decodedError !== 'RunCapExceeded'
+  ) {
+    throw Error(
+      `Expected exact RunCapExceeded() revert (${RUN_CAP_EXCEEDED_SELECTOR}), got status=${sim.status}, returnData=${sim.returnData ?? 'none'}, decoded=${sim.decodedError ?? 'none'}`,
+    );
+  }
+
+  return {
+    name: resolved.name,
+    runsUrl: resolved.runsUrl,
+    guard,
+    sessionId: options.sessionId.toString(),
+    sessionAvailable: session.available.toString(),
+    sessionRunCount: session.runCount,
+    jobId,
+    quoteId: verifiedQuote.quote.quoteId,
+    quoteHash: verifiedQuote.quoteHash,
+    quoteExpiresAt: verifiedQuote.quote.expiresAt.toString(),
+    firmwareSha256: admittedSha256,
+    from: sim.from,
+    to: sim.to,
+    calldata: sim.calldata,
+    observedHeight: sim.height ?? null,
+    observedBlockTime: sim.blockTime.toString(),
+    status: sim.status,
+    returnData: sim.returnData,
+    decodedError: sim.decodedError,
+    broadcasted: false,
+  };
 }

@@ -18,13 +18,19 @@ import {
 import { durableCreate } from './operations.ts';
 import { TACHI_CHAIN_ID } from './discovery.ts';
 import { freezeEvidenceRecord, freezeRefundReasonRecord, type FrozenReservationRef } from './evidence-hash.ts';
-import type { PersistedDispatchFailure, PersistedReservationBinding, PersistedServerQuote } from './lab-service.ts';
+import type {
+  PersistedDispatchFailure,
+  PersistedReservationBinding,
+  PersistedServerQuote,
+  SanitizedBuildRecord,
+} from './lab-service.ts';
 import { BLE_ADV_AMOUNT, BLE_ADV_PARAMS_HASH, buildBleAdvQuote } from './runs-protocol.ts';
 import { decodeGuardEvents, guardAbi, guardRead, verifyGuardTx, verifyNetwork } from './signet.ts';
 import { executeSignetWrite, reconcileSignetOperation, type LoadedSigner, type SignetRpcClient } from './signet-tx.ts';
 
 export interface WorkerJobBundle {
   quote: PersistedServerQuote | null;
+  buildRecord?: Omit<SanitizedBuildRecord, 'createdAt'> & { createdAt?: string } | null;
   reservation: PersistedReservationBinding | null;
   jobStatus:
     | {
@@ -276,12 +282,28 @@ export function createLabWorker(options: {
     ) {
       throw Error('Quote contract, token, chain, or payee mismatches worker configuration');
     }
-    const expectedSha =
-      options.profile.source === 'hardware'
-        ? APPROVED_HARDWARE_DIGESTS[quote.image]
-        : FIXTURE_IMAGES[quote.image].admittedSha256;
-    if (quote.admittedSha256 !== expectedSha) {
-      throw Error(`Quote digest ${quote.admittedSha256} does not match approved ${quote.image} digest ${expectedSha}`);
+    if (quote.image === 'built') {
+      const br = bundle.buildRecord;
+      if (
+        !quote.build ||
+        !br ||
+        br.status !== 'ADMITTED' ||
+        br.buildId !== quote.build.buildId ||
+        br.base !== quote.build.base ||
+        br.diffSha256 !== quote.build.diffSha256 ||
+        !br.imageSha256 ||
+        br.imageSha256 !== quote.admittedSha256
+      ) {
+        throw Error('Built quote digest or buildRecord verification failed');
+      }
+    } else {
+      const expectedSha =
+        options.profile.source === 'hardware'
+          ? APPROVED_HARDWARE_DIGESTS[quote.image]
+          : FIXTURE_IMAGES[quote.image].admittedSha256;
+      if (quote.admittedSha256 !== expectedSha) {
+        throw Error(`Quote digest ${quote.admittedSha256} does not match approved ${quote.image} digest ${expectedSha}`);
+      }
     }
     const rebuilt = buildBleAdvQuote({
       chainId: options.chain.chainId,
@@ -340,10 +362,11 @@ export function createLabWorker(options: {
       recipe: 'ble.adv',
       expectedName: quote.expectedName,
       image: quote.image,
-      imagePath: `${quote.image}.bin`,
+      imagePath: quote.image === 'built' ? 'built.bin' : `${quote.image}.bin`,
       admittedSha256: quote.admittedSha256,
       expectedSource: options.profile.source,
       benchId: options.profile.benchId,
+      ...(quote.build ? { build: quote.build } : {}),
     };
     const reservationRef: FrozenReservationRef = {
       guard: options.chain.guardAddress,

@@ -14,6 +14,12 @@ export const REPO_ROOT = resolve(__dirname, '..', '..');
 
 export type BenchSource = 'fixture' | 'hardware';
 export type ImageSelection = 'buggy' | 'fixed';
+export type RunImageSelection = ImageSelection | 'built';
+export interface BuiltBuildRef {
+  buildId: string;
+  base: string;
+  diffSha256: string;
+}
 export type HealthStatus = 'READY' | 'BUSY' | 'UNAVAILABLE';
 export type PassFindingCode = 'ADV_NAME_MATCH';
 export type FailFindingCode =
@@ -105,7 +111,60 @@ export type BenchRunRecord =
   | BenchInfraErrorRecord
   | BenchBusyRecord;
 
-export type BenchRecord = BenchHealthRecord | BenchRunRecord;
+export type BenchBuildRejectCode =
+  | 'BASE_NOT_PINNED'
+  | 'DIFF_POLICY'
+  | 'DIFF_DOES_NOT_APPLY'
+  | 'COMPILE_ERROR'
+  | 'IMAGE_INVALID';
+
+export type BenchBuildUnavailableCode =
+  | 'LAB_NOT_CONFIGURED'
+  | 'BUILD_BUSY'
+  | 'BUILD_TIMEOUT'
+  | 'BUILD_ENV'
+  | 'LAB_INTERNAL';
+
+export type BenchBuildRecord =
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'ADMITTED';
+      imageSha256: string;
+      imagePath: string;
+    }
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'REJECTED';
+      reason: { code: BenchBuildRejectCode; detail: string };
+    }
+  | {
+      version: 1;
+      command: 'build';
+      base: string;
+      diffSha256: string;
+      status: 'UNAVAILABLE';
+      reason: { code: BenchBuildUnavailableCode; detail: string };
+    };
+
+export interface BenchCountRecord {
+  version: 1;
+  command: 'count';
+  count: number;
+  since: string;
+  jobs: Array<{
+    jobId: string;
+    imageSha256: string | null;
+    outcome: 'PASS' | 'FAIL' | 'INFRA_ERROR' | null;
+  }>;
+}
+
+export type BenchRecord = BenchHealthRecord | BenchRunRecord | BenchBuildRecord | BenchCountRecord;
 
 export interface BenchProfile {
   source: BenchSource;
@@ -117,24 +176,27 @@ export interface BenchProfile {
 }
 
 export interface AdmittedImage {
-  image: ImageSelection;
+  image: RunImageSelection;
   imagePath: string;
   admittedSha256: string;
+  build?: BuiltBuildRef;
 }
 
 export interface BenchIntent {
   jobId: string;
   recipe: 'ble.adv';
   expectedName: string;
-  image: ImageSelection;
+  image: RunImageSelection;
   imagePath: string;
   admittedSha256: string;
   expectedSource: BenchSource;
   benchId: string;
+  build?: BuiltBuildRef;
 }
 
 export const BLE_ADV_WINDOW_MS = 5000;
 const APP_PARTITION_BYTES = 0x100000;
+export const PINNED_EXAMPLE_BASE = benchConfig.example.commit;
 
 export const FIXTURE_PROFILE: BenchProfile = Object.freeze({
   source: 'fixture',
@@ -294,38 +356,93 @@ export async function admitImage(
   };
 }
 
+export async function admitBuiltImage(params: {
+  buildId: string;
+  base: string;
+  diffSha256: string;
+  imagePath: string;
+  expectedSha256: string;
+}): Promise<AdmittedImage & { build: BuiltBuildRef }> {
+  const buildId = validateJobId(params.buildId);
+  if (!/^[0-9a-f]{40}$/.test(params.base)) {
+    throw Error(`Invalid built base commit ${params.base}`);
+  }
+  if (!SHA256_RE.test(params.diffSha256) || !SHA256_RE.test(params.expectedSha256)) {
+    throw Error('Invalid diffSha256 or expectedSha256 for built image');
+  }
+  if (!params.imagePath) {
+    throw Error('Built image admission requires an internal imagePath');
+  }
+  const bytes = await readFile(params.imagePath);
+  if (bytes.byteLength === 0 || bytes.byteLength > APP_PARTITION_BYTES) {
+    throw Error(`Built firmware image ${params.imagePath} size ${bytes.byteLength} exceeds 1 MiB factory partition bounds`);
+  }
+  const actualDigest = createHash('sha256').update(bytes).digest('hex');
+  if (actualDigest !== params.expectedSha256) {
+    throw Error(
+      `Built firmware image ${params.imagePath} SHA-256 ${actualDigest} does not match admitted ${params.expectedSha256}`,
+    );
+  }
+  const build: BuiltBuildRef = {
+    buildId,
+    base: params.base,
+    diffSha256: params.diffSha256,
+  };
+  return {
+    image: 'built',
+    imagePath: params.imagePath,
+    admittedSha256: actualDigest,
+    build,
+  };
+}
+
 export function createIntent(params: {
   jobId: string;
   expectedName: string;
-  image: ImageSelection;
+  image: RunImageSelection;
   source: BenchSource;
   profile: BenchProfile;
   admittedSha256?: string;
   imagePath?: string;
+  build?: BuiltBuildRef;
 }): BenchIntent {
   const jobId = validateJobId(params.jobId);
   if (typeof params.expectedName !== 'string' || params.expectedName.length < 1) {
     throw Error('expectedName must be a non-empty string');
   }
-  assertImageSelection(params.image);
   if (params.profile.source !== params.source) {
     throw Error(`Profile source ${params.profile.source} does not match intent source ${params.source}`);
   }
   let imagePath: string;
   let admittedSha256: string;
-  if (params.source === 'fixture') {
-    const fallback = FIXTURE_IMAGES[params.image];
-    imagePath = params.imagePath ?? fallback.imagePath;
-    admittedSha256 = params.admittedSha256 ?? fallback.admittedSha256;
-  } else {
-    if (!params.imagePath || !params.admittedSha256) {
-      throw Error('Hardware intent requires explicit admitted imagePath and admittedSha256');
+  let build: BuiltBuildRef | undefined;
+  if (params.image === 'built') {
+    if (!params.build || !params.imagePath || !params.admittedSha256) {
+      throw Error('Built intent requires explicit build metadata, imagePath, and admittedSha256');
     }
-    if (params.admittedSha256 !== APPROVED_HARDWARE_DIGESTS[params.image]) {
-      throw Error(`Hardware digest ${params.admittedSha256} does not match approved ${params.image} digest`);
+    if (!/^[0-9a-f]{40}$/.test(params.build.base) || !SHA256_RE.test(params.build.diffSha256)) {
+      throw Error('Invalid build base or diffSha256 in built intent');
     }
+    validateJobId(params.build.buildId);
     imagePath = params.imagePath;
     admittedSha256 = params.admittedSha256;
+    build = { ...params.build };
+  } else {
+    assertImageSelection(params.image);
+    if (params.source === 'fixture') {
+      const fallback = FIXTURE_IMAGES[params.image];
+      imagePath = params.imagePath ?? fallback.imagePath;
+      admittedSha256 = params.admittedSha256 ?? fallback.admittedSha256;
+    } else {
+      if (!params.imagePath || !params.admittedSha256) {
+        throw Error('Hardware intent requires explicit admitted imagePath and admittedSha256');
+      }
+      if (params.admittedSha256 !== APPROVED_HARDWARE_DIGESTS[params.image]) {
+        throw Error(`Hardware digest ${params.admittedSha256} does not match approved ${params.image} digest`);
+      }
+      imagePath = params.imagePath;
+      admittedSha256 = params.admittedSha256;
+    }
   }
   if (!SHA256_RE.test(admittedSha256)) {
     throw Error(`Invalid admittedSha256: ${admittedSha256}`);
@@ -339,6 +456,7 @@ export function createIntent(params: {
     admittedSha256,
     expectedSource: params.source,
     benchId: params.profile.benchId,
+    ...(build ? { build } : {}),
   };
 }
 
@@ -385,6 +503,31 @@ export function parseHealth(record: unknown, profile: BenchProfile): BenchHealth
   }
   if (validated.benchId !== profile.benchId) {
     throw Error(`Health benchId ${validated.benchId} does not match expected ${profile.benchId}`);
+  }
+  return validated;
+}
+
+export function parseBuild(record: unknown, expectedBase?: string, expectedDiffSha256?: string): BenchBuildRecord {
+  const validated = validateAgainstSchema(record);
+  if (validated.command !== 'build') {
+    throw Error(`Expected build record, got command=${validated.command}`);
+  }
+  if (expectedBase !== undefined && validated.base !== expectedBase) {
+    throw Error(`Build base ${validated.base} does not match expected ${expectedBase}`);
+  }
+  if (expectedDiffSha256 !== undefined && validated.diffSha256 !== expectedDiffSha256) {
+    throw Error(`Build diffSha256 ${validated.diffSha256} does not match expected ${expectedDiffSha256}`);
+  }
+  return validated;
+}
+
+export function parseCount(record: unknown): BenchCountRecord {
+  const validated = validateAgainstSchema(record);
+  if (validated.command !== 'count') {
+    throw Error(`Expected count record, got command=${validated.command}`);
+  }
+  if (!Number.isFinite(Date.parse(validated.since))) {
+    throw Error(`Invalid count since timestamp: ${validated.since}`);
   }
   return validated;
 }

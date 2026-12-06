@@ -377,3 +377,96 @@ test('controlled child covers INFRA_ERROR, BUSY, exit 2 rejection, exit 1, signa
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('runner.build invokes build with bounded 195s default deadline, decodes ADMITTED/REJECTED/UNAVAILABLE, and maps timeout/crash to UNAVAILABLE', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-build-runner-'));
+  try {
+    const patchPath = join(dir, 'repair.patch');
+    await writeFile(patchPath, '');
+    const emptySha = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855';
+    const baseCommit = '8354774b399a10b85958f195bffe9b5774083665';
+    const script = join(dir, 'fake-build.mjs');
+    await writeFile(
+      script,
+      `function main() {
+       const mode = process.env.FAKE_BUILD_MODE;
+       const argv = process.argv.slice(2);
+       if (argv[0] !== 'build' || argv[1] !== '--base' || argv[3] !== '--diff') process.exit(2);
+       if (mode === 'admitted') {
+         console.log(JSON.stringify({ version: 1, command: 'build', base: argv[2], diffSha256: '${emptySha}', status: 'ADMITTED', imageSha256: '${'a'.repeat(64)}', imagePath: '/tmp/app.bin' }));
+         process.exit(0);
+       }
+       if (mode === 'rejected') {
+         console.log(JSON.stringify({ version: 1, command: 'build', base: argv[2], diffSha256: '${emptySha}', status: 'REJECTED', reason: { code: 'DIFF_POLICY', detail: 'only main/ble_adv.c may change' } }));
+         process.exit(0);
+       }
+       if (mode === 'busy') {
+         console.log(JSON.stringify({ version: 1, command: 'build', base: argv[2], diffSha256: '${emptySha}', status: 'UNAVAILABLE', reason: { code: 'BUILD_BUSY', detail: 'Another build is running' } }));
+         process.exit(0);
+       }
+       if (mode === 'timeout') {
+         setTimeout(() => process.exit(0), 5000);
+         return;
+       }
+       if (mode === 'crash') {
+         process.stderr.write('boom\\n');
+         process.exit(1);
+       }
+       }
+       main();
+      `,
+    );
+    const { DEFAULT_BUILD_TIMEOUT_MS } = await import('../src/bench-runner.ts');
+    assert.ok(DEFAULT_BUILD_TIMEOUT_MS >= 195_000, 'build timeout must allow 180s ESP-IDF deadline plus cleanup');
+
+    const baseCfg: RunnerConfig = {
+      executable: process.execPath,
+      prefixArgs: [script],
+      cwd: REPO_ROOT,
+      profile: FIXTURE_PROFILE,
+      buildTimeoutMs: 250,
+    };
+
+    const admitted = await createBenchRunner({ ...baseCfg, extraEnv: { FAKE_BUILD_MODE: 'admitted' } }).build({
+      base: baseCommit,
+      diffPath: patchPath,
+      expectedDiffSha256: emptySha,
+    });
+    assert.equal(admitted.kind, 'admitted');
+    assert.equal(admitted.record.imageSha256, 'a'.repeat(64));
+
+    const rejected = await createBenchRunner({ ...baseCfg, extraEnv: { FAKE_BUILD_MODE: 'rejected' } }).build({
+      base: baseCommit,
+      diffPath: patchPath,
+      expectedDiffSha256: emptySha,
+    });
+    assert.equal(rejected.kind, 'rejected');
+    assert.equal(rejected.record.reason.code, 'DIFF_POLICY');
+
+    const busy = await createBenchRunner({ ...baseCfg, extraEnv: { FAKE_BUILD_MODE: 'busy' } }).build({
+      base: baseCommit,
+      diffPath: patchPath,
+      expectedDiffSha256: emptySha,
+    });
+    assert.equal(busy.kind, 'unavailable');
+    assert.equal(busy.record.reason.code, 'BUILD_BUSY');
+
+    const timedOut = await createBenchRunner({ ...baseCfg, extraEnv: { FAKE_BUILD_MODE: 'timeout' } }).build({
+      base: baseCommit,
+      diffPath: patchPath,
+      expectedDiffSha256: emptySha,
+    });
+    assert.equal(timedOut.kind, 'unavailable');
+    assert.equal(timedOut.record.reason.code, 'BUILD_TIMEOUT');
+
+    const crashed = await createBenchRunner({ ...baseCfg, extraEnv: { FAKE_BUILD_MODE: 'crash' } }).build({
+      base: baseCommit,
+      diffPath: patchPath,
+      expectedDiffSha256: emptySha,
+    });
+    assert.equal(crashed.kind, 'unavailable');
+    assert.equal(crashed.record.reason.code, 'LAB_INTERNAL');
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
