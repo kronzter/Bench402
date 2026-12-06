@@ -267,6 +267,7 @@ export function App() {
                 observations={data.observations}
                 paidReplayComplete={data.paidReplayComplete}
                 paidReplayNotice={data.paidReplayNotice}
+                chainProofs={data.chainProofs}
               />
             </details>
           </section>

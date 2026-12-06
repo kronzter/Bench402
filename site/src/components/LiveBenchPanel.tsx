@@ -1,5 +1,6 @@
 import { PacketByteGrid } from "./PacketByteGrid.tsx";
 import { decodePrimaryAdvHex } from "../sim/bleAdv.ts";
+import { shortHash, signetTxUrl } from "../data/explorers.ts";
 import { useCallback, useEffect, useState } from "react";
 import type { LiveSessionSnapshot } from "../data/types.ts";
 
@@ -202,6 +203,31 @@ export function LiveBenchPanel({
                 </div>
                 <h3>{m.findingCode}</h3>
                 <p>{m.findingDetail}</p>
+                {(m.reserveTx || m.terminalTx) && (
+                  <div className="tx-links-row" aria-label="Live measurement transaction links">
+                    {m.reserveTx && (
+                      <a
+                        className="btn btn-sm tx-explorer-link"
+                        href={signetTxUrl(m.reserveTx)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Reserve ({shortHash(m.reserveTx, 8, 6)}) on Signet Explorer ↗
+                      </a>
+                    )}
+                    {m.terminalTx && (
+                      <a
+                        className="btn btn-sm tx-explorer-link"
+                        href={signetTxUrl(m.terminalTx)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        {m.paymentState === "refunded" ? "Refund" : "Settlement"} (
+                        {shortHash(m.terminalTx, 8, 6)}) on Signet Explorer ↗
+                      </a>
+                    )}
+                  </div>
+                )}
                 <div className="two-readouts">
                   <div>
                     <span className="eyebrow">BOARD A · UART</span>

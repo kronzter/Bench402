@@ -1,13 +1,16 @@
 import { useState } from 'react';
-import type { RecordedObservation } from '../data/types.ts';
+import { shortHash, signetTxUrl } from '../data/explorers.ts';
+import type { BenchChainProofs, RecordedObservation } from '../data/types.ts';
 import { decodePrimaryAdvHex } from '../sim/bleAdv.ts';
 import { EvidenceDisclosure } from './EvidenceDisclosure.tsx';
 import { PacketByteGrid } from './PacketByteGrid.tsx';
+import { TransactionProofList } from './TransactionProofList.tsx';
 
 interface RecordedRunPanelProps {
   observations: RecordedObservation[];
   paidReplayComplete: boolean;
   paidReplayNotice: string;
+  chainProofs?: BenchChainProofs;
   onAnnounce?: (msg: string) => void;
 }
 
@@ -15,6 +18,7 @@ export function RecordedRunPanel({
   observations,
   paidReplayComplete,
   paidReplayNotice,
+  chainProofs,
   onAnnounce,
 }: RecordedRunPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
@@ -163,6 +167,49 @@ export function RecordedRunPanel({
                   Session {active.payment.sessionId} · Run {active.payment.runId} ·{' '}
                   {active.payment.terminalKind === 'settlement' ? 'RunSettled' : 'RunRefunded'} committed
                 </div>
+                <div className="tx-links-row" aria-label="On-chain transaction links">
+                  {active.payment.openSessionExplorerUrl && active.payment.openSessionTx && (
+                    <a
+                      className="btn btn-sm tx-explorer-link"
+                      href={active.payment.openSessionExplorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Open Session ({shortHash(active.payment.openSessionTx, 8, 6)}) on Signet Explorer ↗
+                    </a>
+                  )}
+                  <a
+                    className="btn btn-sm tx-explorer-link"
+                    href={active.payment.reserveExplorerUrl ?? signetTxUrl(active.payment.reserveTx)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Reserve ({shortHash(active.payment.reserveTx, 8, 6)}) on Signet Explorer ↗
+                  </a>
+                  <a
+                    className="btn btn-sm tx-explorer-link"
+                    href={active.payment.explorerUrl ?? signetTxUrl(active.payment.terminalTx)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    {active.payment.terminalKind === 'settlement' ? 'Settle' : 'Refund'} (
+                    {shortHash(active.payment.terminalTx, 8, 6)}) on Signet Explorer ↗
+                  </a>
+                  {active.payment.closeSessionExplorerUrl && active.payment.closeSessionTx && (
+                    <a
+                      className="btn btn-sm tx-explorer-link"
+                      href={active.payment.closeSessionExplorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Close Session ({shortHash(active.payment.closeSessionTx, 8, 6)}) on Signet Explorer ↗
+                    </a>
+                  )}
+                </div>
+                <div className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)', marginTop: 6 }}>
+                  {active.payment.terminalKind === 'refund' ? 'reasonHash' : 'evidenceHash'}:{' '}
+                  {shortHash(active.payment.digestHash, 12, 8)}
+                </div>
               </>
             ) : (
               <>
@@ -190,6 +237,102 @@ export function RecordedRunPanel({
 
         <EvidenceDisclosure observation={active} />
       </div>
+
+      {chainProofs && (
+        <div className="card" style={{ marginTop: 16 }}>
+          <div className="section-header" style={{ marginBottom: 12 }}>
+            <div>
+              <span className="pill pill-sim">On-chain transaction proofs</span>
+              <h3 style={{ margin: '6px 0 2px' }}>Escrow lifecycle, timeout &amp; contract proofs</h3>
+              <p style={{ margin: 0, color: 'var(--ink-secondary)', fontSize: '0.9rem' }}>
+                Every seller-agent and escrow transaction from ENS discovery, contract deploys, Session 7 cap/close, and Session 8 lease-timeout drill, linked directly to Sepolia Etherscan and Tachi Signet Explorer.
+              </p>
+            </div>
+          </div>
+
+          <details className="disclosure" open>
+            <summary>
+              Session 7 Cap Simulation &amp; Close ({chainProofs.session7Close.sourcePath})
+            </summary>
+            <div className="disclosure-body">
+              <div className="kv-grid" style={{ marginBottom: 12 }}>
+                <div className="kv-item">
+                  <div className="kv-label">3rd purchase check (simulationOnly · zero broadcast)</div>
+                  <strong>
+                    {chainProofs.session7CapSimulation.revertName} ({chainProofs.session7CapSimulation.revertData})
+                  </strong>
+                  <div className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-secondary)', marginTop: 4 }}>
+                    Session {chainProofs.session7CapSimulation.sessionId} · runCount{' '}
+                    {chainProofs.session7CapSimulation.runCount} · remaining{' '}
+                    {chainProofs.session7CapSimulation.remainingAtomic} atomic TestUSD
+                    {chainProofs.session7CapSimulation.blockHeight
+                      ? ` · block #${chainProofs.session7CapSimulation.blockHeight}`
+                      : ''}
+                  </div>
+                </div>
+                <div className="kv-item">
+                  <div className="kv-label">Session 7 close return</div>
+                  <strong>
+                    Returned {chainProofs.session7Close.returnedAmountAtomic} atomic TestUSD to sponsor
+                  </strong>
+                  <div style={{ marginTop: 6 }}>
+                    <a
+                      className="btn btn-sm tx-explorer-link"
+                      href={chainProofs.session7Close.transaction.explorerUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View closeSession(7) on Signet Explorer ↗
+                    </a>
+                  </div>
+                </div>
+              </div>
+              <TransactionProofList
+                transactions={[chainProofs.session7Close.transaction]}
+                testIdPrefix="tx-proof-s7-close"
+              />
+            </div>
+          </details>
+
+          <details className="disclosure">
+            <summary>
+              M5 Lease-Timeout Drill · Session {chainProofs.timeoutDrill.sessionId}, Run{' '}
+              {chainProofs.timeoutDrill.runId} ({chainProofs.timeoutDrill.transactions.length} Signet tx proofs ·{' '}
+              {chainProofs.timeoutDrill.sourcePath})
+            </summary>
+            <div className="disclosure-body">
+              <div className="kv-grid" style={{ marginBottom: 12 }}>
+                <div className="kv-item">
+                  <div className="kv-label">Pre-expiry claimTimeout refusal</div>
+                  <code className="mono">{chainProofs.timeoutDrill.preExpiryRefusals.claimTimeoutBeforeDeadline}</code>
+                </div>
+                <div className="kv-item">
+                  <div className="kv-label">Live-reservation closeSession refusal</div>
+                  <code className="mono">
+                    {chainProofs.timeoutDrill.preExpiryRefusals.closeSessionWithLiveReservation}
+                  </code>
+                </div>
+              </div>
+              <TransactionProofList
+                transactions={chainProofs.timeoutDrill.transactions}
+                testIdPrefix="tx-proof-timeout-drill"
+              />
+            </div>
+          </details>
+
+          <details className="disclosure">
+            <summary>
+              ENSv2 Discovery &amp; Contract Deploy Proofs ({chainProofs.infrastructure.length} on-chain tx proofs)
+            </summary>
+            <div className="disclosure-body">
+              <TransactionProofList
+                transactions={chainProofs.infrastructure}
+                testIdPrefix="tx-proof-infra"
+              />
+            </div>
+          </details>
+        </div>
+      )}
     </div>
   );
 }
