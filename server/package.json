@@ -23,7 +23,7 @@
     "signet:verify": "node --import tsx src/signet-verify.ts",
     "signet:preflight": "node --import tsx src/signet-preflight.ts",
     "signet:reconcile": "node --import tsx src/signet-reconcile.ts",
-    "test:anvil": "node --import tsx src/anvil-check.ts && node --import tsx src/anvil-m3-check.ts"
+    "test:anvil": "node --import tsx src/anvil-check.ts && node --import tsx src/anvil-m3-check.ts && node --import tsx src/anvil-m4-check.ts"
   },
   "dependencies": {
     "@noble/curves": "2.0.1",
