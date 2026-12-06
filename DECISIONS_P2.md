@@ -162,3 +162,14 @@ Template:
 - Persist and reuse public MCP purchase identity before requesting payment, bind admitted builds to their originating session, reconcile completed open operations after restart, count persisted allocation intents once (including uncertain opens), and block replacement allocations while opening is uncertain. Unknown signed transactions still require operator reconciliation.
 - Observe existing purchase journals and chain state without reserving again. Refresh terminal payments even when lab HTTP is down; cache measurement evidence separately from payment state. Completion requires paid FAIL and PASS.
 - No public release or live hardware/testnet success is implied by local tests. Evidence and current operator instructions are in evidence/p2/5/redesign.md and the updated M5 handover. AI assistance: Codex implementation and local verification. Human five-second comprehension, visual acceptance and physical rehearsal remain pending.
+
+## D-P2-017 · Acknowledge Vercel site (`silica.kronzter.dev`) and place always-on Judge Service + Lab Worker on P1 host
+
+- Date / status: 2026-12-06 · PROPOSED (amends D-P1-013 domain and D-P2-015/M5 hosting split; awaiting P1 operator confirmation)
+- Plan says: P2 operates a persistent HTTPS judge service (`judge-cli.ts`, port `4030`) on a separate P2 host, and `D-P1-013` listed `console.kronzter.dev` on Vercel with `VITE_JUDGE_SERVICE_URL` unset.
+- We do instead:
+  - Acknowledge `D-P1-013`'s P1-hosted Vercel deployment (`site/` root on `main`) at the live observed domain `https://silica.kronzter.dev` (`console.kronzter.dev` does not resolve in DNS).
+  - Run `judge-cli.ts` (port `4030`, `JUDGE_ALLOWED_ORIGIN=https://silica.kronzter.dev`) and `lab-worker-cli.ts` (`lab:worker`) on P1's always-on Windows bench host alongside `status.ts` (port `4020`), exposed via a second `cloudflared` hostname (e.g., `judge.kronzter.dev -> http://127.0.0.1:4030`).
+  - Set `VITE_JUDGE_SERVICE_URL` to that HTTPS judge URL and `VITE_CHALLENGE_REPO_URL` in Vercel, then redeploy `silica.kronzter.dev`.
+- Why: P2's local machine cannot stay online continuously for external judging, while P1's Windows bench host and Cloudflare tunnel already stay online continuously for the ESP32-S3 hardware.
+- Impact on P1 / interface: Disclosed hackathon demo trust tradeoff — testnet-only `tachi-buyer.key` and `tachi-lab.key` reside on the same Windows host (in restricted local files outside the repo, never in `.env` values or browser/agent context). Zero schema or contract changes; `syncDir` already skips `fsync` on `win32` and `loadSignerFromFile` is pure file read. P1 pulls `main`, configures `BENCH402_BUILD_AUTH_TOKEN`, starts all three local Node processes + tunnel route, and sets `VITE_JUDGE_SERVICE_URL` in Vercel.
