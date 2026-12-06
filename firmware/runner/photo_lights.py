@@ -75,7 +75,11 @@ def compile_example_app() -> pathlib.Path:
     if not idf_path:
         raise RuntimeError("IDF_PATH is not set and bench.json example.idfPath is missing")
     print(f"Building {DEFAULT_EXAMPLE_DIR} with ESP-IDF ({idf_path})...")
-    return build.idf_compile(DEFAULT_EXAMPLE_DIR, idf_path)
+    rc, out = build.idf_compile(DEFAULT_EXAMPLE_DIR, idf_path)
+    if rc != 0 or not DEFAULT_EXAMPLE_BIN.is_file():
+        tail = "\n".join(out.strip().splitlines()[-15:]) if out else f"exit {rc}"
+        raise RuntimeError(f"idf.py build failed ({rc}):\n{tail}")
+    return DEFAULT_EXAMPLE_BIN
 
 
 class BlueScanHold:
@@ -97,32 +101,42 @@ class BlueScanHold:
 
     def _run(self) -> None:
         idx = 0
+        buf = b""
         while not self._stop.is_set():
             idx += 1
             wid = f"photo-{idx}"
             cmd = f"scan {wid} {SCAN_SLICE_MS}" + (f" {self._dut_addr}" if self._dut_addr else "")
             self._scanner.flush()
             self._scanner.send(cmd)
-            started = False
+            buf = b""
             deadline = time.monotonic() + SCAN_SLICE_MS / 1000.0 + 2.0
             sent_stop = False
-            while time.monotonic() < deadline:
+            window_done = False
+            while time.monotonic() < deadline and not window_done:
                 if self._stop.is_set() and not sent_stop:
                     self._scanner.send("stop")
                     sent_stop = True
-                for ev in self._scanner._lines(time.monotonic() + 0.15):
-                    if ev.get("id") != wid and ev.get("ev") != "window_end":
-                        continue
-                    kind = ev.get("ev")
-                    if kind == "window_start" and ev.get("id") == wid:
-                        started = True
-                    elif kind == "window_end" and ev.get("id") == wid:
-                        started = False
-                        break
-                else:
+                chunk = self._scanner.s.read(4096)
+                if not chunk:
                     continue
-                if not started:
-                    break
+                buf += chunk
+                *lines, buf = buf.split(b"\n")
+                for raw in lines:
+                    text = raw.decode("utf-8", errors="replace").rstrip("\r")
+                    self._scanner.raw.append(f"{time.time():.3f} {text}")
+                    if not text.startswith("{"):
+                        continue
+                    try:
+                        ev = json.loads(text)
+                    except json.JSONDecodeError:
+                        continue
+                    if ev.get("ev") == "error":
+                        print(f"  warning: scanner returned {ev.get('msg')}", file=sys.stderr)
+                        window_done = True
+                        break
+                    if ev.get("id") == wid and ev.get("ev") == "window_end":
+                        window_done = True
+                        break
             if sent_stop:
                 break
 
