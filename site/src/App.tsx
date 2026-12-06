@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { BENCH_PUBLIC_DATA } from './data/publicData.ts';
 import { HeroSection } from './components/HeroSection.tsx';
-import { EvidenceDisclosure } from './components/EvidenceDisclosure.tsx';
 import { CopyValue } from './components/CopyValue.tsx';
+import { SimulatorPanel } from './components/SimulatorPanel.tsx';
+import { RecordedRunPanel } from './components/RecordedRunPanel.tsx';
 import './styles.css';
 
 export type WorkbenchMode = 'simulator' | 'recorded' | 'live';
@@ -134,96 +135,20 @@ export function App() {
             </div>
 
             {mode === 'simulator' && (
-              <div className="card" role="tabpanel" aria-label="Simulator">
-                <div className="section-header" style={{ marginBottom: 12 }}>
-                  <div>
-                    <span className="pill pill-sim">Scripted walkthrough · runs in your browser</span>
-                    <h3 style={{ margin: '8px 0 4px' }}>{BENCH_PUBLIC_DATA.simulatorScenario.title}</h3>
-                    <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
-                      Browser-local prediction only. No hardware, purchase, or model call is required.
-                    </p>
-                  </div>
-                </div>
-                <div className="grid-2">
-                  <div className="instrument-panel">
-                    <div className="instrument-header">
-                      <span>What the chip said</span>
-                      <span className="pill pill-dark-pass">UART claim</span>
-                    </div>
-                    <pre className="uart-box">{BENCH_PUBLIC_DATA.simulatorScenario.uartExcerpt}</pre>
-                  </div>
-                  <div className="instrument-panel">
-                    <div className="instrument-header">
-                      <span>What the air contained</span>
-                      <span className="pill pill-dark-fail">Baseline · 02 01 06</span>
-                    </div>
-                    <pre className="uart-box">
-                      {`Primary PDU: ${BENCH_PUBLIC_DATA.simulatorScenario.baselinePrimaryHex}\nFinding: Flags present. Device name missing.`}
-                    </pre>
-                  </div>
-                </div>
-              </div>
+              <SimulatorPanel
+                scenario={BENCH_PUBLIC_DATA.simulatorScenario}
+                recordedRepair={BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'm4-local-repair-pass')}
+                onAnnounce={setAnnouncement}
+              />
             )}
 
             {mode === 'recorded' && (
-              <div role="tabpanel" aria-label="Recorded run">
-                <div className="card" style={{ marginBottom: 16 }}>
-                  <span className="pill pill-warn">Provenance Boundary</span>
-                  <p style={{ margin: '8px 0 0' }}>{BENCH_PUBLIC_DATA.paidReplayNotice}</p>
-                </div>
-
-                <div style={{ display: 'grid', gap: 14 }}>
-                  {BENCH_PUBLIC_DATA.observations.map((obs) => (
-                    <article key={obs.id} className="card">
-                      <div className="section-header" style={{ marginBottom: 10 }}>
-                        <div>
-                          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                            <span
-                              className={`pill ${
-                                obs.record.outcome === 'PASS'
-                                  ? 'pill-pass'
-                                  : obs.record.outcome === 'FAIL'
-                                    ? 'pill-fail'
-                                    : 'pill-warn'
-                              }`}
-                            >
-                              {obs.record.outcome} · {obs.record.finding.code}
-                            </span>
-                            <span className="pill pill-sim">{obs.environment}</span>
-                            {obs.isPreparedRepair && <span className="pill pill-warn">Prepared repair</span>}
-                          </div>
-                          <h3 style={{ margin: 0 }}>{obs.label}</h3>
-                        </div>
-                      </div>
-
-                      {obs.summary && <p style={{ margin: '0 0 10px', color: 'var(--ink-secondary)' }}>{obs.summary}</p>}
-
-                      <div className="grid-2">
-                        <div className="instrument-panel">
-                          <div className="instrument-header">
-                            <span>What the chip said</span>
-                          </div>
-                          <pre className="uart-box">
-                            {obs.record.uart?.excerpt.split('\n').slice(-4).join('\n') ?? 'No UART excerpt'}
-                          </pre>
-                        </div>
-                        <div className="instrument-panel">
-                          <div className="instrument-header">
-                            <span>What the air contained</span>
-                          </div>
-                          <pre className="uart-box">
-                            {obs.record.capture?.primaryPackets[0]
-                              ? `${obs.record.capture.primaryPackets[0].payloadHex} (${obs.record.capture.primaryPackets.length} packets · ${obs.record.finding.detail})`
-                              : `No capture (${obs.record.finding.detail})`}
-                          </pre>
-                        </div>
-                      </div>
-
-                      <EvidenceDisclosure observation={obs} />
-                    </article>
-                  ))}
-                </div>
-              </div>
+              <RecordedRunPanel
+                observations={BENCH_PUBLIC_DATA.observations}
+                paidReplayComplete={BENCH_PUBLIC_DATA.paidReplayComplete}
+                paidReplayNotice={BENCH_PUBLIC_DATA.paidReplayNotice}
+                onAnnounce={setAnnouncement}
+              />
             )}
 
             {mode === 'live' && (

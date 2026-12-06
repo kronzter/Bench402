@@ -51,7 +51,7 @@ describe('HIL402 App (Task 1 shell & evidence boundary)', () => {
 
     fireEvent.click(recTab);
     expect(recTab).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText(/M3 Paid Baseline FAIL/i)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: /M3 Paid Baseline FAIL/i })).toBeInTheDocument();
   });
 
   it('provides a selectable-text fallback when clipboard access fails', async () => {
