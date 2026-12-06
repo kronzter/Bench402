@@ -1,0 +1,37 @@
+{
+  "checkedAt": "2026-12-06T14:28:19.156Z",
+  "sepolia": {
+    "parentName": "bench402.eth",
+    "childName": "r-0004.bench402.eth",
+    "parentResolver": "0x12216957D95e3Cc6d7ef902b7db5553406A07A84",
+    "childResolver": "0x12216957D95e3Cc6d7ef902b7db5553406A07A84",
+    "tachiCoinType": "3561179209",
+    "tachiReceivingAddr": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+    "parentHilReceipt": null,
+    "childHilReceipt": null,
+    "agentEndpointMcp": null,
+    "hilStatus": null
+  },
+  "signetRun4": {
+    "hash": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+    "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+    "state": "committed",
+    "status": 1,
+    "events": [
+      {
+        "eventName": "RunSettled",
+        "args": {
+          "runId": "4",
+          "outcome": 2,
+          "evidenceHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f"
+        },
+        "logIndex": 1
+      }
+    ],
+    "explorer": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891"
+  },
+  "cloudflare": {
+    "judgeMcpGetStatus": 530,
+    "benchHealthGetStatus": 530
+  }
+}

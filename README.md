@@ -60,10 +60,11 @@ npm --prefix site run dev -- --host 127.0.0.1 --port 5173
 
 Open http://127.0.0.1:5173. Home, Simulator and Docs need no credentials. Live uses the judge's own coding agent; no hosted Gemini runner or API key is required. Put public `VITE_JUDGE_SERVICE_URL=http://127.0.0.1:4030` and `VITE_CHALLENGE_REPO_URL=https://github.com/kronzter/Bench402` in `site/.env.local`, then restart Vite. `/docs` contains connection commands and the full buyer prompt; `/agent-guide.txt` publishes the same instructions and exact MCP schemas.
 
-To discover the public judge MCP endpoint by ENS name on Sepolia (reading `agent-endpoint[mcp]` with no hardcoded fallback URL, while leaving `agent-endpoint[http]` discovery on `ens:resolve` unchanged):
+To discover the public judge MCP endpoint by ENS name on Sepolia (reading `agent-endpoint[mcp]` with no hardcoded fallback URL, while leaving `agent-endpoint[http]` discovery on `ens:resolve` unchanged), or verify the guard's recorded `RunSettled` outcome and evidence hash for historical Session 7 Run 4 ([M5 replay](evidence/p2/5/README.md)) once `hil.receipt` and `agent-endpoint[mcp]` are published per the [ENS integrations runbook](docs/handover/2026-12-06-ens-integrations-runbook.md):
 
 ```bash
 npm --prefix server run ens:connect -- bench402.eth
+npm --prefix server run ens:verify-receipt -- r-0004.bench402.eth   # or parent fallback bench402.eth
 ```
 
 Start the persistent MCP/observer backend from another terminal, with existing operator configuration:
