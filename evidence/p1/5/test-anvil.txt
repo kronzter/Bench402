@@ -1,0 +1,11 @@
+> test:anvil
+> node --import tsx src/anvil-check.ts && node --import tsx src/anvil-m3-check.ts && node --import tsx src/anvil-m4-check.ts
+LOCAL_PASS: two settlements paid 40000; remaining 20000 returned; third distinct quote simulation reverted RunCapExceeded
+LOCAL_PASS: lab refund returned 20000; closing returned unused 40000; escrow zero
+LOCAL_PASS: buyer timeout returned 20000; closing returned unused 40000; escrow zero
+{"environment":"Anvil only","tokenAddress":"0x5fbdb2315678afecb367f032d93f642f64180aa3","guardAddress":"0xe7f1725e7734ce288f8367e1bb143e90bb3f0512","finalLabBalance":"40000","finalBuyerBalance":"140000"}
+ANVIL_M3: client refusal sent 0 transactions
+ANVIL_M3: post-reserve INFRA_ERROR refunded 20000, runCount stayed consumed (1), close returned 40000
+ANVIL_M3: 3rd run distinguished simulation RunCapExceeded from committed revert (0xd749c2fb96650efbddf6a917a8eab4fb0667448fcc8d15143450805c0edf1397, status=reverted)
+ANVIL_M3: timeout boundary (deadline - 1 refused, exact deadline claimed), competing worker skipped, escrow=0, lab=40000, buyer=140000
+ANVIL_M4: MCP FAIL/PASS settled (+40000 lab), 3rd cap simulated RunCapExceeded (0xcd270357, 2 execs), close returned 20000, escrow=0

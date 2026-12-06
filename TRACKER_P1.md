@@ -33,7 +33,11 @@ P1 updates this file and owns `firmware/`, including the private runner. Store n
   - **From outside:** `health` READY with both boards on COM8/COM9. `POST /builds` without a token returns 401. MCP `initialize` and `tools/list` return 8 tools. CORS allows only the site.
   - **Signers:** both testnet signer files load and match their expected addresses.
   - **Challenge repo:** `kronzter/bench402-challenge` at `d80ec33`, byte-identical to the lab base `8354774`, with no prepared repair. `/agent-guide.txt` clones it.
-  - **Pending:** the M4 joined paid pair, the external rehearsal, the drills, the board photo and the video. |
+  - **Done since:**
+    - The M4 joined paid pair ran on Session 7 (row 4).
+    - The board photo is in the README.
+    - Foundry and Anvil checks pass on the bench host ([M5 P1 evidence](evidence/p1/5/README.md)): `forge fmt` (LF export), `forge lint`, 26/26 `forge test --fuzz-runs 512`, and `test:anvil` with all three scripts.
+  - **Pending:** the external rehearsal, the refund and lease-timeout drills, the sponsored-session top-up, and the video. |
 
 ## Updating a handoff
 
