@@ -14,6 +14,7 @@ import {
   loadReadOnlyHistoricalEvidence,
 } from "./public-mcp.ts";
 import { client as signetClient } from "./signet.ts";
+import { createSignetGasReadyCheck } from "./signet-preflight.ts";
 import { loadSignerFromFile } from "./signet-tx.ts";
 
 async function main() {
@@ -80,6 +81,11 @@ async function main() {
     chain,
     policy,
     maxSponsoredSessions,
+    checkGasReady: createSignetGasReadyCheck(
+      rpcClient,
+      signer.pubKey,
+      process.env.LAB_XONLY_PUBLIC_KEY,
+    ),
   });
 
   const handleMcp = createPublicMcpHandler({

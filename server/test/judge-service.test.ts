@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { schnorr } from "@noble/curves/secp256k1.js";
 import type { Address, Hex } from "viem";
 import type { BuyerChainAdapter } from "../src/buyer.ts";
 import type { EnsReader } from "../src/discovery.ts";
@@ -11,6 +12,7 @@ import {
   createJudgeHttpServer,
   createJudgeService,
 } from "../src/judge-service.ts";
+import { createSignetGasReadyCheck } from "../src/signet-preflight.ts";
 
 const TOKEN = "0x1a5bb9e9a5bbafc2798252174244488252ec132e" as Address;
 const GUARD = "0xef65be3595288ea84e261c83da91c860bc411094" as Address;
@@ -459,6 +461,71 @@ test("observer reconciles pending and settled runs, retains RF evidence and read
         .paymentState,
       "refunded",
     );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("createSignetGasReadyCheck rejects underfunded or locked VTXOs before session allocation", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "bench402-gas-preflight-"));
+  try {
+    const buyerPubKey = Buffer.from(
+      schnorr.getPublicKey(Uint8Array.from(Buffer.from("11".repeat(32), "hex"))),
+    ).toString("hex");
+    const labPubKey = Buffer.from(
+      schnorr.getPublicKey(Uint8Array.from(Buffer.from("22".repeat(32), "hex"))),
+    ).toString("hex");
+    let buyerVtxos: Array<{ amount: string; spent?: boolean; locked?: boolean }> = [
+      { amount: "5000", spent: true, locked: false },
+      { amount: "1999", spent: false, locked: false },
+      { amount: "10000", spent: false, locked: true },
+    ];
+    let labVtxos: Array<{ amount: string; spent?: boolean; locked?: boolean }> = [
+      { amount: "3000", spent: false, locked: false },
+    ];
+
+    const checkGasReady = createSignetGasReadyCheck(
+      {
+        async getAddressVtxos(pubKey: string) {
+          return {
+            vtxos: pubKey === buyerPubKey ? buyerVtxos : labVtxos,
+          };
+        },
+      },
+      buyerPubKey,
+      labPubKey,
+    );
+
+    const openCalls: string[] = [];
+    const svc = createJudgeService({
+      storeDir: join(dir, "judge"),
+      operationsDir: join(dir, "ops"),
+      labName: "bench402.eth",
+      ensReader: makeEnsReader("https://bench402.kronzter.dev/health"),
+      chain: makeFakeChain({ balance: 180000n, openCalls }),
+      fetcher: healthyFetch,
+      checkGasReady,
+    });
+
+    const lowGasAvail = await svc.getAvailability();
+    assert.equal(lowGasAvail.status, "Available");
+    assert.equal(lowGasAvail.liveSessionsAvailable, false);
+    assert.match(lowGasAvail.reason ?? "", /gas|sats|1999/i);
+
+    await assert.rejects(() => svc.createVisitorSession(), /gas|sats|1999/i);
+    assert.equal(openCalls.length, 0);
+
+    // Buyer meets 2000-sat floor, but lab drops below floor
+    buyerVtxos = [{ amount: "2000", spent: false, locked: false }];
+    labVtxos = [{ amount: "1500", spent: false, locked: false }];
+    const labLowAvail = await svc.getAvailability();
+    assert.equal(labLowAvail.liveSessionsAvailable, false);
+    assert.match(labLowAvail.reason ?? "", /lab.*sats|1500/i);
+
+    // Both funded >= 2000 sats
+    labVtxos = [{ amount: "2000", spent: false, locked: false }];
+    const readyAvail = await svc.getAvailability();
+    assert.equal(readyAvail.liveSessionsAvailable, true);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
