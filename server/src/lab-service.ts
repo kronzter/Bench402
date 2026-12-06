@@ -4,6 +4,9 @@ import { mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises
 import { dirname, join, resolve } from 'node:path';
 import { isAddress, zeroAddress, type Address, type Hex } from 'viem';
 import {
+  PINNED_EXAMPLE_BASE,
+  REPO_ROOT,
+  admitBuiltImage,
   admitImage,
   generateJobId,
   jobIdCanonicalKey,
@@ -12,7 +15,8 @@ import {
   type BenchInfraErrorRecord,
   type BenchPassRecord,
   type BenchSource,
-  type ImageSelection,
+  type BuiltBuildRef,
+  type RunImageSelection,
 } from './bench-record.ts';
 import type { createBenchJobService } from './bench-jobs.ts';
 import {
@@ -121,12 +125,35 @@ export function createSignetLabChainVerifier(
   };
 }
 
+export interface PersistedBuildRecord {
+  version: 1;
+  buildId: string;
+  base: string;
+  diffSha256: string;
+  status: 'ADMITTED' | 'REJECTED';
+  imageSha256?: string;
+  imagePath?: string;
+  reason?: { code: string; detail: string };
+  createdAt: string;
+}
+
+export interface SanitizedBuildRecord {
+  buildId: string;
+  base: string;
+  diffSha256: string;
+  status: 'ADMITTED' | 'REJECTED';
+  imageSha256?: string;
+  reason?: { code: string; detail: string };
+  createdAt: string;
+}
+
 export interface PersistedServerQuote {
   version: 1;
   jobId: string;
   jobIdHash: Hex;
   source: BenchSource;
-  image: ImageSelection;
+  image: RunImageSelection;
+  build?: BuiltBuildRef;
   expectedName: string;
   admittedSha256: string;
   buyer: Address;
@@ -182,6 +209,7 @@ export interface LabRunsConfig {
   payee: Address;
   publicOrigin: string;
   source: BenchSource;
+  pinnedBase?: string;
   quoteTtlSeconds?: number;
   minRemainingLeaseSeconds?: number;
 }
@@ -224,6 +252,98 @@ function txHashKey(hash: string): string {
   return createHash('sha256').update(normalizeTxHash(hash)).digest('hex');
 }
 
+const ALLOWED_BUILD_REL_PATH = 'firmware/example/main/ble_adv.c';
+const MAX_DIFF_BYTES = 64 * 1024;
+const MAX_DIFF_CHANGED_LINES = 40;
+
+function sanitizeBuildDetail(detail: string, extraPaths: string[]): string {
+  let out = detail;
+  for (const p of extraPaths) {
+    if (!p) continue;
+    out = out.split(p).join('[redacted-path]');
+    out = out.split(p.replaceAll('\\', '/')).join('[redacted-path]');
+  }
+  out = out.replace(/[A-Za-z]:\\[^\s'"]+/g, '[redacted-path]');
+  out = out.replace(/\/(?:Users|home|tmp|var|mnt)\/[^\s'"]+/g, '[redacted-path]');
+  return out;
+}
+
+function validateBoundedRootDiff(diff: string): string | null {
+  if (Buffer.byteLength(diff, 'utf8') > MAX_DIFF_BYTES) {
+    return `diff is larger than ${MAX_DIFF_BYTES} bytes`;
+  }
+  if (diff.includes('\r')) {
+    return 'CRLF line endings are not accepted; send the diff with LF line endings';
+  }
+  if (!diff.trim()) return null;
+  const lines = diff.split('\n');
+  if (lines.length && lines[lines.length - 1] === '') lines.pop();
+  let hunks = 0;
+  let changed = 0;
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (
+      line === `diff --git a/${ALLOWED_BUILD_REL_PATH} b/${ALLOWED_BUILD_REL_PATH}` ||
+      line === `--- a/${ALLOWED_BUILD_REL_PATH}` ||
+      line === `+++ b/${ALLOWED_BUILD_REL_PATH}` ||
+      line === '\\ No newline at end of file' ||
+      /^index [0-9a-f]{7,64}\.\.[0-9a-f]{7,64}(?: 100644)?$/.test(line)
+    ) {
+      i += 1;
+      continue;
+    }
+    if (line.startsWith('diff --git ') || line.startsWith('--- ') || line.startsWith('+++ ')) {
+      return `only ${ALLOWED_BUILD_REL_PATH} may change`;
+    }
+    const hunkMatch = /^@@ -\d+(?:,(\d+))? \+\d+(?:,(\d+))? @@/.exec(line);
+    if (hunkMatch) {
+      hunks += 1;
+      let oldLeft = hunkMatch[1] ? Number(hunkMatch[1]) : 1;
+      let newLeft = hunkMatch[2] ? Number(hunkMatch[2]) : 1;
+      while (oldLeft > 0 || newLeft > 0) {
+        i += 1;
+        if (i >= lines.length) return 'unified diff hunk is truncated';
+        const body = lines[i];
+        if (body.startsWith('\\')) continue;
+        const tag = body.slice(0, 1);
+        if (tag === ' ' || body === '') {
+          oldLeft -= 1;
+          newLeft -= 1;
+        } else if (tag === '-') {
+          oldLeft -= 1;
+          changed += 1;
+        } else if (tag === '+') {
+          newLeft -= 1;
+          changed += 1;
+        } else {
+          return 'unified diff hunk is malformed';
+        }
+      }
+      i += 1;
+      continue;
+    }
+    return `line not allowed in a controlled repair diff`;
+  }
+  if (hunks === 0) return 'not a unified diff (no @@ hunks)';
+  if (changed > MAX_DIFF_CHANGED_LINES) {
+    return `${changed} changed lines; at most ${MAX_DIFF_CHANGED_LINES} are allowed`;
+  }
+  return null;
+}
+
+function sanitizeBuildRecord(rec: PersistedBuildRecord): SanitizedBuildRecord {
+  return {
+    buildId: rec.buildId,
+    base: rec.base,
+    diffSha256: rec.diffSha256,
+    status: rec.status,
+    ...(rec.imageSha256 ? { imageSha256: rec.imageSha256 } : {}),
+    ...(rec.reason ? { reason: rec.reason } : {}),
+    createdAt: rec.createdAt,
+  };
+}
+
 export function createLabRunsService(options: {
   storeDir: string;
   benchJobs: ReturnType<typeof createBenchJobService>;
@@ -237,7 +357,10 @@ export function createLabRunsService(options: {
   const txHashesDir = join(storeDir, 'tx-hashes');
   const settlementsDir = join(storeDir, 'settlements');
   const dispatchFailuresDir = join(storeDir, 'dispatch-failures');
+  const buildsDir = join(storeDir, 'builds');
+  const buildIdsDir = join(storeDir, 'build-ids');
   const slotPath = join(storeDir, 'quote-slot.json');
+  const pinnedBase = (options.config.pinnedBase ?? PINNED_EXAMPLE_BASE).toLowerCase();
   const quoteTtl = BigInt(options.config.quoteTtlSeconds ?? DEFAULT_QUOTE_TTL_SECONDS);
   const minLeaseRemaining = BigInt(options.config.minRemainingLeaseSeconds ?? 120);
   const resource = new URL('/runs', options.config.publicOrigin).toString();
@@ -246,6 +369,13 @@ export function createLabRunsService(options: {
   function withMutex<T>(fn: () => Promise<T>): Promise<T> {
     const next = mutexChain.then(fn, fn);
     mutexChain = next.then(() => undefined, () => undefined);
+    return next;
+  }
+
+  let buildMutexChain: Promise<void> = Promise.resolve();
+  function withBuildMutex<T>(fn: () => Promise<T>): Promise<T> {
+    const next = buildMutexChain.then(fn, fn);
+    buildMutexChain = next.then(() => undefined, () => undefined);
     return next;
   }
 
@@ -259,7 +389,16 @@ export function createLabRunsService(options: {
       mkdir(txHashesDir, { recursive: true, mode: 0o700 }),
       mkdir(settlementsDir, { recursive: true, mode: 0o700 }),
       mkdir(dispatchFailuresDir, { recursive: true, mode: 0o700 }),
+      mkdir(buildsDir, { recursive: true, mode: 0o700 }),
+      mkdir(buildIdsDir, { recursive: true, mode: 0o700 }),
     ]);
+  }
+
+  async function readBuildById(buildIdRaw: string): Promise<PersistedBuildRecord | null> {
+    const buildId = validateJobId(buildIdRaw);
+    const ref = await readJsonOrNull<{ buildKey: string }>(join(buildIdsDir, `${buildId}.json`));
+    if (!ref) return null;
+    return readJsonOrNull<PersistedBuildRecord>(join(buildsDir, `${ref.buildKey}.json`));
   }
 
   function sanitizePublicRun(
@@ -286,6 +425,7 @@ export function createLabRunsService(options: {
               jobIdHash: quote.jobIdHash,
               source: quote.source,
               image: quote.image,
+              ...(quote.build ? { build: quote.build } : {}),
               expectedName: quote.expectedName,
               admittedSha256: quote.admittedSha256,
               buyer: quote.buyer,
@@ -332,6 +472,165 @@ export function createLabRunsService(options: {
     };
   }
 
+  async function handleBuildRequest(body: Record<string, unknown>): Promise<{ status: number; body: unknown }> {
+    const baseRaw = body.base;
+    const diffRaw = body.diff;
+    if (typeof baseRaw !== 'string' || !/^[0-9a-f]{40}$/.test(baseRaw)) {
+      return { status: 400, body: { error: 'base must be a 40-character lowercase commit hash' } };
+    }
+    if (typeof diffRaw !== 'string') {
+      return { status: 400, body: { error: 'diff must be a UTF-8 string' } };
+    }
+    const diffSha256 = createHash('sha256').update(Buffer.from(diffRaw, 'utf8')).digest('hex');
+    const buildId = `build-${baseRaw.slice(0, 12)}-${diffSha256.slice(0, 16)}`;
+
+    if (baseRaw !== pinnedBase) {
+      return {
+        status: 422,
+        body: {
+          buildId,
+          base: baseRaw,
+          diffSha256,
+          status: 'REJECTED',
+          reason: { code: 'BASE_NOT_PINNED', detail: `Build against the lab's pinned base commit ${pinnedBase}.` },
+        },
+      };
+    }
+
+    const policyErr = validateBoundedRootDiff(diffRaw);
+    if (policyErr) {
+      return {
+        status: 422,
+        body: {
+          buildId,
+          base: baseRaw,
+          diffSha256,
+          status: 'REJECTED',
+          reason: { code: 'DIFF_POLICY', detail: policyErr },
+        },
+      };
+    }
+
+    return withBuildMutex(async () => {
+      await ensureDirs();
+      const buildKey = `${baseRaw}-${diffSha256}`;
+      const recordPath = join(buildsDir, `${buildKey}.json`);
+      const cached = await readJsonOrNull<PersistedBuildRecord>(recordPath);
+      if (cached) {
+        if (cached.status === 'REJECTED') {
+          return { status: 422, body: sanitizeBuildRecord(cached) };
+        }
+        if (cached.status === 'ADMITTED' && cached.imageSha256 && cached.imagePath) {
+          try {
+            await admitBuiltImage({
+              buildId: cached.buildId,
+              base: cached.base,
+              diffSha256: cached.diffSha256,
+              imagePath: cached.imagePath,
+              expectedSha256: cached.imageSha256,
+            });
+            return { status: 200, body: sanitizeBuildRecord(cached) };
+          } catch {
+            // Artifact missing or changed on disk; invalidate cache and rebuild
+            await unlink(recordPath).catch(() => {});
+          }
+        }
+      }
+
+      const patchPath = join(buildsDir, `${buildKey}.patch`);
+      const tempPatch = `${patchPath}.${process.pid}.${crypto.randomUUID()}.tmp`;
+      const fh = await open(tempPatch, 'wx', 0o600);
+      try {
+        try {
+          await fh.writeFile(Buffer.from(diffRaw, 'utf8'));
+          await fh.sync();
+        } finally {
+          await fh.close();
+        }
+        await rename(tempPatch, patchPath);
+        await syncDir(buildsDir);
+      } catch (err) {
+        await unlink(tempPatch).catch(() => {});
+        throw err;
+      }
+
+      const outcome = await options.benchJobs.build({
+        base: baseRaw,
+        diffPath: patchPath,
+        expectedDiffSha256: diffSha256,
+      });
+
+      if (outcome.kind === 'unavailable') {
+        return {
+          status: 503,
+          body: {
+            buildId,
+            base: baseRaw,
+            diffSha256,
+            status: 'UNAVAILABLE',
+            reason: {
+              code: outcome.record.reason.code,
+              detail: sanitizeBuildDetail(outcome.record.reason.detail, [REPO_ROOT, storeDir]),
+            },
+          },
+        };
+      }
+
+      if (outcome.kind === 'rejected') {
+        const persisted: PersistedBuildRecord = {
+          version: 1,
+          buildId,
+          base: baseRaw,
+          diffSha256,
+          status: 'REJECTED',
+          reason: {
+            code: outcome.record.reason.code,
+            detail: sanitizeBuildDetail(outcome.record.reason.detail, [REPO_ROOT, storeDir]),
+          },
+          createdAt: new Date().toISOString(),
+        };
+        await durableWriteReplace(recordPath, persisted);
+        await durableWriteReplace(join(buildIdsDir, `${buildId}.json`), { buildKey });
+        return { status: 422, body: sanitizeBuildRecord(persisted) };
+      }
+
+      try {
+        await admitBuiltImage({
+          buildId,
+          base: baseRaw,
+          diffSha256,
+          imagePath: outcome.record.imagePath,
+          expectedSha256: outcome.record.imageSha256,
+        });
+      } catch {
+        return {
+          status: 503,
+          body: {
+            buildId,
+            base: baseRaw,
+            diffSha256,
+            status: 'UNAVAILABLE',
+            reason: { code: 'LAB_INTERNAL', detail: 'Admitted build artifact missing or unreadable after build.' },
+          },
+        };
+      }
+
+      const persisted: PersistedBuildRecord = {
+        version: 1,
+        buildId,
+        base: baseRaw,
+        diffSha256,
+        status: 'ADMITTED',
+        imageSha256: outcome.record.imageSha256,
+        imagePath: outcome.record.imagePath,
+        createdAt: new Date().toISOString(),
+      };
+      await durableWriteReplace(recordPath, persisted);
+      await durableWriteReplace(join(buildIdsDir, `${buildId}.json`), { buildKey });
+      return { status: 200, body: sanitizeBuildRecord(persisted) };
+    });
+  }
+
   async function handleQuoteRequest(body: Record<string, unknown>): Promise<{ status: number; body: unknown }> {
     const buyerRaw = body.buyer;
     const sessionRaw = body.sessionId;
@@ -339,6 +638,14 @@ export function createLabRunsService(options: {
     const recipeRaw = body.recipe ?? BLE_ADV_RECIPE;
     const expectedNameRaw = body.expectedName ?? BLE_ADV_EXPECTED_NAME;
     const suppliedSha = body.firmwareSha256 ?? body.firmwareHash;
+    if (body.simulationOnly !== undefined && typeof body.simulationOnly !== 'boolean') {
+      return { status: 400, body: { error: 'simulationOnly must be a boolean' } };
+    }
+    const simulationOnly = body.simulationOnly === true;
+
+    if ('imagePath' in body || 'imageBytes' in body || 'binary' in body || 'firmwareBytes' in body) {
+      return { status: 400, body: { error: 'Opaque image inputs are not accepted; supply buggy, fixed, or an admitted buildId' } };
+    }
 
     if (typeof buyerRaw !== 'string' || !isAddress(buyerRaw) || buyerRaw === zeroAddress) {
       return { status: 400, body: { error: 'Invalid buyer address' } };
@@ -352,8 +659,8 @@ export function createLabRunsService(options: {
     if (expectedNameRaw !== BLE_ADV_EXPECTED_NAME) {
       return { status: 400, body: { error: 'Unsupported expectedName: M3 recipe requires LabSensor' } };
     }
-    if (imageRaw !== 'buggy' && imageRaw !== 'fixed') {
-      return { status: 400, body: { error: 'Unsupported image: only buggy and fixed are admitted' } };
+    if (imageRaw !== 'buggy' && imageRaw !== 'fixed' && imageRaw !== 'built') {
+      return { status: 400, body: { error: 'Unsupported image: only buggy, fixed, and built are admitted' } };
     }
 
     let jobId: string;
@@ -366,31 +673,74 @@ export function createLabRunsService(options: {
         }
         jobId = validated;
       } else {
-        jobId = generateJobId().replace('p2-m2-', 'p2-m3-');
+        jobId = generateJobId().replace('p2-m2-', 'p2-m4-');
       }
     } catch (err) {
       return { status: 400, body: { error: (err as Error).message } };
     }
 
-    const admitted = await admitImage(imageRaw, options.config.source);
+    let admittedSha256: string;
+    let builtRef: BuiltBuildRef | undefined;
+    if (imageRaw === 'built') {
+      if (typeof body.buildId !== 'string' || !body.buildId) {
+        return { status: 400, body: { error: 'Built image quote requires buildId from POST /builds' } };
+      }
+      let buildRec: PersistedBuildRecord | null;
+      try {
+        buildRec = await readBuildById(body.buildId);
+      } catch (err) {
+        return { status: 400, body: { error: (err as Error).message } };
+      }
+      if (!buildRec || buildRec.status !== 'ADMITTED' || !buildRec.imageSha256 || !buildRec.imagePath) {
+        return { status: 409, body: { error: `Unknown or non-admitted buildId ${body.buildId}` } };
+      }
+      if (buildRec.base !== pinnedBase) {
+        return { status: 409, body: { error: `Build base ${buildRec.base} is no longer pinned (${pinnedBase})` } };
+      }
+      if (body.base !== undefined && body.base !== buildRec.base) {
+        return { status: 400, body: { error: 'base disagrees with build record' } };
+      }
+      if (body.diffSha256 !== undefined && body.diffSha256 !== buildRec.diffSha256) {
+        return { status: 400, body: { error: 'diffSha256 disagrees with build record' } };
+      }
+      try {
+        const verified = await admitBuiltImage({
+          buildId: buildRec.buildId,
+          base: buildRec.base,
+          diffSha256: buildRec.diffSha256,
+          imagePath: buildRec.imagePath,
+          expectedSha256: buildRec.imageSha256,
+        });
+        admittedSha256 = verified.admittedSha256;
+        builtRef = verified.build;
+      } catch {
+        return { status: 409, body: { error: 'Built firmware artifact missing or changed on disk; re-run build precheck' } };
+      }
+    } else {
+      const admitted = await admitImage(imageRaw, options.config.source);
+      admittedSha256 = admitted.admittedSha256;
+    }
+
     if (suppliedSha !== undefined) {
       if (typeof suppliedSha !== 'string') {
         return { status: 400, body: { error: 'firmwareSha256 must be a hex string' } };
       }
       const cleanSupplied = suppliedSha.toLowerCase().replace(/^0x/, '');
-      if (cleanSupplied !== admitted.admittedSha256) {
-        return { status: 400, body: { error: `Stale or mismatched firmware digest: expected ${admitted.admittedSha256}` } };
+      if (cleanSupplied !== admittedSha256) {
+        return { status: 400, body: { error: `Stale or mismatched firmware digest: expected ${admittedSha256}` } };
       }
     }
 
-    const healthOutcome = await options.benchJobs.health();
-    if (healthOutcome.kind !== 'ok' || healthOutcome.status !== 'READY') {
-      return {
-        status: 503,
-        body: {
-          error: healthOutcome.kind === 'ok' ? `Bench is ${healthOutcome.status}` : healthOutcome.reason,
-        },
-      };
+    if (!simulationOnly) {
+      const healthOutcome = await options.benchJobs.health();
+      if (healthOutcome.kind !== 'ok' || healthOutcome.status !== 'READY') {
+        return {
+          status: 503,
+          body: {
+            error: healthOutcome.kind === 'ok' ? `Bench is ${healthOutcome.status}` : healthOutcome.reason,
+          },
+        };
+      }
     }
 
     const sessionId = BigInt(String(sessionRaw));
@@ -406,6 +756,37 @@ export function createLabRunsService(options: {
     if (chainTime >= session.expiresAt) {
       return { status: 409, body: { error: 'Session is expired' } };
     }
+    if (simulationOnly) {
+      if (session.runCount < 2 || session.available < BLE_ADV_AMOUNT) {
+        return { status: 409, body: { error: 'Simulation quote requires an open unexpired session at run cap with >= 20000 available' } };
+      }
+      const quoteId = (`0x${randomBytes(32).toString('hex')}`) as Hex;
+      const expiresAt = chainTime + quoteTtl;
+      const built = buildBleAdvQuote({
+        chainId: options.config.chainId,
+        guard: options.config.guard,
+        quoteId,
+        sessionId,
+        buyer,
+        jobId,
+        firmwareSha256: admittedSha256,
+        expiresAt,
+        payee: options.config.payee,
+      });
+      const envelope = build402Envelope({
+        source: options.config.source,
+        resource,
+        token: options.config.token,
+        guard: options.config.guard,
+        chainId: options.config.chainId,
+        jobId,
+        firmwareSha256: admittedSha256,
+        quote: built.quote,
+        quoteHash: built.quoteHash,
+        maxTimeoutSeconds: Number(quoteTtl),
+      });
+      return { status: 402, body: envelope };
+    }
     if (session.runCount >= 2 || session.available < BLE_ADV_AMOUNT) {
       return { status: 409, body: { error: 'Session run cap or budget exhausted' } };
     }
@@ -420,8 +801,9 @@ export function createLabRunsService(options: {
           existingQuote.buyer.toLowerCase() === buyer.toLowerCase() &&
           existingQuote.sessionId === sessionId.toString() &&
           existingQuote.image === imageRaw &&
+          existingQuote.build?.buildId === builtRef?.buildId &&
           existingQuote.expectedName === BLE_ADV_EXPECTED_NAME &&
-          existingQuote.admittedSha256 === admitted.admittedSha256;
+          existingQuote.admittedSha256 === admittedSha256;
         if (!sameTerms) {
           return { status: 409, body: { error: `Job ID ${jobId} already quoted with different terms` } };
         }
@@ -457,7 +839,7 @@ export function createLabRunsService(options: {
         sessionId,
         buyer,
         jobId,
-        firmwareSha256: admitted.admittedSha256,
+        firmwareSha256: admittedSha256,
         expiresAt,
         payee: options.config.payee,
       });
@@ -468,7 +850,7 @@ export function createLabRunsService(options: {
         guard: options.config.guard,
         chainId: options.config.chainId,
         jobId,
-        firmwareSha256: admitted.admittedSha256,
+        firmwareSha256: admittedSha256,
         quote: built.quote,
         quoteHash: built.quoteHash,
         maxTimeoutSeconds: Number(quoteTtl),
@@ -480,8 +862,9 @@ export function createLabRunsService(options: {
         jobIdHash: built.jobIdHash,
         source: options.config.source,
         image: imageRaw,
+        ...(builtRef ? { build: builtRef } : {}),
         expectedName: BLE_ADV_EXPECTED_NAME,
-        admittedSha256: admitted.admittedSha256,
+        admittedSha256,
         buyer,
         sessionId: sessionId.toString(),
         quoteId,
@@ -653,8 +1036,10 @@ export function createLabRunsService(options: {
       await durableCreate(join(txHashesDir, `${txHashKey(binding.reserveTx)}.json`), { jobId, runId: binding.runId });
       await durableCreate(join(reservationsDir, `${key}.json`), binding);
 
-      // Verify approved file and start runner in background (duplicate retries coalesce cleanly)
-      await admitImage(quote.image, options.config.source);
+      // Verify approved/built file and start runner in background (duplicate retries coalesce cleanly)
+      let runBuilt:
+        | { buildId: string; base: string; diffSha256: string; imagePath: string; admittedSha256: string }
+        | undefined;
       const failurePath = join(dispatchFailuresDir, `${key}.json`);
       const persistDispatchFailure = async (failure: PersistedDispatchFailure) => {
         try {
@@ -663,11 +1048,64 @@ export function createLabRunsService(options: {
           if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err;
         }
       };
+
+      if (quote.image === 'built') {
+        const buildRec = quote.build ? await readBuildById(quote.build.buildId) : null;
+        if (!buildRec || buildRec.status !== 'ADMITTED' || !buildRec.imagePath || !buildRec.imageSha256) {
+          await persistDispatchFailure({
+            version: 1,
+            jobId,
+            state: 'failed',
+            code: 'BUILT_ARTIFACT_MISSING',
+            detail: 'Built firmware record missing or not admitted after reservation',
+            recordedAt: new Date().toISOString(),
+          });
+          const [currentStatus, dispatchFailure] = await Promise.all([
+            options.benchJobs.status(jobId),
+            readJsonOrNull<PersistedDispatchFailure>(failurePath),
+          ]);
+          return { status: 202, body: sanitizePublicRun(jobId, quote, binding, currentStatus, null, dispatchFailure) };
+        }
+        try {
+          await admitBuiltImage({
+            buildId: buildRec.buildId,
+            base: buildRec.base,
+            diffSha256: buildRec.diffSha256,
+            imagePath: buildRec.imagePath,
+            expectedSha256: quote.admittedSha256,
+          });
+          runBuilt = {
+            buildId: buildRec.buildId,
+            base: buildRec.base,
+            diffSha256: buildRec.diffSha256,
+            imagePath: buildRec.imagePath,
+            admittedSha256: quote.admittedSha256,
+          };
+        } catch (err) {
+          await persistDispatchFailure({
+            version: 1,
+            jobId,
+            state: 'failed',
+            code: 'BUILT_ARTIFACT_MISSING',
+            detail: err instanceof Error ? err.message : 'Built firmware artifact missing or modified after reservation',
+            recordedAt: new Date().toISOString(),
+          });
+          const [currentStatus, dispatchFailure] = await Promise.all([
+            options.benchJobs.status(jobId),
+            readJsonOrNull<PersistedDispatchFailure>(failurePath),
+          ]);
+          return { status: 202, body: sanitizePublicRun(jobId, quote, binding, currentStatus, null, dispatchFailure) };
+        }
+      } else {
+        await admitImage(quote.image, options.config.source);
+      }
+
       const runPromise = options.benchJobs
         .run({
           jobId,
           image: quote.image,
           expectedName: quote.expectedName,
+          ...(runBuilt ? { built: runBuilt } : {}),
         })
         .then(async outcome => {
           if (outcome.state === 'busy' || outcome.state === 'rejected' || outcome.state === 'failed') {
@@ -715,6 +1153,21 @@ export function createLabRunsService(options: {
 
   return {
     storeDir,
+    async handlePostBuilds(body: Record<string, unknown>) {
+      return handleBuildRequest(body);
+    },
+    async handleGetBuild(buildIdRaw: string) {
+      let rec: PersistedBuildRecord | null;
+      try {
+        rec = await readBuildById(buildIdRaw);
+      } catch (err) {
+        return { status: 400, body: { error: (err as Error).message } };
+      }
+      if (!rec) {
+        return { status: 404, body: { error: `Unknown build ${buildIdRaw}` } };
+      }
+      return { status: rec.status === 'ADMITTED' ? 200 : 422, body: sanitizeBuildRecord(rec) };
+    },
     async handlePostRuns(body: Record<string, unknown>, paymentHeader?: string) {
       if (paymentHeader && paymentHeader.trim().length > 0) {
         return handlePaidRetry(body, paymentHeader);
@@ -793,7 +1246,9 @@ export function createLabRunsService(options: {
                 uncertainty: jobStatus.uncertainty,
               }
             : jobStatus;
-      return { quote, reservation, jobStatus: sanitizedJobStatus, envelope, dispatchFailure };
+      const buildRecordRaw = quote?.build ? await readBuildById(quote.build.buildId) : null;
+      const buildRecord = buildRecordRaw ? sanitizeBuildRecord(buildRecordRaw) : null;
+      return { quote, buildRecord, reservation, jobStatus: sanitizedJobStatus, envelope, dispatchFailure };
     },
     async recordSettlementEnvelope(jobIdRaw: string, envelope: Record<string, unknown>) {
       const jobId = validateJobId(jobIdRaw);
@@ -870,6 +1325,7 @@ export function createLabHttpServer(options: {
   runsService?: ReturnType<typeof createLabRunsService>;
   hardwareDispatchAvailable?: boolean;
   workerAuthToken?: string;
+  buildAuthToken?: string;
 }) {
   const dispatchAvailable = options.hardwareDispatchAvailable ?? Boolean(options.runsService);
   const safeDecodeSegment = (raw: string): string | null => {
@@ -939,6 +1395,45 @@ export function createLabHttpServer(options: {
             return;
           }
           const res = await options.runsService.recordSettlementEnvelope(jobId, body);
+          sendJson(response, res.status, res.body);
+          return;
+        }
+        sendJson(response, 404, { error: 'Not found' });
+        return;
+      }
+
+      if (options.runsService && (urlPath === '/builds' || urlPath.startsWith('/builds/'))) {
+        if (!options.buildAuthToken) {
+          sendJson(response, 503, { error: 'Authenticated build admission is not configured on this server' });
+          return;
+        }
+        if (!isWorkerAuthorized(request, options.buildAuthToken)) {
+          sendJson(response, 401, { error: 'Unauthorized' });
+          return;
+        }
+        if (request.method === 'POST' && urlPath === '/builds') {
+          let body: Record<string, unknown>;
+          try {
+            body = await readJsonBody(request, 128 * 1024);
+          } catch (err) {
+            sendJson(response, 400, { error: (err as Error).message });
+            return;
+          }
+          const res = await options.runsService.handlePostBuilds(body);
+          sendJson(response, res.status, res.body);
+          return;
+        }
+        if (request.method === 'GET' && urlPath.startsWith('/builds/')) {
+          const buildId = safeDecodeSegment(urlPath.slice('/builds/'.length));
+          if (buildId === null) {
+            sendJson(response, 400, { error: 'Invalid URL encoding' });
+            return;
+          }
+          if (!buildId || buildId.includes('/')) {
+            sendJson(response, 404, { error: 'Not found' });
+            return;
+          }
+          const res = await options.runsService.handleGetBuild(buildId);
           sendJson(response, res.status, res.body);
           return;
         }

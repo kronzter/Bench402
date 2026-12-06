@@ -402,6 +402,113 @@ test('worker settles P1 FAIL/PASS, refunds INFRA_ERROR and unhonorable slots, su
     const settledAfterPublish = await wBusy.processJob('p2-m3-dispatch-busy-01');
     assert.equal(settledAfterPublish.action, 'already-settled');
     assert.equal(publishedCount, 1);
+
+    // 9) Built-image job settlement binds buildRecord + imageSha256 and refuses mismatched buildRecord
+    const builtSha = 'f'.repeat(64);
+    const builtBuild = {
+      buildId: 'build-8354774b399a-e3b0c44298fc1c14',
+      base: '8354774b399a10b85958f195bffe9b5774083665',
+      diffSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    };
+    const builtQuote = buildBleAdvQuote({
+      chainId: CHAIN_ID,
+      guard: GUARD,
+      quoteId: `0x${'22'.repeat(32)}`,
+      sessionId: 1n,
+      buyer: BUYER,
+      jobId: 'p2-m4-built-worker-01',
+      firmwareSha256: builtSha,
+      expiresAt: 1796503120n,
+      payee: LAB,
+    });
+    const builtBundle: WorkerJobBundle = {
+      quote: {
+        version: 1,
+        jobId: 'p2-m4-built-worker-01',
+        jobIdHash: builtQuote.jobIdHash,
+        source: 'hardware',
+        image: 'built',
+        build: builtBuild,
+        expectedName: 'LabSensor',
+        admittedSha256: builtSha,
+        buyer: BUYER,
+        sessionId: '1',
+        quoteId: builtQuote.quote.quoteId,
+        quoteHash: builtQuote.quoteHash,
+        expiresAt: '1796503120',
+        payee: LAB,
+        token: TOKEN,
+        guard: GUARD,
+        chainId: CHAIN_ID.toString(),
+        envelope: {} as never,
+        createdAt: '2026-12-06T00:00:00.000Z',
+      },
+      buildRecord: {
+        ...builtBuild,
+        status: 'ADMITTED',
+        imageSha256: builtSha,
+      },
+      reservation: {
+        version: 1,
+        jobId: 'p2-m4-built-worker-01',
+        jobIdHash: builtQuote.jobIdHash,
+        quoteHash: builtQuote.quoteHash,
+        runId: '10',
+        sessionId: '1',
+        buyer: BUYER,
+        reserveTx: `0x${'33'.repeat(32)}`,
+        firmwareHash: `0x${builtSha}`,
+        paramsHash: BLE_ADV_PARAMS_HASH,
+        amount: BLE_ADV_AMOUNT.toString(),
+        payee: LAB,
+        leaseDeadline: '1796503240',
+        verifiedAt: '2026-12-06T00:00:05.000Z',
+      },
+      jobStatus: {
+        state: 'completed',
+        jobId: 'p2-m4-built-worker-01',
+        activeDispatcher: false,
+        completedAt: '2026-12-06T00:00:45.000Z',
+        record: {
+          ...p1Pass,
+          source: 'hardware',
+          jobId: 'p2-m4-built-worker-01',
+          flashedSha256: builtSha,
+          boards: {
+            benchId: 'bench402-01',
+            dutSerialId: '48A03DE15D6DEF1196E7CEA7C169B110',
+            instrumentSerialId: '1E368FA51D6DEF11A650CDA7C169B110',
+            dutAddress: '94:A9:90:1C:80:52',
+          },
+        } as unknown as import('../src/bench-record.ts').BenchPassRecord,
+      },
+      envelope: null,
+    };
+    const chainBuilt = makeWorkerChain(() => builtBundle, 1);
+    const wBuilt = createLabWorker({
+      workerDir: join(dir, 'w-built'),
+      profile,
+      chain: chainBuilt.adapter,
+      source: { listBoundJobs: async () => [], getJobBundle: async () => builtBundle, publishEnvelope: async () => {} },
+    });
+    const builtSettled = await wBuilt.processJob('p2-m4-built-worker-01');
+    assert.equal(builtSettled.action, 'settled');
+    assert.equal(builtSettled.outcome, 'PASS');
+
+    // Mismatched buildRecord digest suspends settlement
+    const badBuiltBundle: WorkerJobBundle = {
+      ...builtBundle,
+      quote: { ...builtBundle.quote!, jobId: 'p2-m4-built-worker-bad' },
+      buildRecord: { ...builtBundle.buildRecord!, imageSha256: '1'.repeat(64) },
+    };
+    const wBuiltBad = createLabWorker({
+      workerDir: join(dir, 'w-built-bad'),
+      profile,
+      chain: chainBuilt.adapter,
+      source: { listBoundJobs: async () => [], getJobBundle: async () => badBuiltBundle, publishEnvelope: async () => {} },
+    });
+    const badRes = await wBuiltBad.processJob('p2-m4-built-worker-bad');
+    assert.equal(badRes.action, 'suspended');
   } finally {
     await rm(dir, { recursive: true, force: true });
   }

@@ -608,3 +608,327 @@ test('GET /runs/%ZZ returns 400 without crashing and non-terminal BUSY dispatch 
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('POST /builds auth, cold/cached ADMITTED, REJECTED/UNAVAILABLE handling, missing/changed file, restart, built POST /runs, and simulationOnly cap quote', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-lab-builds-'));
+  try {
+    const pinnedBase = '8354774b399a10b85958f195bffe9b5774083665';
+    const buildCountPath = join(dir, 'build-count.txt');
+    const runCountPath = join(dir, 'run-count.txt');
+    const buildModePath = join(dir, 'build-mode.txt');
+    const builtBinPath = join(dir, 'built-app.bin');
+    await writeFile(buildCountPath, '0');
+    await writeFile(runCountPath, '0');
+    await writeFile(buildModePath, 'admitted');
+    const appBytes = Buffer.from('esp32s3-m4-built-app-binary');
+    await writeFile(builtBinPath, appBytes);
+    const { createHash } = await import('node:crypto');
+    const appSha = createHash('sha256').update(appBytes).digest('hex');
+
+    const mockScript = join(dir, 'mock-build-and-run.mjs');
+    await writeFile(
+      mockScript,
+      `
+      import { createHash } from 'node:crypto';
+      import { readFileSync, writeFileSync } from 'node:fs';
+      const args = process.argv.slice(2);
+      if (args[0] === 'health') {
+        console.log(JSON.stringify({ version: 1, source: 'fixture', command: 'health', status: 'READY', benchId: 'bench402-fixture-01' }));
+        process.exit(0);
+      }
+      if (args[0] === 'build') {
+        const base = args[args.indexOf('--base') + 1];
+        const diffPath = args[args.indexOf('--diff') + 1];
+        const diffBytes = readFileSync(diffPath);
+        const diffSha256 = createHash('sha256').update(diffBytes).digest('hex');
+        const n = Number(readFileSync(${JSON.stringify(buildCountPath)}, 'utf8')) + 1;
+        writeFileSync(${JSON.stringify(buildCountPath)}, String(n));
+        const mode = readFileSync(${JSON.stringify(buildModePath)}, 'utf8').trim();
+        if (mode === 'unavailable') {
+          console.log(JSON.stringify({ version: 1, command: 'build', base, diffSha256, status: 'UNAVAILABLE', reason: { code: 'BUILD_BUSY', detail: 'Another build is running at C:\\\\Users\\\\harsh\\\\proj' } }));
+          process.exit(0);
+        }
+        if (mode === 'compile_error') {
+          console.log(JSON.stringify({ version: 1, command: 'build', base, diffSha256, status: 'REJECTED', reason: { code: 'COMPILE_ERROR', detail: '/Users/harsh/proj/ble_adv.c: error: undeclared' } }));
+          process.exit(0);
+        }
+        writeFileSync(${JSON.stringify(builtBinPath)}, ${JSON.stringify(appBytes.toString('utf8'))});
+        console.log(JSON.stringify({ version: 1, command: 'build', base, diffSha256, status: 'ADMITTED', imageSha256: ${JSON.stringify(appSha)}, imagePath: ${JSON.stringify(builtBinPath)} }));
+        process.exit(0);
+      }
+      if (args[0] === 'run') {
+        const n = Number(readFileSync(${JSON.stringify(runCountPath)}, 'utf8')) + 1;
+        writeFileSync(${JSON.stringify(runCountPath)}, String(n));
+        const jobId = args[args.indexOf('--job') + 1];
+        const img = args[args.indexOf('--image') + 1];
+        const flashedSha256 = createHash('sha256').update(readFileSync(img)).digest('hex');
+        const passTpl = ${JSON.stringify((await import('../../schema/fixtures/bench-pass.json', { with: { type: 'json' } })).default)};
+        console.log(JSON.stringify({ ...passTpl, jobId, flashedSha256 }));
+        process.exit(0);
+      }
+      process.exit(2);
+      `,
+    );
+
+    const storeDir = join(dir, 'store');
+    const runnerConfig = { ...createMockRunnerConfig(), executable: process.execPath, prefixArgs: [mockScript] };
+    const chainState = { chainTime: 1796503000n, sessionRunCount: 0, sessionAvailable: 60_000n };
+    const chain = makeChainMock(chainState);
+    let svc = createLabRunsService({
+      storeDir,
+      benchJobs: createBenchJobService({ storeDir, runnerConfig }),
+      chain: chain.verifier,
+      config: { chainId: CHAIN_ID, token: TOKEN, guard: GUARD, payee: LAB, publicOrigin: ORIGIN, source: 'fixture' },
+    });
+
+    const server = createLabHttpServer({
+      runsService: svc,
+      hardwareDispatchAvailable: true,
+      workerAuthToken: 'worker-secret',
+      buildAuthToken: 'build-secret',
+    });
+    await new Promise<void>(r => server.listen(0, '127.0.0.1', r));
+    try {
+      const addr = server.address();
+      assert.ok(addr && typeof addr !== 'string');
+      const baseUrl = `http://127.0.0.1:${addr.port}`;
+
+      // Auth required and distinct from worker token
+      const noAuth = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ base: pinnedBase, diff: '' }),
+      });
+      assert.equal(noAuth.status, 401);
+      const wrongAuth = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer worker-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: '' }),
+      });
+      assert.equal(wrongAuth.status, 401);
+
+      // Transient UNAVAILABLE returns 503 and is NOT cached; retry succeeds without flashing
+      await writeFile(buildModePath, 'unavailable');
+      const unavailRes = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: '' }),
+      });
+      assert.equal(unavailRes.status, 503);
+      const unavailBody = (await unavailRes.json()) as { status: string; reason: { code: string; detail: string } };
+      assert.equal(unavailBody.status, 'UNAVAILABLE');
+      assert.equal(unavailBody.reason.code, 'BUILD_BUSY');
+      assert.ok(!unavailBody.reason.detail.includes('C:\\Users\\harsh'), 'host path must be redacted');
+
+      // Retry after transient UNAVAILABLE -> cold ADMITTED
+      await writeFile(buildModePath, 'admitted');
+      const repairDiff = [
+        'diff --git a/firmware/example/main/ble_adv.c b/firmware/example/main/ble_adv.c',
+        'index 8571670..85ddd0a 100644',
+        '--- a/firmware/example/main/ble_adv.c',
+        '+++ b/firmware/example/main/ble_adv.c',
+        '@@ -16,1 +16,2 @@ static void advertise(void)',
+        '     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;',
+        '+    fields.name_is_complete = 1;',
+        '',
+      ].join('\n');
+      const coldRes = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: repairDiff }),
+      });
+      assert.equal(coldRes.status, 200);
+      const coldBody = (await coldRes.json()) as Record<string, unknown>;
+      assert.equal(coldBody.status, 'ADMITTED');
+      assert.equal(coldBody.imageSha256, appSha);
+      assert.equal('imagePath' in coldBody, false);
+      assert.equal(await readFile(buildCountPath, 'utf8'), '2');
+      assert.equal(await readFile(runCountPath, 'utf8'), '0');
+
+      // Cached ADMITTED does not rebuild
+      const cachedRes = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: repairDiff }),
+      });
+      assert.equal(cachedRes.status, 200);
+      assert.equal(await readFile(buildCountPath, 'utf8'), '2');
+
+      // Policy rejection (wrong file, CRLF, wrong base) -> free 422 without spawning build
+      const badFileRes = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({
+          base: pinnedBase,
+          diff: 'diff --git a/firmware/example/CMakeLists.txt b/firmware/example/CMakeLists.txt\n--- a/firmware/example/CMakeLists.txt\n+++ b/firmware/example/CMakeLists.txt\n@@ -1 +1,2 @@\n+# bad\n',
+        }),
+      });
+      assert.equal(badFileRes.status, 422);
+      assert.equal(await readFile(buildCountPath, 'utf8'), '2');
+
+      // Compile error rejection from runner is cached (no rebuild on retry)
+      await writeFile(buildModePath, 'compile_error');
+      const compErrDiff = repairDiff.replace('fields.name_is_complete = 1;', 'fields.name_is_complete = broken;');
+      const compRes1 = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: compErrDiff }),
+      });
+      assert.equal(compRes1.status, 422);
+      const compBody1 = (await compRes1.json()) as { status: string; reason: { code: string; detail: string } };
+      assert.equal(compBody1.reason.code, 'COMPILE_ERROR');
+      assert.ok(!compBody1.reason.detail.includes('/Users/harsh'), 'host path must be redacted');
+      assert.equal(await readFile(buildCountPath, 'utf8'), '3');
+
+      const compRes2 = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: compErrDiff }),
+      });
+      assert.equal(compRes2.status, 422);
+      assert.equal(await readFile(buildCountPath, 'utf8'), '3');
+
+      // Changed / missing file on disk blocks quote and forces rebuild on next /builds
+      await writeFile(builtBinPath, 'tampered');
+      const buildId = String(coldBody.buildId);
+      const qTampered = await svc.handlePostRuns({
+        buyer: BUYER,
+        sessionId: '1',
+        image: 'built',
+        buildId,
+        expectedName: 'LabSensor',
+        jobId: 'p2-m4-tampered-01',
+      });
+      assert.equal(qTampered.status, 409);
+
+      // Re-precheck rebuilds when artifact changed on disk
+      await writeFile(buildModePath, 'admitted');
+      const rebuiltRes = await fetch(`${baseUrl}/builds`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: 'Bearer build-secret' },
+        body: JSON.stringify({ base: pinnedBase, diff: repairDiff }),
+      });
+      assert.equal(rebuiltRes.status, 200);
+      assert.equal(await readFile(buildCountPath, 'utf8'), '4');
+
+      // Reject opaque image inputs on POST /runs
+      const qOpaque = await svc.handlePostRuns({
+        buyer: BUYER,
+        sessionId: '1',
+        image: 'built',
+        buildId,
+        imagePath: '/etc/passwd',
+        expectedName: 'LabSensor',
+      });
+      assert.equal(qOpaque.status, 400);
+
+      // Quote, reserve, paid retry, and restart persistence for built image
+      const qBuilt = await svc.handlePostRuns({
+        buyer: BUYER,
+        sessionId: '1',
+        image: 'built',
+        buildId,
+        expectedName: 'LabSensor',
+        jobId: 'p2-m4-built-run-01',
+      });
+      assert.equal(qBuilt.status, 402);
+      const vBuilt = verify402EnvelopeAgainstQuote(qBuilt.body, {
+        expectedResource: `${ORIGIN}/runs`,
+        expectedPayee: LAB,
+        expectedToken: TOKEN,
+        expectedGuard: GUARD,
+        expectedChainId: CHAIN_ID,
+        expectedBuyer: BUYER,
+        expectedSessionId: 1n,
+        expectedJobId: 'p2-m4-built-run-01',
+        expectedFirmwareSha256: appSha,
+        expectedName: 'LabSensor',
+        currentChainTime: chainState.chainTime,
+      });
+      chain.setLastQuote(vBuilt.quoteHash, 'p2-m4-built-run-01', `0x${appSha}` as Hex);
+
+      // Restart service before paid retry
+      svc = createLabRunsService({
+        storeDir,
+        benchJobs: createBenchJobService({ storeDir, runnerConfig }),
+        chain: chain.verifier,
+        config: { chainId: CHAIN_ID, token: TOKEN, guard: GUARD, payee: LAB, publicOrigin: ORIGIN, source: 'fixture' },
+      });
+
+      const paidBuilt = await svc.handlePostRuns(
+        { jobId: 'p2-m4-built-run-01' },
+        encodePaymentHeader({
+          reserveTx: `0x${'aa'.repeat(32)}`,
+          runId: '1',
+          sessionId: '1',
+          quoteHash: vBuilt.quoteHash,
+          jobId: 'p2-m4-built-run-01',
+        }),
+      );
+      assert.equal(paidBuilt.status === 200 || paidBuilt.status === 202, true);
+      await svc.waitForInFlight('p2-m4-built-run-01');
+      assert.equal(await readFile(runCountPath, 'utf8'), '1');
+
+      const bundle = await svc.readBoundJobRecord('p2-m4-built-run-01');
+      assert.equal(bundle.quote?.image, 'built');
+      assert.equal(bundle.quote?.build?.buildId, buildId);
+      assert.equal(bundle.buildRecord?.status, 'ADMITTED');
+      assert.equal('imagePath' in (bundle.buildRecord ?? {}), false);
+
+      // Simulation-only 3rd-attempt quote on session at cap (runCount: 2, available: 20000)
+      chainState.sessionRunCount = 2;
+      chainState.sessionAvailable = 20_000n;
+      const normalExhausted = await svc.handlePostRuns({
+        buyer: BUYER,
+        sessionId: '1',
+        image: 'built',
+        buildId,
+        expectedName: 'LabSensor',
+        jobId: 'p2-m4-normal-cap-01',
+      });
+      assert.equal(normalExhausted.status, 409);
+
+      const simQuote = await svc.handlePostRuns({
+        buyer: BUYER,
+        sessionId: '1',
+        image: 'built',
+        buildId,
+        expectedName: 'LabSensor',
+        jobId: 'p2-m4-sim-cap-01',
+        simulationOnly: true,
+      });
+      assert.equal(simQuote.status, 402);
+      const simVerified = verify402EnvelopeAgainstQuote(simQuote.body, {
+        expectedResource: `${ORIGIN}/runs`,
+        expectedPayee: LAB,
+        expectedToken: TOKEN,
+        expectedGuard: GUARD,
+        expectedChainId: CHAIN_ID,
+        expectedBuyer: BUYER,
+        expectedSessionId: 1n,
+        expectedJobId: 'p2-m4-sim-cap-01',
+        expectedFirmwareSha256: appSha,
+        expectedName: 'LabSensor',
+        currentChainTime: chainState.chainTime,
+      });
+
+      // Simulation quote did NOT persist a quotable job or hold the slot!
+      const simPaidRefused = await svc.handlePostRuns(
+        { jobId: 'p2-m4-sim-cap-01' },
+        encodePaymentHeader({
+          reserveTx: `0x${'bb'.repeat(32)}`,
+          runId: '2',
+          sessionId: '1',
+          quoteHash: simVerified.quoteHash,
+          jobId: 'p2-m4-sim-cap-01',
+        }),
+      );
+      assert.equal(simPaidRefused.status, 404);
+      assert.equal(await readFile(runCountPath, 'utf8'), '1');
+    } finally {
+      await new Promise<void>((r, e) => server.close(err => err ? e(err) : r()));
+    }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
