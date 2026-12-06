@@ -43,6 +43,52 @@ export interface BenchRunMeasurementRecord {
   };
 }
 
+export interface DecodedEventProof {
+  eventName: string;
+  args: Record<string, string | number | boolean>;
+  logIndex: number;
+}
+
+export interface RawLogProof {
+  logIndex: number;
+  address: string;
+  topics: string[];
+  data: string;
+}
+
+export type TransactionStage =
+  | 'openSession'
+  | 'reserve'
+  | 'settle'
+  | 'refund'
+  | 'claimTimeout'
+  | 'closeSession'
+  | 'deploy'
+  | 'ensPublish';
+
+export interface OnChainTransactionProof {
+  stage: TransactionStage;
+  label: string;
+  network: 'tachi-signet-1' | 'sepolia';
+  hash: string;
+  explorerUrl: string;
+  contract: string;
+  sender: string;
+  state: 'committed' | 'pending' | 'success';
+  blockHeight: string;
+  blockTime?: number;
+  txIndex?: number;
+  status: number;
+  gasUsed?: string;
+  feeSats?: string;
+  refundSats?: string;
+  refundVtxoId?: string;
+  returnData?: string;
+  checkedAt?: string;
+  events: DecodedEventProof[];
+  logs: RawLogProof[];
+}
+
 export interface RecordedPaymentProvenance {
   sessionId: string;
   runId: string;
@@ -58,6 +104,14 @@ export interface RecordedPaymentProvenance {
   digestHash: string;
   explorerUrl?: string;
   reserveExplorerUrl?: string;
+  buyerAddress?: string;
+  payeeAddress?: string;
+  guardContract?: string;
+  openSessionTx?: string;
+  openSessionExplorerUrl?: string;
+  closeSessionTx?: string;
+  closeSessionExplorerUrl?: string;
+  transactions?: OnChainTransactionProof[];
   reservationSessionId: string;
   reservationRunId: string;
   settlementRunId: string;
@@ -223,11 +277,43 @@ export interface JoinedPaidReplay {
   preparedImageDigests?: string[];
 }
 
+export interface TimeoutDrillProof {
+  sessionId: string;
+  runId: string;
+  jobId: string;
+  quoteHash: string;
+  leaseDeadline: string;
+  sourcePath: string;
+  preExpiryRefusals: {
+    claimTimeoutBeforeDeadline: string;
+    closeSessionWithLiveReservation: string;
+  };
+  transactions: OnChainTransactionProof[];
+}
+
+export interface SessionCloseProof {
+  sessionId: string;
+  returnedAmountAtomic: string;
+  sourcePath: string;
+  transaction: OnChainTransactionProof;
+}
+
+export interface BenchChainProofs {
+  infrastructure: OnChainTransactionProof[];
+  session7CapSimulation: JoinedCapProof & {
+    blockHeight?: string;
+    sourcePath: string;
+  };
+  session7Close: SessionCloseProof;
+  timeoutDrill: TimeoutDrillProof;
+}
+
 export interface BenchPublicData {
   generatedFrom: string;
   identity: BenchIdentityMetadata;
   paidReplayComplete: boolean;
   paidReplayNotice: string;
   observations: RecordedObservation[];
+  chainProofs: BenchChainProofs;
   simulatorScenario: SimulatorScenario;
 }

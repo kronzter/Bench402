@@ -3,7 +3,12 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Ajv2020 } from 'ajv/dist/2020.js';
 import addFormats from 'ajv-formats';
-import { validateJoinedPaidReplay, validateProvenanceJoin } from '../src/data/provenance.ts';
+import {
+  validateChainProofs,
+  validateJoinedPaidReplay,
+  validateProvenanceJoin,
+} from '../src/data/provenance.ts';
+import { sepoliaTxUrl, signetTxUrl } from '../src/data/explorers.ts';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SITE_ROOT = resolve(__dirname, '..');
@@ -28,6 +33,90 @@ function assertValidBenchRecord(record, label) {
   }
 }
 
+function normalizeLogs(logs = []) {
+  return logs.map((l) => ({
+    logIndex: l.log_index ?? l.logIndex ?? 0,
+    address: l.address,
+    topics: l.topics ?? [],
+    data: l.data ?? '0x',
+  }));
+}
+
+function normalizeEvents(events = []) {
+  return events.map((e) => ({
+    eventName: e.eventName,
+    args: e.args ?? {},
+    logIndex: e.logIndex ?? 0,
+  }));
+}
+
+function normalizeTxProof(stage, label, rawTx, network = 'tachi-signet-1') {
+  const receipt = rawTx.receipt ?? {};
+  const hash = rawTx.hash ?? rawTx.publishTxHash ?? receipt.tx_hash;
+  const explorerUrl =
+    rawTx.explorer ?? (network === 'sepolia' ? sepoliaTxUrl(hash) : signetTxUrl(hash));
+  const blockHeight = String(receipt.height ?? rawTx.height ?? rawTx.blockNumber ?? '');
+  const status =
+    typeof receipt.status === 'number'
+      ? receipt.status
+      : typeof rawTx.status === 'number'
+        ? rawTx.status
+        : rawTx.status === 'success'
+          ? 1
+          : 0;
+
+  return {
+    stage,
+    label,
+    network,
+    hash,
+    explorerUrl,
+    contract: rawTx.contract ?? rawTx.resolver ?? receipt.to ?? receipt.contract_address ?? '',
+    sender: rawTx.sender ?? rawTx.from ?? receipt.from ?? '',
+    state: rawTx.state ?? (rawTx.status === 'success' ? 'success' : 'committed'),
+    blockHeight,
+    ...(receipt.block_time ?? rawTx.blockTime
+      ? { blockTime: receipt.block_time ?? rawTx.blockTime }
+      : {}),
+    ...(typeof receipt.tx_index === 'number' ? { txIndex: receipt.tx_index } : {}),
+    status,
+    ...(receipt.gas_used ?? rawTx.gasUsed
+      ? { gasUsed: String(receipt.gas_used ?? rawTx.gasUsed) }
+      : {}),
+    ...(receipt.fee_sats ?? rawTx.feeSats
+      ? { feeSats: String(receipt.fee_sats ?? rawTx.feeSats) }
+      : {}),
+    ...(receipt.refund_sats ?? rawTx.refundSats
+      ? { refundSats: String(receipt.refund_sats ?? rawTx.refundSats) }
+      : {}),
+    ...(receipt.refund_vtxo_id ? { refundVtxoId: receipt.refund_vtxo_id } : {}),
+    ...(receipt.return_data ? { returnData: receipt.return_data } : {}),
+    ...(rawTx.checkedAt ? { checkedAt: rawTx.checkedAt } : {}),
+    events: normalizeEvents(rawTx.events),
+    logs: normalizeLogs(receipt.logs),
+  };
+}
+
+const TX_STAGE_LABELS = {
+  openSession: 'Open Session (SessionOpened)',
+  reserve: 'Reserve Run (RunReserved)',
+  settle: 'Settle Run (RunSettled)',
+  refund: 'Refund Run (RunRefunded)',
+  claimTimeout: 'Claim Timeout (RunTimedOut)',
+  closeSession: 'Close Session (SessionClosedEvent)',
+};
+
+function buildLifecycleTransactions(txs = {}) {
+  const orderedStages = ['openSession', 'reserve', 'settle', 'refund', 'claimTimeout', 'closeSession'];
+  const proofs = [];
+  for (const stage of orderedStages) {
+    if (txs[stage]) {
+      proofs.push(normalizeTxProof(stage, TX_STAGE_LABELS[stage], txs[stage], 'tachi-signet-1'));
+    }
+  }
+  return proofs;
+}
+
 function buildPaidObservation({ id, label, sourcePath, testedRevision, summary, drill }) {
   const pub = drill.publicRun;
   const rec = pub.record;
@@ -39,6 +128,9 @@ function buildPaidObservation({ id, label, sourcePath, testedRevision, summary, 
     (e) => e.eventName === (isRefund ? 'RunRefunded' : 'RunSettled'),
   )?.args;
   const openEvent = drill.txs?.openSession?.events?.find((e) => e.eventName === 'SessionOpened')?.args;
+  const transactions = buildLifecycleTransactions(drill.txs);
+  const openTx = transactions.find((t) => t.stage === 'openSession');
+  const closeTx = transactions.find((t) => t.stage === 'closeSession');
 
   const payment = {
     sessionId: String(drill.sessionId),
@@ -53,8 +145,14 @@ function buildPaidObservation({ id, label, sourcePath, testedRevision, summary, 
     terminalState: pub.settlement.state,
     terminalTx: pub.settlement.txHash,
     digestHash: isRefund ? drill.reasonHash : drill.evidenceHash,
-    explorerUrl: pub.settlement.explorer,
-    reserveExplorerUrl: drill.txs?.reserve?.explorer,
+    explorerUrl: pub.settlement.explorer ?? signetTxUrl(pub.settlement.txHash),
+    reserveExplorerUrl: drill.txs?.reserve?.explorer ?? signetTxUrl(pub.reservation.reserveTx),
+    buyerAddress: pub.quote.buyer,
+    payeeAddress: pub.quote.payee,
+    guardContract: pub.quote.guard,
+    ...(openTx ? { openSessionTx: openTx.hash, openSessionExplorerUrl: openTx.explorerUrl } : {}),
+    ...(closeTx ? { closeSessionTx: closeTx.hash, closeSessionExplorerUrl: closeTx.explorerUrl } : {}),
+    transactions,
     reservationSessionId: String(reservationEvent?.sessionId ?? pub.reservation.sessionId),
     reservationRunId: String(reservationEvent?.runId ?? pub.reservation.runId),
     settlementRunId: String(settlementEvent?.runId ?? pub.settlement.runId),
@@ -146,8 +244,13 @@ function buildHardwareObservation({
 }
 
 const ensProof = readJson('evidence/p2/3/ens-profile-proof.json');
+const testUsdDeployProof = readJson('evidence/p2/1b/signet/deploy-proof.json');
 const guardProof = readJson('evidence/p2/3/guard-deploy-proof.json');
 const benchConfig = readJson('firmware/runner/bench.json');
+
+const m5RefundScanner = readJson('evidence/p2/5/drill-1-refund.json');
+const m5TimeoutDrill = readJson('evidence/p2/5/drill-2-timeout.json');
+const s7Close = readJson('evidence/p2/5/session-7-close.json');
 
 const m3PaidFail = readJson('evidence/p2/3/drill-2-paid-fail.json');
 const m3RefundCapture = readJson('evidence/p2/3/drill-1-capture-interrupted.json');
@@ -203,6 +306,15 @@ const session7JoinedReplay = {
 };
 
 const observations = [
+  buildPaidObservation({
+    id: 'm5-refund-scanner',
+    label: 'M5 Infrastructure Refund (Session 9 · Run 7)',
+    sourcePath: 'evidence/p2/5/drill-1-refund.json',
+    testedRevision: '56f2e07',
+    summary:
+      'Board B scanner was unplugged post-reserve. Lab worker observed INFRA_ERROR / SCANNER_UNAVAILABLE and called SessionGuard.refund(7, reasonHash), returning 0.02 TestUSD directly to buyer.',
+    drill: m5RefundScanner,
+  }),
   buildPaidObservation({
     id: 'm3-paid-fail',
     label: 'M3 Paid Baseline FAIL (Session 3 · Run 3)',
@@ -302,6 +414,57 @@ export function buildPublicData(options = {}) {
     validateProvenanceJoin(obs);
   }
 
+  const chainProofs = {
+    infrastructure: [
+      normalizeTxProof(
+        'ensPublish',
+        'ENSv2 bench402.eth Profile Publish (Sepolia)',
+        ensProof,
+        'sepolia',
+      ),
+      normalizeTxProof(
+        'deploy',
+        'TestUSD Token Deploy (Tachi Signet)',
+        testUsdDeployProof,
+        'tachi-signet-1',
+      ),
+      normalizeTxProof(
+        'deploy',
+        'SessionGuard Escrow Deploy (Tachi Signet)',
+        guardProof,
+        'tachi-signet-1',
+      ),
+    ],
+    session7CapSimulation: {
+      ...session7JoinedReplay.capProof,
+      blockHeight: s7Cap.blockHeight,
+      sourcePath: 'evidence/p2/5/session-7-cap-simulation.json',
+    },
+    session7Close: {
+      sessionId: String(s7Close.sessionId),
+      returnedAmountAtomic: String(s7Close.returnedAmount),
+      sourcePath: 'evidence/p2/5/session-7-close.json',
+      transaction: normalizeTxProof(
+        'closeSession',
+        'Close Session 7 (SessionClosedEvent)',
+        s7Close.tx,
+        'tachi-signet-1',
+      ),
+    },
+    timeoutDrill: {
+      sessionId: String(m5TimeoutDrill.sessionId),
+      runId: String(m5TimeoutDrill.runId),
+      jobId: m5TimeoutDrill.jobId,
+      quoteHash: m5TimeoutDrill.quoteHash,
+      leaseDeadline: String(m5TimeoutDrill.leaseDeadline),
+      sourcePath: 'evidence/p2/5/drill-2-timeout.json',
+      preExpiryRefusals: m5TimeoutDrill.preExpiryRefusals,
+      transactions: buildLifecycleTransactions(m5TimeoutDrill.txs),
+    },
+  };
+
+  validateChainProofs(chainProofs);
+
   return {
     generatedFrom: 'site/scripts/generate-public-data.mjs',
     identity: {
@@ -330,6 +493,7 @@ export function buildPublicData(options = {}) {
       ? `Complete single-session paid replay verified for Session ${joinedReplay.fail.payment.sessionId} (paid FAIL, agent-authored PASS, RunCapExceeded simulation, physical count 2).`
       : 'A complete single-session paid replay (matching paid FAIL, agent-authored diff, paid PASS, and RunCapExceeded cap proof) will publish here once the joined Session 4 / M5 live rehearsal completes. Meanwhile, inspect the live M3 paid FAIL, live M3 infrastructure refunds, and P1 hardware-only repair pair independently below.',
     observations: [...joinedObservations, ...observations],
+    chainProofs,
     simulatorScenario: {
       kind: 'simulator',
       scenarioId: 'ble-adv-missing-name-walkthrough',

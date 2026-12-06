@@ -1,10 +1,40 @@
-import type { JoinedPaidReplay, RecordedObservation } from './types.ts';
+import { normalizeSignetTxHash, txExplorerUrl } from './explorers.ts';
+import type {
+  BenchChainProofs,
+  JoinedPaidReplay,
+  OnChainTransactionProof,
+  RecordedObservation,
+} from './types.ts';
+
+/** Verifies an individual on-chain transaction proof and its testnet explorer URL. */
+export function validateTransactionProof(tx: OnChainTransactionProof, context: string): void {
+  if (!tx.hash.trim()) {
+    throw new Error(`Transaction proof ${context} (${tx.stage}) is missing hash`);
+  }
+  const expectedUrl = txExplorerUrl(tx.network, tx.hash);
+  if (tx.explorerUrl !== expectedUrl) {
+    throw new Error(
+      `Transaction proof ${context} (${tx.stage}) explorerUrl mismatch: expected ${expectedUrl}, got ${tx.explorerUrl}`,
+    );
+  }
+  if ((tx.state === 'committed' || tx.state === 'success') && tx.status !== 1) {
+    throw new Error(
+      `Transaction proof ${context} (${tx.stage}) has committed/success state with status=${tx.status}`,
+    );
+  }
+  const height = Number(tx.blockHeight);
+  if (!Number.isInteger(height) || height <= 0) {
+    throw new Error(
+      `Transaction proof ${context} (${tx.stage}) has invalid blockHeight=${tx.blockHeight}`,
+    );
+  }
+}
 
 /**
  * Verifies provenance joins on a recorded observation:
  * - Hardware-only observations may omit payment metadata.
  * - Paid observations must match jobId, image digest (when flashed), on-chain runId, and sessionId
- *   across quote, reservation, settlement/refund, and bench record.
+ *   across quote, reservation, settlement/refund, transaction proofs, and bench record.
  */
 export function validateProvenanceJoin(obs: RecordedObservation): void {
   if (!obs.sourcePath.trim()) {
@@ -67,6 +97,42 @@ export function validateProvenanceJoin(obs: RecordedObservation): void {
     throw new Error(
       `Provenance build digest mismatch in ${obs.id}: build=${obs.build.imageSha256}, flashed=${obs.record.flashedSha256}`,
     );
+  }
+
+  if (p.transactions && p.transactions.length > 0) {
+    for (const tx of p.transactions) {
+      validateTransactionProof(tx, obs.id);
+    }
+    const reserveTxProof = p.transactions.find((t) => t.stage === 'reserve');
+    const terminalStage = p.terminalKind === 'refund' ? 'refund' : 'settle';
+    const terminalTxProof = p.transactions.find((t) => t.stage === terminalStage);
+    if (!reserveTxProof || normalizeSignetTxHash(reserveTxProof.hash) !== normalizeSignetTxHash(p.reserveTx)) {
+      throw new Error(`Provenance reserve transaction proof mismatch in ${obs.id}`);
+    }
+    if (!terminalTxProof || normalizeSignetTxHash(terminalTxProof.hash) !== normalizeSignetTxHash(p.terminalTx)) {
+      throw new Error(`Provenance terminal transaction proof mismatch in ${obs.id}`);
+    }
+    const reservedEvent = reserveTxProof.events.find((e) => e.eventName === 'RunReserved');
+    if (
+      reservedEvent &&
+      (String(reservedEvent.args.runId) !== p.runId ||
+        String(reservedEvent.args.sessionId) !== p.sessionId ||
+        String(reservedEvent.args.quoteHash).toLowerCase() !== p.quoteHash.toLowerCase())
+    ) {
+      throw new Error(`Provenance RunReserved event args mismatch in ${obs.id}`);
+    }
+    const terminalEventName = p.terminalKind === 'refund' ? 'RunRefunded' : 'RunSettled';
+    const terminalEvent = terminalTxProof.events.find((e) => e.eventName === terminalEventName);
+    const eventDigest = terminalEvent
+      ? String(p.terminalKind === 'refund' ? terminalEvent.args.reasonHash : terminalEvent.args.evidenceHash)
+      : undefined;
+    if (
+      terminalEvent &&
+      (String(terminalEvent.args.runId) !== p.runId ||
+        (eventDigest && eventDigest.toLowerCase() !== p.digestHash.toLowerCase()))
+    ) {
+      throw new Error(`Provenance ${terminalEventName} event args mismatch in ${obs.id}`);
+    }
   }
 }
 
@@ -169,5 +235,27 @@ export function validateJoinedPaidReplay(replay: JoinedPaidReplay): void {
     countDigests[1] !== passDigest
   ) {
     throw new Error('Joined replay physical execution count does not match FAIL + PASS jobs and digests');
+  }
+}
+
+/** Verifies infrastructure, Session 7 close/cap, and M5 timeout drill transaction proofs. */
+export function validateChainProofs(chainProofs: BenchChainProofs): void {
+  if (chainProofs.infrastructure.length === 0) {
+    throw new Error('chainProofs.infrastructure must include at least one transaction proof');
+  }
+  for (const tx of chainProofs.infrastructure) {
+    validateTransactionProof(tx, `infrastructure:${tx.label}`);
+  }
+  validateTransactionProof(chainProofs.session7Close.transaction, 'session7Close');
+  if (chainProofs.timeoutDrill.transactions.length === 0) {
+    throw new Error('chainProofs.timeoutDrill must include transaction proofs');
+  }
+  for (const tx of chainProofs.timeoutDrill.transactions) {
+    validateTransactionProof(tx, `timeoutDrill:${tx.stage}`);
+  }
+  const timeoutTx = chainProofs.timeoutDrill.transactions.find((t) => t.stage === 'claimTimeout');
+  const timeoutEvent = timeoutTx?.events.find((e) => e.eventName === 'RunTimedOut');
+  if (!timeoutTx || !timeoutEvent || String(timeoutEvent.args.runId) !== chainProofs.timeoutDrill.runId) {
+    throw new Error('timeoutDrill is missing matching RunTimedOut transaction proof');
   }
 }

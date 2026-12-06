@@ -300,6 +300,113 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "digestHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f",
         "explorerUrl": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
         "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "transactions": [
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2104994",
+            "blockTime": 1796555751,
+            "txIndex": 1,
+            "status": 1,
+            "gasUsed": "85376",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "f4c8c56bf2b391bbc0eaba2a57bdc4d2f86406555fc24afffd19094171c24356",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000004",
+            "checkedAt": "2026-12-06T11:32:08.396Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "4",
+                  "sessionId": "7",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2",
+                  "jobId": "0x050a9b998830f5c3d30e0245d223504e91c9a8aa8be5bd830dc1f87b0d57d1dd",
+                  "firmwareHash": "0xefe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796555991"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000004",
+                  "0x0000000000000000000000000000000000000000000000000000000000000007",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2050a9b998830f5c3d30e0245d223504e91c9a8aa8be5bd830dc1f87b0d57d1ddefe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b1544d7"
+              }
+            ]
+          },
+          {
+            "stage": "settle",
+            "label": "Settle Run (RunSettled)",
+            "network": "tachi-signet-1",
+            "hash": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2105005",
+            "blockTime": 1796555808,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "50171",
+            "feeSats": "51",
+            "refundSats": "10",
+            "refundVtxoId": "15387e5bbe526ccd77ccb4dfe569175444083df7b3acdc04cbf8a562229adf80",
+            "checkedAt": "2026-12-06T11:32:08.995Z",
+            "events": [
+              {
+                "eventName": "RunSettled",
+                "args": {
+                  "runId": "4",
+                  "outcome": 2,
+                  "evidenceHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xab19956e722ed4d584356c7aadca90fded64d98cfde36707dc8ba5f5d6c548b8",
+                  "0x0000000000000000000000000000000000000000000000000000000000000004"
+                ],
+                "data": "0x00000000000000000000000000000000000000000000000000000000000000028ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f"
+              }
+            ]
+          }
+        ],
         "reservationSessionId": "7",
         "reservationRunId": "4",
         "settlementRunId": "4",
@@ -585,6 +692,113 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "digestHash": "0x1cd6378c893ae0d701c2aebb88fd5aa23a5d216ba987a361d8a347b27898cf4c",
         "explorerUrl": "https://signet.tachibtcscan.com/tx/7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844",
         "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "transactions": [
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2105152",
+            "blockTime": 1796556564,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "85376",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "a62e689d3029a9ec086935a6dbc04a8cf32662228c4e7bb6a0dda4a7b1341bf7",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000005",
+            "checkedAt": "2026-12-06T11:32:09.630Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "5",
+                  "sessionId": "7",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0xf49259d16a77c70c37c1c97fac71d638018883921a66f76dc5b86887db5cbf94",
+                  "jobId": "0xb445e1a4f82f30d48fe8ded7613be48afe5f63ebefd8cb09cb01ca55752546df",
+                  "firmwareHash": "0x991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796556804"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000005",
+                  "0x0000000000000000000000000000000000000000000000000000000000000007",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0xf49259d16a77c70c37c1c97fac71d638018883921a66f76dc5b86887db5cbf94b445e1a4f82f30d48fe8ded7613be48afe5f63ebefd8cb09cb01ca55752546df991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b154804"
+              }
+            ]
+          },
+          {
+            "stage": "settle",
+            "label": "Settle Run (RunSettled)",
+            "network": "tachi-signet-1",
+            "hash": "7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2105164",
+            "blockTime": 1796556626,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "50138",
+            "feeSats": "51",
+            "refundSats": "10",
+            "refundVtxoId": "40175276f51b658920d5dda8f8147ca42781a78b3ad95c8012b0b1a6e746c52d",
+            "checkedAt": "2026-12-06T11:32:10.224Z",
+            "events": [
+              {
+                "eventName": "RunSettled",
+                "args": {
+                  "runId": "5",
+                  "outcome": 1,
+                  "evidenceHash": "0x1cd6378c893ae0d701c2aebb88fd5aa23a5d216ba987a361d8a347b27898cf4c"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xab19956e722ed4d584356c7aadca90fded64d98cfde36707dc8ba5f5d6c548b8",
+                  "0x0000000000000000000000000000000000000000000000000000000000000005"
+                ],
+                "data": "0x00000000000000000000000000000000000000000000000000000000000000011cd6378c893ae0d701c2aebb88fd5aa23a5d216ba987a361d8a347b27898cf4c"
+              }
+            ]
+          }
+        ],
         "reservationSessionId": "7",
         "reservationRunId": "5",
         "settlementRunId": "5",
@@ -598,6 +812,275 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "imageSha256": "991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db",
         "patchText": "diff --git a/firmware/example/main/ble_adv.c b/firmware/example/main/ble_adv.c\nindex 8571670..e12071a 100644\n--- a/firmware/example/main/ble_adv.c\n+++ b/firmware/example/main/ble_adv.c\n@@ -14,8 +14,12 @@ static int gap_event(struct ble_gap_event *event, void *arg);\n \n static void advertise(void)\n {\n+    const char *name = ble_svc_gap_device_name();\n     struct ble_hs_adv_fields fields = {0};\n     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;\n+    fields.name = (const uint8_t *)name;\n+    fields.name_len = strlen(name);\n+    fields.name_is_complete = 1;\n     int rc = ble_gap_adv_set_fields(&fields);\n     if (rc != 0) {\n         printf(\"adv_set_fields failed rc=%d\\n\", rc);\n",
         "sourcePath": "evidence/p2/5/session-7-agent-repair.patch"
+      }
+    },
+    {
+      "kind": "recorded",
+      "id": "m5-refund-scanner",
+      "label": "M5 Infrastructure Refund (Session 9 · Run 7)",
+      "isPreparedRepair": false,
+      "sourcePath": "evidence/p2/5/drill-1-refund.json",
+      "testedRevision": "56f2e07",
+      "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+      "captureTime": "2026-12-06T12:09:44.742Z",
+      "summary": "Board B scanner was unplugged post-reserve. Lab worker observed INFRA_ERROR / SCANNER_UNAVAILABLE and called SessionGuard.refund(7, reasonHash), returning 0.02 TestUSD directly to buyer.",
+      "record": {
+        "version": 1,
+        "source": "hardware",
+        "command": "run",
+        "jobId": "p2-m5-refund-3f92aee3-0569-45cb-9de6-24bfb20a3e71",
+        "recipe": "ble.adv",
+        "expectedName": "LabSensor",
+        "outcome": "INFRA_ERROR",
+        "finding": {
+          "code": "SCANNER_UNAVAILABLE",
+          "detail": "bridge 1E368FA5... found on no port"
+        },
+        "boards": {
+          "benchId": "bench402-01",
+          "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+          "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+          "dutAddress": "94:A9:90:1C:80:52"
+        },
+        "control": {
+          "goldenBeaconSeen": false
+        }
+      },
+      "payment": {
+        "sessionId": "9",
+        "runId": "7",
+        "jobId": "p2-m5-refund-3f92aee3-0569-45cb-9de6-24bfb20a3e71",
+        "admittedSha256": "517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+        "amountAtomic": "20000",
+        "tokenSymbol": "TestUSD",
+        "quoteHash": "0x5b287d8c5fea452e1b5c4fed5ca692b81ba245a4bb59784173080d28554c9224",
+        "reserveTx": "ecac416882d43230c5a236729fba395cdd569b9b7836e475b56c75271fa4e8f4",
+        "terminalKind": "refund",
+        "terminalState": "committed",
+        "terminalTx": "b9fcdfc588be063b8d55da208219c6bbd52405a7f9c768e036700e918ff87f2c",
+        "digestHash": "0x8b87427ea8836d1fdb6f9a4ffd8b17494261e076d9ca66537833a54c0d2ced58",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/b9fcdfc588be063b8d55da208219c6bbd52405a7f9c768e036700e918ff87f2c",
+        "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/ecac416882d43230c5a236729fba395cdd569b9b7836e475b56c75271fa4e8f4",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "openSessionTx": "a33d4295f840590c1b50a4a993da9b6a61bd48934131faf97b8c78e8617b20df",
+        "openSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/a33d4295f840590c1b50a4a993da9b6a61bd48934131faf97b8c78e8617b20df",
+        "closeSessionTx": "7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe",
+        "closeSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe",
+        "transactions": [
+          {
+            "stage": "openSession",
+            "label": "Open Session (SessionOpened)",
+            "network": "tachi-signet-1",
+            "hash": "a33d4295f840590c1b50a4a993da9b6a61bd48934131faf97b8c78e8617b20df",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/a33d4295f840590c1b50a4a993da9b6a61bd48934131faf97b8c78e8617b20df",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2105575",
+            "blockTime": 1796558741,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "84377",
+            "feeSats": "85",
+            "refundSats": "17",
+            "refundVtxoId": "9fd4f2685de95a5032f9a6199e2a374fe649d0711bc8b7433512d24d339be159",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000009",
+            "checkedAt": "2026-12-06T12:12:22.582Z",
+            "events": [
+              {
+                "eventName": "SessionOpened",
+                "args": {
+                  "sessionId": "9",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "budget": "60000",
+                  "expiresAt": "1796562325"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+                  "0x0000000000000000000000000000000000000000000000000000000000000009",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b155d95"
+              }
+            ]
+          },
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "ecac416882d43230c5a236729fba395cdd569b9b7836e475b56c75271fa4e8f4",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/ecac416882d43230c5a236729fba395cdd569b9b7836e475b56c75271fa4e8f4",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2105603",
+            "blockTime": 1796558885,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "85364",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "c544dc0faef75290147c69617731b09eb4cfc3745890fc0688abb6757b603c72",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000007",
+            "checkedAt": "2026-12-06T12:12:21.982Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "7",
+                  "sessionId": "9",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0x5b287d8c5fea452e1b5c4fed5ca692b81ba245a4bb59784173080d28554c9224",
+                  "jobId": "0x7297294f0733c30e9723995a2f5b7ec4deaed704cce788448f00eabf27e48bb1",
+                  "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796559125"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000007",
+                  "0x0000000000000000000000000000000000000000000000000000000000000009",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x5b287d8c5fea452e1b5c4fed5ca692b81ba245a4bb59784173080d28554c92247297294f0733c30e9723995a2f5b7ec4deaed704cce788448f00eabf27e48bb1517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b155115"
+              }
+            ]
+          },
+          {
+            "stage": "refund",
+            "label": "Refund Run (RunRefunded)",
+            "network": "tachi-signet-1",
+            "hash": "b9fcdfc588be063b8d55da208219c6bbd52405a7f9c768e036700e918ff87f2c",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/b9fcdfc588be063b8d55da208219c6bbd52405a7f9c768e036700e918ff87f2c",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2105623",
+            "blockTime": 1796558988,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "49605",
+            "feeSats": "50",
+            "refundSats": "10",
+            "refundVtxoId": "a2dee74f0cc6380da56c9357984ad27e58f3c075e038f26fec2be9789fa4a1b6",
+            "checkedAt": "2026-12-06T12:12:22.610Z",
+            "events": [
+              {
+                "eventName": "RunRefunded",
+                "args": {
+                  "runId": "7",
+                  "reasonHash": "0x8b87427ea8836d1fdb6f9a4ffd8b17494261e076d9ca66537833a54c0d2ced58"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x731745f5fc833cca80fa86242c3002b236c7742983231b18c30ff4b1b3c42172",
+                  "0x0000000000000000000000000000000000000000000000000000000000000007"
+                ],
+                "data": "0x8b87427ea8836d1fdb6f9a4ffd8b17494261e076d9ca66537833a54c0d2ced58"
+              }
+            ]
+          },
+          {
+            "stage": "closeSession",
+            "label": "Close Session (SessionClosedEvent)",
+            "network": "tachi-signet-1",
+            "hash": "7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2105651",
+            "blockTime": 1796559132,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "39102",
+            "feeSats": "40",
+            "refundSats": "7",
+            "refundVtxoId": "459e0cc62280555d4fd698bd64c94ef10a3f738c842414275716e1b9ee9fffb3",
+            "checkedAt": "2026-12-06T12:12:22.611Z",
+            "events": [
+              {
+                "eventName": "SessionClosedEvent",
+                "args": {
+                  "sessionId": "9",
+                  "returnedAmount": "40000"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+                  "0x0000000000000000000000000000000000000000000000000000000000000009"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              }
+            ]
+          }
+        ],
+        "reservationSessionId": "9",
+        "reservationRunId": "7",
+        "settlementRunId": "7",
+        "settlementJobId": "p2-m5-refund-3f92aee3-0569-45cb-9de6-24bfb20a3e71",
+        "quoteJobId": "p2-m5-refund-3f92aee3-0569-45cb-9de6-24bfb20a3e71",
+        "quoteSessionId": "9"
       }
     },
     {
@@ -872,6 +1355,169 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "digestHash": "0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11",
         "explorerUrl": "https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
         "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "openSessionTx": "e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+        "openSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+        "transactions": [
+          {
+            "stage": "openSession",
+            "label": "Open Session (SessionOpened)",
+            "network": "tachi-signet-1",
+            "hash": "e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/e36dddd2bd40e492534236863cbbcc8ae8a69e255dcfec9174ef29fbfaf10fd4",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095831",
+            "blockTime": 1796508515,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "79577",
+            "feeSats": "80",
+            "refundSats": "16",
+            "refundVtxoId": "b2a90b9915d80c26459faeb22aabb4470db4781f58835a20bbd947ebea597c6e",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000003",
+            "checkedAt": "2026-12-05T22:10:35.931Z",
+            "events": [
+              {
+                "eventName": "SessionOpened",
+                "args": {
+                  "sessionId": "3",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "budget": "60000",
+                  "expiresAt": "1796512105"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+                  "0x0000000000000000000000000000000000000000000000000000000000000003",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b149969"
+              }
+            ]
+          },
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/00f80a9c7a269f6d6caf9bbc8159728b37b8413b3cfbb46e45dfe0318d066cd6",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095840",
+            "blockTime": 1796508562,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "85376",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "b6cba6ff5a751fbfb9ee754656dddd2fd3bacf234df14c28b2ad270a1004431c",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000003",
+            "checkedAt": "2026-12-05T22:10:35.221Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "3",
+                  "sessionId": "3",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a520582",
+                  "jobId": "0x8a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90",
+                  "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796508802"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000003",
+                  "0x0000000000000000000000000000000000000000000000000000000000000003",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0xf4af23f8b779ed36039ed93a26bf12a21bf6c7b6d0b72eb6ec1afa962a5205828a745f995d18a4e704bcdb66c55ecfe395d82efdc274fabc28ad0a47ba058c90517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b148c82"
+              }
+            ]
+          },
+          {
+            "stage": "settle",
+            "label": "Settle Run (RunSettled)",
+            "network": "tachi-signet-1",
+            "hash": "2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/2e256008af1373709af7781430a18ac93e997944edeb88531ac0730cb95786c8",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2095852",
+            "blockTime": 1796508624,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "67271",
+            "feeSats": "68",
+            "refundSats": "13",
+            "refundVtxoId": "2ea91749cb171001487e584f12e9f79246ba09d17674eb6e9c26c80fc59b544d",
+            "checkedAt": "2026-12-05T22:10:35.220Z",
+            "events": [
+              {
+                "eventName": "RunSettled",
+                "args": {
+                  "runId": "3",
+                  "outcome": 2,
+                  "evidenceHash": "0x8519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xab19956e722ed4d584356c7aadca90fded64d98cfde36707dc8ba5f5d6c548b8",
+                  "0x0000000000000000000000000000000000000000000000000000000000000003"
+                ],
+                "data": "0x00000000000000000000000000000000000000000000000000000000000000028519343f3d4099f588d3a65952ed4da9f99224074a0d8af116364ffa40141c11"
+              }
+            ]
+          }
+        ],
         "reservationSessionId": "3",
         "reservationRunId": "3",
         "settlementRunId": "3",
@@ -930,6 +1576,220 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "digestHash": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025",
         "explorerUrl": "https://signet.tachibtcscan.com/tx/c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
         "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "openSessionTx": "1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+        "openSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+        "closeSessionTx": "74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+        "closeSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+        "transactions": [
+          {
+            "stage": "openSession",
+            "label": "Open Session (SessionOpened)",
+            "network": "tachi-signet-1",
+            "hash": "1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/1c04a6a6ccee6365e281c0e4a14550a2491b3b28c99b9288050922bd1d1ce94c",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095760",
+            "blockTime": 1796508148,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "79577",
+            "feeSats": "80",
+            "refundSats": "16",
+            "refundVtxoId": "1766a5827ce83cd2a6d6a9fcfc7142636c71ede4e8ad4afad728f546d203c91f",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000002",
+            "checkedAt": "2026-12-05T22:07:50.563Z",
+            "events": [
+              {
+                "eventName": "SessionOpened",
+                "args": {
+                  "sessionId": "2",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "budget": "60000",
+                  "expiresAt": "1796511738"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+                  "0x0000000000000000000000000000000000000000000000000000000000000002",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b1497fa"
+              }
+            ]
+          },
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/d043de03486fa6c5b194164f43df1430c3ac6d1e0464bc5e2562c97cb15a72db",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095794",
+            "blockTime": 1796508324,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "85376",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "b6b26ceea90fcdc22eb36944c2f4ab6e2b6e00ce44674bf49679e623343552a6",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000002",
+            "checkedAt": "2026-12-05T22:07:50.565Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "2",
+                  "sessionId": "2",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d3",
+                  "jobId": "0x0a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806",
+                  "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796508564"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000002",
+                  "0x0000000000000000000000000000000000000000000000000000000000000002",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0xb9cfc3f8c00974a1c2649afe35ce945ba24cdce36e3e18e3e69672454aabd5d30a5b5abcf78e0d279c1b1501e7dd80375ffeec165805ceb91e5d284f05803806517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b148b94"
+              }
+            ]
+          },
+          {
+            "stage": "refund",
+            "label": "Refund Run (RunRefunded)",
+            "network": "tachi-signet-1",
+            "hash": "c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/c6d629e35ae6a2c9578bc4ac066bc75d82f74370b8ab80c203759124cec0672c",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2095817",
+            "blockTime": 1796508443,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "66705",
+            "feeSats": "67",
+            "refundSats": "14",
+            "refundVtxoId": "238e1d2a091b814e4e756a8a7b7e41ae04c8304068eb4abfea90b5aac87541bb",
+            "checkedAt": "2026-12-05T22:07:50.564Z",
+            "events": [
+              {
+                "eventName": "RunRefunded",
+                "args": {
+                  "runId": "2",
+                  "reasonHash": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x731745f5fc833cca80fa86242c3002b236c7742983231b18c30ff4b1b3c42172",
+                  "0x0000000000000000000000000000000000000000000000000000000000000002"
+                ],
+                "data": "0x997494129560807cdcb563bf8bb50e402f650efbe50c050a7e31494c3e0fd025"
+              }
+            ]
+          },
+          {
+            "stage": "closeSession",
+            "label": "Close Session (SessionClosedEvent)",
+            "network": "tachi-signet-1",
+            "hash": "74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/74cfe2c881a66fd217d19dded25511934a809cb8910b2fa92d67def04e225b9d",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095820",
+            "blockTime": 1796508459,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "39102",
+            "feeSats": "40",
+            "refundSats": "7",
+            "refundVtxoId": "3acb05170d0b5d72c001b368baefbf4a7bba3c7ea1acc1e8f126e17423767e93",
+            "checkedAt": "2026-12-05T22:07:50.564Z",
+            "events": [
+              {
+                "eventName": "SessionClosedEvent",
+                "args": {
+                  "sessionId": "2",
+                  "returnedAmount": "40000"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+                  "0x0000000000000000000000000000000000000000000000000000000000000002"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              }
+            ]
+          }
+        ],
         "reservationSessionId": "2",
         "reservationRunId": "2",
         "settlementRunId": "2",
@@ -1210,6 +2070,220 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
         "digestHash": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0",
         "explorerUrl": "https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
         "reserveExplorerUrl": "https://signet.tachibtcscan.com/tx/3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+        "buyerAddress": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "payeeAddress": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "guardContract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "openSessionTx": "b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+        "openSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+        "closeSessionTx": "63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+        "closeSessionExplorerUrl": "https://signet.tachibtcscan.com/tx/63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+        "transactions": [
+          {
+            "stage": "openSession",
+            "label": "Open Session (SessionOpened)",
+            "network": "tachi-signet-1",
+            "hash": "b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/b73f65899450646b36723974a86a1ee7537ca467d6bd64a1999b6737377b6a93",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095584",
+            "blockTime": 1796507239,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "96677",
+            "feeSats": "97",
+            "refundSats": "20",
+            "refundVtxoId": "5b5c107077688c3a6e4185b844c638295dec2794d1d43a87d2053e07f3a94abd",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000001",
+            "checkedAt": "2026-12-05T21:58:24.703Z",
+            "events": [
+              {
+                "eventName": "SessionOpened",
+                "args": {
+                  "sessionId": "1",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "budget": "60000",
+                  "expiresAt": "1796510823"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+                  "0x0000000000000000000000000000000000000000000000000000000000000001",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b149467"
+              }
+            ]
+          },
+          {
+            "stage": "reserve",
+            "label": "Reserve Run (RunReserved)",
+            "network": "tachi-signet-1",
+            "hash": "3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/3a9941aec99c09a260c7782077e06a41cfbb897240ac1af918cf1c569f8a22a8",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095631",
+            "blockTime": 1796507482,
+            "txIndex": 1,
+            "status": 1,
+            "gasUsed": "85376",
+            "feeSats": "86",
+            "refundSats": "17",
+            "refundVtxoId": "72a2cc215370be9a80c0535e8a4590b7566970d5fb35b2590b1cfdbb0ae10a3c",
+            "returnData": "0x0000000000000000000000000000000000000000000000000000000000000001",
+            "checkedAt": "2026-12-05T21:58:24.702Z",
+            "events": [
+              {
+                "eventName": "RunReserved",
+                "args": {
+                  "runId": "1",
+                  "sessionId": "1",
+                  "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                  "quoteHash": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be",
+                  "jobId": "0x7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3",
+                  "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+                  "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                  "amount": "20000",
+                  "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                  "leaseDeadline": "1796507722"
+                },
+                "logIndex": 0
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                  "0x0000000000000000000000000000000000000000000000000000000000000001",
+                  "0x0000000000000000000000000000000000000000000000000000000000000001",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x8654a90b80749f52dac871609c8229bad3132dbc93c68244998d390c4e06c5be7709cd4b688b0faf42eeb69dc7e4bbefd7efcb95a4c4caec78fdeae3d3dc32f3517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b14884a"
+              }
+            ]
+          },
+          {
+            "stage": "refund",
+            "label": "Refund Run (RunRefunded)",
+            "network": "tachi-signet-1",
+            "hash": "34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/34ccbe7d4ee1c12d9fec959d695d7de024542d77bb29a222e7c2e766e7fe8750",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+            "state": "committed",
+            "blockHeight": "2095699",
+            "blockTime": 1796507833,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "66705",
+            "feeSats": "67",
+            "refundSats": "14",
+            "refundVtxoId": "b0ff2732bdffa8cfee6337d1d4117670f0553404a0e710d0b146a41bc598dba9",
+            "checkedAt": "2026-12-05T21:58:24.703Z",
+            "events": [
+              {
+                "eventName": "RunRefunded",
+                "args": {
+                  "runId": "1",
+                  "reasonHash": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0x731745f5fc833cca80fa86242c3002b236c7742983231b18c30ff4b1b3c42172",
+                  "0x0000000000000000000000000000000000000000000000000000000000000001"
+                ],
+                "data": "0x90196fb56f574a68554685241f0a786b653829ae1fb431103fb390eb07c411f0"
+              }
+            ]
+          },
+          {
+            "stage": "closeSession",
+            "label": "Close Session (SessionClosedEvent)",
+            "network": "tachi-signet-1",
+            "hash": "63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+            "explorerUrl": "https://signet.tachibtcscan.com/tx/63ddfd7f40fd0afe494a3872bdc7415d35dcb044407f26378f9b5bd4be8ec50b",
+            "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+            "state": "committed",
+            "blockHeight": "2095702",
+            "blockTime": 1796507848,
+            "txIndex": 0,
+            "status": 1,
+            "gasUsed": "39102",
+            "feeSats": "40",
+            "refundSats": "7",
+            "refundVtxoId": "429fbd3175d49bce6c7193e57a6d34c10fc917dd8814dc9fc85c3c37f0c2715c",
+            "checkedAt": "2026-12-05T21:58:24.700Z",
+            "events": [
+              {
+                "eventName": "SessionClosedEvent",
+                "args": {
+                  "sessionId": "1",
+                  "returnedAmount": "40000"
+                },
+                "logIndex": 1
+              }
+            ],
+            "logs": [
+              {
+                "logIndex": 0,
+                "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+                "topics": [
+                  "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                  "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                  "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              },
+              {
+                "logIndex": 1,
+                "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+                "topics": [
+                  "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+                  "0x0000000000000000000000000000000000000000000000000000000000000001"
+                ],
+                "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+              }
+            ]
+          }
+        ],
         "reservationSessionId": "1",
         "reservationRunId": "1",
         "settlementRunId": "1",
@@ -2303,6 +3377,350 @@ export const BENCH_PUBLIC_DATA: BenchPublicData = {
       }
     }
   ],
+  "chainProofs": {
+    "infrastructure": [
+      {
+        "stage": "ensPublish",
+        "label": "ENSv2 bench402.eth Profile Publish (Sepolia)",
+        "network": "sepolia",
+        "hash": "0x1b86e34216c361b47dffa73c4f123332a6f65853ab0f80dd8f916c49c4c75af4",
+        "explorerUrl": "https://sepolia.etherscan.io/tx/0x1b86e34216c361b47dffa73c4f123332a6f65853ab0f80dd8f916c49c4c75af4",
+        "contract": "0x12216957D95e3Cc6d7ef902b7db5553406A07A84",
+        "sender": "",
+        "state": "success",
+        "blockHeight": "12278082",
+        "status": 1,
+        "events": [],
+        "logs": []
+      },
+      {
+        "stage": "deploy",
+        "label": "TestUSD Token Deploy (Tachi Signet)",
+        "network": "tachi-signet-1",
+        "hash": "b1f362fc12cbe0e1276779fe7f7c3677a349c322327c411e7d8bf62a59ce4126",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/b1f362fc12cbe0e1276779fe7f7c3677a349c322327c411e7d8bf62a59ce4126",
+        "contract": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+        "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "state": "committed",
+        "blockHeight": "2093292",
+        "blockTime": 1796495405,
+        "txIndex": 0,
+        "status": 1,
+        "gasUsed": "365743",
+        "feeSats": "366",
+        "refundSats": "73",
+        "refundVtxoId": "14e0498432912102906cccfabc8bf40db2d2732a9f2195d316d8f33374428923",
+        "returnData": "0x60806040526004361015610011575f80fd5b5f3560e01c806306fdde031461040a578063095ea7b31461037957806318160ddd1461035d57806323b872dd146102d15780632c799ce91461028d578063313ce5671461027257806340c10f19146101b857806370a082311461018057806395d89b4114610117578063a9059cbb146100e65763dd62ed3e14610092575f80fd5b346100e25760403660031901126100e2576100ab61048b565b6100b36104a1565b6001600160a01b039182165f908152600260209081526040808320949093168252928352819020549051908152f35b5f80fd5b346100e25760403660031901126100e25761010c61010261048b565b60243590336104e5565b602060405160018152f35b346100e2575f3660031901126100e25760408051908101906001600160401b0382118183101761016c5761016891604052600781526615195cdd1554d160ca1b602082015260405191829182610461565b0390f35b634e487b7160e01b5f52604160045260245ffd5b346100e25760203660031901126100e2576001600160a01b036101a161048b565b165f526001602052602060405f2054604051908152f35b346100e25760403660031901126100e2576101d161048b565b602435907f000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd376001600160a01b03163303610264576001600160a01b0316908115610255575f5160206105715f395f51905f526020826102325f9485546104d8565b8455848452600182526040842061024a8282546104d8565b9055604051908152a3005b63d92e233d60e01b5f5260045ffd5b62671c8d60e11b5f5260045ffd5b346100e2575f3660031901126100e257602060405160068152f35b346100e2575f3660031901126100e2576040517f000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd376001600160a01b03168152602090f35b346100e25760603660031901126100e2576102ea61048b565b6102f26104a1565b6001600160a01b0382165f81815260026020908152604080832033845290915290205492604435929183851061034e5761032f8461010c966104b7565b5f918252600260209081526040808420338552909152909120556104e5565b6313be252b60e01b5f5260045ffd5b346100e2575f3660031901126100e25760205f54604051908152f35b346100e25760403660031901126100e25761039261048b565b6001600160a01b03166024358115610255575f1981146103fb57335f52600260205260405f20825f526020528060405f20556040519081527f8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b92560203392a3602060405160018152f35b63011971ff60e51b5f5260045ffd5b346100e2575f3660031901126100e25760408051908101906001600160401b0382118183101761016c5761016891604052601181527018995b98da0d0c0c8815195cdd081554d1607a1b6020820152604051918291825b602060409281835280519182918282860152018484015e5f828201840152601f01601f1916010190565b600435906001600160a01b03821682036100e257565b602435906001600160a01b03821682036100e257565b919082039182116104c457565b634e487b7160e01b5f52601160045260245ffd5b919082018092116104c457565b6001600160a01b0390911691908215610255576001600160a01b03165f8181526001602052604090205490919081811061056157816105345f5160206105715f395f51905f52936020936104b7565b845f526001835260405f2055845f526001825260405f206105568282546104d8565b9055604051908152a3565b631e9acf1760e31b5f5260045ffdfeddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3efa164736f6c634300081e000a",
+        "checkedAt": "2026-12-05T18:30:12.047Z",
+        "events": [],
+        "logs": []
+      },
+      {
+        "stage": "deploy",
+        "label": "SessionGuard Escrow Deploy (Tachi Signet)",
+        "network": "tachi-signet-1",
+        "hash": "d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86",
+        "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "state": "committed",
+        "blockHeight": "2094814",
+        "blockTime": 1796503264,
+        "status": 1,
+        "gasUsed": "823076",
+        "feeSats": "824",
+        "refundSats": "164",
+        "checkedAt": "2026-12-05T20:41:12.874Z",
+        "events": [],
+        "logs": []
+      }
+    ],
+    "session7CapSimulation": {
+      "sessionId": "7",
+      "simulationOnly": true,
+      "revertName": "RunCapExceeded",
+      "revertData": "0xcd270357",
+      "runCount": 2,
+      "remainingAtomic": "20000",
+      "quoteHash": "0x2a9040425bac06bf0064ae24459414f6d9ccadf258424950d91d0067d325890c",
+      "calldata": "0xfc8f3f3cf60f94f40d7a03351aab4914f1b11ffd078885edc1c1d0a1302ecbe5ea7bd1920000000000000000000000000000000000000000000000000000000000000007000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4edd5bb278aa60b2869dfa7da8f787a131ffc7b315c90465d06e696252b2d47bb991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db00000000000000000000000000000000000000000000000000000000000000014935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000000000000000000000000000000000006b1547cf000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37",
+      "blockHeight": "2105166",
+      "sourcePath": "evidence/p2/5/session-7-cap-simulation.json"
+    },
+    "session7Close": {
+      "sessionId": "7",
+      "returnedAmountAtomic": "20000",
+      "sourcePath": "evidence/p2/5/session-7-close.json",
+      "transaction": {
+        "stage": "closeSession",
+        "label": "Close Session 7 (SessionClosedEvent)",
+        "network": "tachi-signet-1",
+        "hash": "827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427",
+        "explorerUrl": "https://signet.tachibtcscan.com/tx/827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427",
+        "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "state": "committed",
+        "blockHeight": "2105168",
+        "blockTime": 1796556647,
+        "txIndex": 1,
+        "status": 1,
+        "gasUsed": "43902",
+        "feeSats": "44",
+        "refundSats": "9",
+        "refundVtxoId": "c09cbb6299f2649ec229ab9bd83c0a2317bb88bdaeefa0105d6419fac2108fb8",
+        "checkedAt": "2026-12-06T11:32:10.837Z",
+        "events": [
+          {
+            "eventName": "SessionClosedEvent",
+            "args": {
+              "sessionId": "7",
+              "returnedAmount": "20000"
+            },
+            "logIndex": 1
+          }
+        ],
+        "logs": [
+          {
+            "logIndex": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          },
+          {
+            "logIndex": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+              "0x0000000000000000000000000000000000000000000000000000000000000007"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          }
+        ]
+      }
+    },
+    "timeoutDrill": {
+      "sessionId": "8",
+      "runId": "6",
+      "jobId": "p2-m5-timeout-ccee84f9-7c4d-41d9-b1e5-ea5b3ca3c2a4",
+      "quoteHash": "0xa8c1b0b7b93f5bacfb11f180c513fbc5fa085d02566bcc70e32b9355a15393cc",
+      "leaseDeadline": "1796558070",
+      "sourcePath": "evidence/p2/5/drill-2-timeout.json",
+      "preExpiryRefusals": {
+        "claimTimeoutBeforeDeadline": "Lease not expired yet: chainTime=1796557836 < leaseDeadline=1796558070",
+        "closeSessionWithLiveReservation": "Session 8 still has 1 live reservation(s)"
+      },
+      "transactions": [
+        {
+          "stage": "openSession",
+          "label": "Open Session (SessionOpened)",
+          "network": "tachi-signet-1",
+          "hash": "48bb1773ec87edd663338e9ae73d2bec2b8e67da1064a2bf5954caabe442278c",
+          "explorerUrl": "https://signet.tachibtcscan.com/tx/48bb1773ec87edd663338e9ae73d2bec2b8e67da1064a2bf5954caabe442278c",
+          "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+          "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+          "state": "committed",
+          "blockHeight": "2105395",
+          "blockTime": 1796557815,
+          "txIndex": 0,
+          "status": 1,
+          "gasUsed": "84377",
+          "feeSats": "85",
+          "refundSats": "17",
+          "refundVtxoId": "fbc4dfd6243b0253d544fe505cb88f1736a7f769ca1f5a4ba2557fcab310ab6b",
+          "returnData": "0x0000000000000000000000000000000000000000000000000000000000000008",
+          "checkedAt": "2026-12-06T11:56:32.731Z",
+          "events": [
+            {
+              "eventName": "SessionOpened",
+              "args": {
+                "sessionId": "8",
+                "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                "budget": "60000",
+                "expiresAt": "1796561400"
+              },
+              "logIndex": 1
+            }
+          ],
+          "logs": [
+            {
+              "logIndex": 0,
+              "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+                "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094"
+              ],
+              "data": "0x000000000000000000000000000000000000000000000000000000000000ea60"
+            },
+            {
+              "logIndex": 1,
+              "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+              "topics": [
+                "0xc21c0a056fc825717fa2ae6ccb51e541a2f343254ee6a6d256d318487189030b",
+                "0x0000000000000000000000000000000000000000000000000000000000000008",
+                "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+              ],
+              "data": "0x000000000000000000000000000000000000000000000000000000000000ea60000000000000000000000000000000000000000000000000000000006b1559f8"
+            }
+          ]
+        },
+        {
+          "stage": "reserve",
+          "label": "Reserve Run (RunReserved)",
+          "network": "tachi-signet-1",
+          "hash": "5cc68cb74afcd434a2440a68fc2f252563f8368d5436bb0cc89ae43661b80a17",
+          "explorerUrl": "https://signet.tachibtcscan.com/tx/5cc68cb74afcd434a2440a68fc2f252563f8368d5436bb0cc89ae43661b80a17",
+          "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+          "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+          "state": "committed",
+          "blockHeight": "2105398",
+          "blockTime": 1796557830,
+          "txIndex": 0,
+          "status": 1,
+          "gasUsed": "85376",
+          "feeSats": "86",
+          "refundSats": "17",
+          "refundVtxoId": "61e63a480cedfe25546596cffb13cbe7cc50474a9964270e9011f31d7d687424",
+          "returnData": "0x0000000000000000000000000000000000000000000000000000000000000006",
+          "checkedAt": "2026-12-06T11:56:33.357Z",
+          "events": [
+            {
+              "eventName": "RunReserved",
+              "args": {
+                "runId": "6",
+                "sessionId": "8",
+                "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+                "quoteHash": "0xa8c1b0b7b93f5bacfb11f180c513fbc5fa085d02566bcc70e32b9355a15393cc",
+                "jobId": "0x4bac71494740fb50666b0b4bb0d4ee158c7fbebe6903705e86eb59b2c5b11321",
+                "firmwareHash": "0x517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c",
+                "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+                "amount": "20000",
+                "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+                "leaseDeadline": "1796558070"
+              },
+              "logIndex": 0
+            }
+          ],
+          "logs": [
+            {
+              "logIndex": 0,
+              "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+              "topics": [
+                "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+                "0x0000000000000000000000000000000000000000000000000000000000000006",
+                "0x0000000000000000000000000000000000000000000000000000000000000008",
+                "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+              ],
+              "data": "0xa8c1b0b7b93f5bacfb11f180c513fbc5fa085d02566bcc70e32b9355a15393cc4bac71494740fb50666b0b4bb0d4ee158c7fbebe6903705e86eb59b2c5b11321517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b154cf6"
+            }
+          ]
+        },
+        {
+          "stage": "claimTimeout",
+          "label": "Claim Timeout (RunTimedOut)",
+          "network": "tachi-signet-1",
+          "hash": "b7716c60781532ae12a1dbf5fcb4633fe7d26221884a0a682f2924ea125cb4c4",
+          "explorerUrl": "https://signet.tachibtcscan.com/tx/b7716c60781532ae12a1dbf5fcb4633fe7d26221884a0a682f2924ea125cb4c4",
+          "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+          "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+          "state": "committed",
+          "blockHeight": "2105461",
+          "blockTime": 1796558155,
+          "txIndex": 0,
+          "status": 1,
+          "gasUsed": "48911",
+          "feeSats": "49",
+          "refundSats": "10",
+          "refundVtxoId": "3dde340e409701b7d1d987c6cbceba34af660528f179ae780dc0438575b8258f",
+          "checkedAt": "2026-12-06T11:56:33.428Z",
+          "events": [
+            {
+              "eventName": "RunTimedOut",
+              "args": {
+                "runId": "6"
+              },
+              "logIndex": 1
+            }
+          ],
+          "logs": [
+            {
+              "logIndex": 0,
+              "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+              ],
+              "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+            },
+            {
+              "logIndex": 1,
+              "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+              "topics": [
+                "0x860851c4d2435d944f84b43367f04afaba173924e90cf2c63b88c41669e7b159",
+                "0x0000000000000000000000000000000000000000000000000000000000000006"
+              ],
+              "data": "0x"
+            }
+          ]
+        },
+        {
+          "stage": "closeSession",
+          "label": "Close Session (SessionClosedEvent)",
+          "network": "tachi-signet-1",
+          "hash": "aa20c7ce8de7f1f5e1fc7b3b8ef948752f54af710e677e925f66c2f6a2191926",
+          "explorerUrl": "https://signet.tachibtcscan.com/tx/aa20c7ce8de7f1f5e1fc7b3b8ef948752f54af710e677e925f66c2f6a2191926",
+          "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+          "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+          "state": "committed",
+          "blockHeight": "2105463",
+          "blockTime": 1796558165,
+          "txIndex": 0,
+          "status": 1,
+          "gasUsed": "39102",
+          "feeSats": "40",
+          "refundSats": "7",
+          "refundVtxoId": "1ac6cef94f4fcd13fb320b6b9ac6d8ba142d3f4dbc3ade232c613fe118f627a9",
+          "checkedAt": "2026-12-06T11:56:33.355Z",
+          "events": [
+            {
+              "eventName": "SessionClosedEvent",
+              "args": {
+                "sessionId": "8",
+                "returnedAmount": "40000"
+              },
+              "logIndex": 1
+            }
+          ],
+          "logs": [
+            {
+              "logIndex": 0,
+              "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+              "topics": [
+                "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+                "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+                "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+              ],
+              "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+            },
+            {
+              "logIndex": 1,
+              "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+              "topics": [
+                "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+                "0x0000000000000000000000000000000000000000000000000000000000000008"
+              ],
+              "data": "0x0000000000000000000000000000000000000000000000000000000000009c40"
+            }
+          ]
+        }
+      ]
+    }
+  },
   "simulatorScenario": {
     "kind": "simulator",
     "scenarioId": "ble-adv-missing-name-walkthrough",
