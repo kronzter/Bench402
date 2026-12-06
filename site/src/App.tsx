@@ -4,6 +4,8 @@ import { HeroSection } from './components/HeroSection.tsx';
 import { CopyValue } from './components/CopyValue.tsx';
 import { SimulatorPanel } from './components/SimulatorPanel.tsx';
 import { RecordedRunPanel } from './components/RecordedRunPanel.tsx';
+import { LiveBenchPanel } from './components/LiveBenchPanel.tsx';
+import { BringYourOwnAgentSection } from './components/BringYourOwnAgentSection.tsx';
 import './styles.css';
 
 export type WorkbenchMode = 'simulator' | 'recorded' | 'live';
@@ -151,34 +153,14 @@ export function App() {
               />
             )}
 
-            {mode === 'live' && (
-              <div className="card" role="tabpanel" aria-label="Live bench">
-                <span className="pill pill-warn">Live service status</span>
-                <h3 style={{ margin: '8px 0 6px' }}>Live bench sessions</h3>
-                <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
-                  Live browser agent sessions connect to the P2 judge service when configured. Simulator and Recorded run
-                  remain usable even while offline.
-                </p>
-              </div>
-            )}
+            {mode === 'live' && <LiveBenchPanel onAnnounce={setAnnouncement} />}
           </div>
         </section>
 
-        <section id="bring-your-own-agent" className="section" aria-labelledby="byoa-heading">
-          <div className="container">
-            <h2 id="byoa-heading" className="section-title">
-              Bring your own agent
-            </h2>
-            <p style={{ color: 'var(--ink-secondary)' }}>
-              Connect Claude Code, Gemini CLI, or Codex to the bounded HIL402 MCP server and resolve{' '}
-              <code className="mono">{BENCH_PUBLIC_DATA.identity.ensName}</code> live.
-            </p>
-            <div className="card">
-              <div className="kv-label">ENSv2 Target</div>
-              <CopyValue label="ENS name" value={BENCH_PUBLIC_DATA.identity.ensName} />
-            </div>
-          </div>
-        </section>
+        <BringYourOwnAgentSection
+          ensName={BENCH_PUBLIC_DATA.identity.ensName}
+          pinnedBase={BENCH_PUBLIC_DATA.identity.pinnedBaseCommit}
+        />
 
         <section id="docs-evidence" className="section" aria-labelledby="docs-heading">
           <div className="container">

@@ -3,9 +3,10 @@ import { useState } from 'react';
 interface CopyValueProps {
   label: string;
   value: string;
+  hidePreview?: boolean;
 }
 
-export function CopyValue({ label, value }: CopyValueProps) {
+export function CopyValue({ label, value, hidePreview = false }: CopyValueProps) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'fallback'>('idle');
 
   async function handleCopy() {
@@ -23,14 +24,14 @@ export function CopyValue({ label, value }: CopyValueProps) {
 
   return (
     <div className="copy-wrap">
-      <code className="mono">{value}</code>
+      {!hidePreview && <code className="mono">{value}</code>}
       <button
         type="button"
         className="btn btn-sm"
         aria-label={`Copy ${label}`}
         onClick={handleCopy}
       >
-        {status === 'copied' ? 'Copied' : 'Copy'}
+        {status === 'copied' ? 'Copied' : `Copy ${label}`}
       </button>
       {status === 'fallback' && (
         <div className="copy-fallback" role="region" aria-label={`${label} copy fallback`}>
