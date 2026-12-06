@@ -160,7 +160,7 @@ Template:
 
 ## D-P1-014 · Public challenge repo `kronzter/bench402-challenge` and a separate guide checkout commit
 
-- Date / status: 2026-12-06 · PROPOSED (changes P2's `site/` agent guide; meets condition 3 of D-P2-017)
+- Date / status: 2026-12-06 · AGREED (P2 acknowledged 2026-12-06; verified `https://silica.kronzter.dev/agent-guide.txt` checks out `kronzter/bench402-challenge` at `d80ec33277609361135def85cb99f47a782b6e06` and points MCP to `https://judge.kronzter.dev/mcp`; `site` 30/30 tests, typecheck, and lint pass)
 - Plan says: The buyer gets "a repo and a name" (AGENTS rule 4), and the agent derives the repair from the bench's finding (M4/M5 plans). The site's agent guide clones `VITE_CHALLENGE_REPO_URL` (fallback: the full `kronzter/Bench402`) and checks out the lab's pinned base `8354774`.
 - Problem: At `8354774` the full repo contains `evidence/p1/4/local/repair.patch` (the prepared repair), `firmware/demo/main/ble_adv.c` (the fixed source) and evidence that names the bug. An agent working in that checkout can copy the fix instead of deriving it.
 - We do instead:
