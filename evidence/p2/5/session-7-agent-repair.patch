@@ -1,0 +1,17 @@
+diff --git a/firmware/example/main/ble_adv.c b/firmware/example/main/ble_adv.c
+index 8571670..e12071a 100644
+--- a/firmware/example/main/ble_adv.c
++++ b/firmware/example/main/ble_adv.c
+@@ -14,8 +14,12 @@ static int gap_event(struct ble_gap_event *event, void *arg);
+ 
+ static void advertise(void)
+ {
++    const char *name = ble_svc_gap_device_name();
+     struct ble_hs_adv_fields fields = {0};
+     fields.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
++    fields.name = (const uint8_t *)name;
++    fields.name_len = strlen(name);
++    fields.name_is_complete = 1;
+     int rc = ble_gap_adv_set_fields(&fields);
+     if (rc != 0) {
+         printf("adv_set_fields failed rc=%d\n", rc);

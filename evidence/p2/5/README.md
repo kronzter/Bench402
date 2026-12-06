@@ -53,6 +53,30 @@
 
 ---
 
+## Live Joined External-MCP Rehearsal (`Session 7`, `2026-12-06`, `LIVE_HARDWARE + LIVE_TESTNET`)
+
+- **UTC window start:** `2026-12-06T11:14:55Z` (`56f2e07` on Windows bench host)
+- **Challenge checkout:** `https://github.com/kronzter/bench402-challenge` at `d80ec33277609361135def85cb99f47a782b6e06` (matches pinned lab base `8354774b399a10b85958f195bffe9b5774083665`)
+- **Public endpoints exercised:** `https://silica.kronzter.dev/agent-guide.txt`, `https://judge.kronzter.dev/mcp` (visitor `b50d39e84cce73c38d468a9cd61e7f74`, Signet `Session 7`, observer `https://silica.kronzter.dev/live?session=b50d39e84cce73c38d468a9cd61e7f74`)
+- **Run 1 — Baseline `FAIL` (`Run 4`, `p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615`):**
+  - Build: `build-8354774b399a-e3b0c44298fc1c14`, admitted & flashed SHA-256 `efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a`
+  - Measurement: UART `name=LabSensor` + `advertising started`; Board B primary RF `020106` (`ADV_NAME_MISSING`)
+  - Reserve: [`3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798`](https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798)
+  - Settle (`FAIL`): [`340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891`](https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891) · frozen `evidenceHash`: `0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f` (recomputation verified) · [session-7-paid-fail.json](session-7-paid-fail.json)
+- **Run 2 — Agent Repair `PASS` (`Run 5`, `p2-mcp-2003689d-ef4d-466f-b544-18a16917252d`):**
+  - Agent diff: [session-7-agent-repair.patch](session-7-agent-repair.patch) (`firmware/example/main/ble_adv.c` only, `diffSha256: 80c76d40c2e3765e5ff710513320b7b0ef2147ae895039571c2a9b07729adab9`)
+  - Build: `build-8354774b399a-80c76d40c2e3765e`, admitted & flashed SHA-256 `991b556135de8eb8867412df21f722e46329780470a19ccf230d4e607f9ba3db` (distinct from baseline and P1 prepared repair)
+  - Measurement: UART `name=LabSensor` + `advertising started`; Board B primary RF `0201060a094c616253656e736f72` (`ADV_NAME_MATCH`)
+  - Reserve: [`153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6`](https://signet.tachibtcscan.com/tx/153e8d3e2b1fff417f892ec2573665f140a75f98aae6f2c5ec3f14b553ecb5f6)
+  - Settle (`PASS`): [`7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844`](https://signet.tachibtcscan.com/tx/7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844) · frozen `evidenceHash`: `0x1cd6378c893ae0d701c2aebb88fd5aa23a5d216ba987a361d8a347b27898cf4c` (recomputation verified) · [session-7-paid-pass.json](session-7-paid-pass.json)
+- **3rd-Attempt Cap Simulation & Session Close:**
+  - `check_run_cap`: simulation-only (`simulationOnly: true`, zero broadcast) reverted `RunCapExceeded` (`0xcd270357`) at block height `2105166` with `20000` atomic `TestUSD` remaining · [session-7-cap-simulation.json](session-7-cap-simulation.json)
+  - `close_session`: [`827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427`](https://signet.tachibtcscan.com/tx/827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427), `returnedAmount: 20000`, `closed: true` · [session-7-close.json](session-7-close.json)
+  - Post-close Signet balances: `lab: 60,000` (`+40,000` earned on Runs 4–5), `buyer: 120,000` (`+20,000` returned), `guard: 180,000` (Sessions 4–6); lab `/health` `READY` (`Available`).
+- **Pending before flipping `paidReplayComplete: true`:** P1 host `bench.py count --since 2026-12-06T11:14:55Z` (`count = 2` matching both jobs/digests) and `verify.py --pair` on the host result files, plus the separate `INFRA_ERROR` refund drill, lease-timeout drill, Foundry run, and 2–4 min recording.
+
+---
+
 ## AI Assistance & Human Verification
 
 - **AI assistance (`AGENTS.md` rule 7):** Antigravity agent scaffolded `site/` (Vite/React/TS/Vitest/Playwright), implemented the schema-validated `publicData.ts` evidence boundary, BLE primary payload simulator, recorded run inspector, P2 judge service (`judge-service.ts`), challenge checkout isolation (`challenge-checkout.ts`), headless Gemini agent (`browser-agent.ts`), Streamable HTTP MCP (`public-mcp.ts`), Live Bench / BYOA panels, and verified local tests.

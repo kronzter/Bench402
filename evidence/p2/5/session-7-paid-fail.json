@@ -1,0 +1,424 @@
+{
+  "environment": "LIVE_HARDWARE + LIVE_TESTNET",
+  "testedRevision": "56f2e07",
+  "challengeRepo": "https://github.com/kronzter/bench402-challenge",
+  "challengeCommit": "d80ec33277609361135def85cb99f47a782b6e06",
+  "visitorSessionId": "b50d39e84cce73c38d468a9cd61e7f74",
+  "observerUrl": "https://silica.kronzter.dev/live?session=b50d39e84cce73c38d468a9cd61e7f74",
+  "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+  "sessionId": "7",
+  "runId": "4",
+  "evidenceHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f",
+  "publicRun": {
+    "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+    "status": "completed",
+    "quote": {
+      "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+      "jobIdHash": "0x050a9b998830f5c3d30e0245d223504e91c9a8aa8be5bd830dc1f87b0d57d1dd",
+      "source": "hardware",
+      "image": "built",
+      "build": {
+        "buildId": "build-8354774b399a-e3b0c44298fc1c14",
+        "base": "8354774b399a10b85958f195bffe9b5774083665",
+        "diffSha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "expectedName": "LabSensor",
+      "admittedSha256": "efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+      "buyer": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "sessionId": "7",
+      "quoteHash": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2",
+      "expiresAt": "1796555866",
+      "payee": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "token": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+      "guard": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "amount": "20000"
+    },
+    "reservation": {
+      "runId": "4",
+      "sessionId": "7",
+      "reserveTx": "3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+      "quoteHash": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2",
+      "leaseDeadline": "1796555991",
+      "verifiedAt": "2026-12-06T11:15:59.821Z"
+    },
+    "outcome": "FAIL",
+    "finding": {
+      "code": "ADV_NAME_MISSING",
+      "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+    },
+    "record": {
+      "version": 1,
+      "source": "hardware",
+      "command": "run",
+      "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+      "recipe": "ble.adv",
+      "expectedName": "LabSensor",
+      "outcome": "FAIL",
+      "flashedSha256": "efe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+      "boards": {
+        "benchId": "bench402-01",
+        "dutSerialId": "48A03DE15D6DEF1196E7CEA7C169B110",
+        "instrumentSerialId": "1E368FA51D6DEF11A650CDA7C169B110",
+        "dutAddress": "94:A9:90:1C:80:52"
+      },
+      "control": {
+        "goldenBeaconSeen": true
+      },
+      "capture": {
+        "startedAt": "2026-12-06T11:16:25.701Z",
+        "durationMs": 5000,
+        "primaryPackets": [
+          {
+            "offsetMs": 221,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 320,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 427,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 529,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 637,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 738,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 844,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 948,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1058,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1166,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1268,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1373,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1481,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1585,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1693,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1802,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 1908,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2113,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2321,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2421,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2522,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2733,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2842,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 2948,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3056,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3159,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3262,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3371,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3478,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3586,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3689,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3788,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 3888,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4000,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4106,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4209,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4318,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4419,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4519,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4631,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4732,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4831,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          },
+          {
+            "offsetMs": 4939,
+            "advertiser": "94:A9:90:1C:80:52",
+            "payloadHex": "020106"
+          }
+        ]
+      },
+      "uart": {
+        "excerpt": "ec  5 2026 17:14:02\nI (25) boot: Multicore bootloader\nI (25) boot: chip revision: v0.2\nI (28) boot: efuse block revision: v1.3\nI (31) boot.esp32s3: Boot SPI Speed : 80MHz\nI (35) boot.esp32s3: SPI Mode       : DIO\nI (39) boot.esp32s3: SPI Flash Size : 2MB\nI (43) boot: Enabling RNG early entropy source...\nI (47) boot: Partition Table:\nI (50) boot: ## Label            Usage          Type ST Offset   Length\nI (56) boot:  0 nvs              WiFi data        01 02 00009000 00006000\nI (63) boot:  1 phy_init         RF data          01 01 0000f000 00001000\nI (69) boot:  2 factory          factory app      00 00 00010000 00100000\nI (76) boot: End of partition table\nI (79) esp_image: segment 0: paddr=00010020 vaddr=3c060020 size=12d8ch ( 77196) map\nI (100) esp_image: segment 1: paddr=00022db4 vaddr=3fc9af00 size=04168h ( 16744) load\nI (104) esp_image: segment 2: paddr=00026f24 vaddr=40374000 size=090f4h ( 37108) load\nI (112) esp_image: segment 3: paddr=00030020 vaddr=42000020 size=53730h (341808) map\nI (173) esp_image: segment 4: paddr=00083758 vaddr=4037d0f4 size=0dd90h ( 56720) load\nI (185) esp_image: segment 5: paddr=000914f0 vaddr=50000000 size=00020h (    32) load\nI (194) boot: Loaded app from partition at offset 0x10000\nI (195) boot: Disabling RNG early entropy source...\nW (215) spi_flash: Detected size(8192k) larger than the size in the binary image header(2048k). Using the size in the binary image header.\nble-sensor-demo addr=94:A9:90:1C:80:52 name=LabSensor\nadvertising started"
+      },
+      "finding": {
+        "code": "ADV_NAME_MISSING",
+        "detail": "Primary advertisement contains flags and no local name. Include the name in the primary advertising data."
+      }
+    },
+    "completedAt": "2026-12-06T11:16:45.794Z",
+    "settlement": {
+      "version": 1,
+      "kind": "settlement",
+      "jobId": "p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615",
+      "runId": "4",
+      "outcome": "FAIL",
+      "evidenceHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f",
+      "txHash": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+      "state": "committed",
+      "explorer": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+      "settledAt": "2026-12-06T11:16:53.741Z"
+    }
+  },
+  "txs": {
+    "reserve": {
+      "hash": "3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+        "height": 2104994,
+        "tx_index": 1,
+        "block_time": 1796555751,
+        "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+        "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 102452,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 85376,
+        "fee_sats": 86,
+        "refund_sats": 17,
+        "refund_vtxo_id": "f4c8c56bf2b391bbc0eaba2a57bdc4d2f86406555fc24afffd19094171c24356",
+        "return_data": "0x0000000000000000000000000000000000000000000000000000000000000004",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0x23332a3cdc68618656ece2acc970e41468d0c2cce4f091d27d2e160a0b86ecba",
+              "0x0000000000000000000000000000000000000000000000000000000000000004",
+              "0x0000000000000000000000000000000000000000000000000000000000000007",
+              "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+            ],
+            "data": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2050a9b998830f5c3d30e0245d223504e91c9a8aa8be5bd830dc1f87b0d57d1ddefe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd94570000000000000000000000000000000000000000000000000000000000004e20000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37000000000000000000000000000000000000000000000000000000006b1544d7"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunReserved",
+          "args": {
+            "runId": "4",
+            "sessionId": "7",
+            "buyer": "0x791DaC27B928c6e5d44aED88e1e47521A16F1eB4",
+            "quoteHash": "0xe2869f399cf93ab6bcc9b4711693d6f725665c47edb44d228af3de0d0da13df2",
+            "jobId": "0x050a9b998830f5c3d30e0245d223504e91c9a8aa8be5bd830dc1f87b0d57d1dd",
+            "firmwareHash": "0xefe4178d08c1459e910fd209a5027cbbf82befe15adbaaa81128114d9f05a87a",
+            "paramsHash": "0x4935442e0b99f72624ae5b7516f1e517c87f9b7e3d6447a7d93807b9a2fd9457",
+            "amount": "20000",
+            "payee": "0x588311914D94e9DbEF6e4D63961899AC8804dD37",
+            "leaseDeadline": "1796555991"
+          },
+          "logIndex": 0
+        }
+      ],
+      "checkedAt": "2026-12-06T11:32:08.396Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798"
+    },
+    "settle": {
+      "hash": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+      "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "sender": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+      "state": "committed",
+      "receipt": {
+        "tx_hash": "340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891",
+        "height": 2105005,
+        "tx_index": 0,
+        "block_time": 1796555808,
+        "from": "0x588311914d94e9dbef6e4d63961899ac8804dd37",
+        "bitcoin_address": "tb1pfv0wj8gmjnk8nkaufc7wx0ckes42upxpqq8ywe9dps7f44wnn9sqvnxm0y",
+        "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+        "gas_limit": 60206,
+        "gas_price": 1,
+        "status": 1,
+        "gas_used": 50171,
+        "fee_sats": 51,
+        "refund_sats": 10,
+        "refund_vtxo_id": "15387e5bbe526ccd77ccb4dfe569175444083df7b3acdc04cbf8a562229adf80",
+        "logs": [
+          {
+            "log_index": 0,
+            "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+            "topics": [
+              "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+              "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+              "0x000000000000000000000000588311914d94e9dbef6e4d63961899ac8804dd37"
+            ],
+            "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+          },
+          {
+            "log_index": 1,
+            "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+            "topics": [
+              "0xab19956e722ed4d584356c7aadca90fded64d98cfde36707dc8ba5f5d6c548b8",
+              "0x0000000000000000000000000000000000000000000000000000000000000004"
+            ],
+            "data": "0x00000000000000000000000000000000000000000000000000000000000000028ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f"
+          }
+        ]
+      },
+      "events": [
+        {
+          "eventName": "RunSettled",
+          "args": {
+            "runId": "4",
+            "outcome": 2,
+            "evidenceHash": "0x8ed0fc0561c181b12e26232c94422174692ea6074703c5bec3a85b33e0bdc55f"
+          },
+          "logIndex": 1
+        }
+      ],
+      "checkedAt": "2026-12-06T11:32:08.995Z",
+      "explorer": "https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891"
+    }
+  }
+}

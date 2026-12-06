@@ -1,0 +1,61 @@
+{
+  "environment": "LIVE_TESTNET",
+  "sessionId": "7",
+  "returnedAmount": "20000",
+  "closed": true,
+  "tx": {
+    "hash": "827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427",
+    "contract": "0xef65be3595288ea84e261c83da91c860bc411094",
+    "sender": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+    "state": "committed",
+    "receipt": {
+      "tx_hash": "827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427",
+      "height": 2105168,
+      "tx_index": 1,
+      "block_time": 1796556647,
+      "from": "0x791dac27b928c6e5d44aed88e1e47521a16f1eb4",
+      "bitcoin_address": "tb1px6kmmg752hugp7vf8dmwswfn9wp9jgw9nkwnxqlv6uaeayzq6hlqtm5nrw",
+      "to": "0xef65be3595288ea84e261c83da91c860bc411094",
+      "gas_limit": 52683,
+      "gas_price": 1,
+      "status": 1,
+      "gas_used": 43902,
+      "fee_sats": 44,
+      "refund_sats": 9,
+      "refund_vtxo_id": "c09cbb6299f2649ec229ab9bd83c0a2317bb88bdaeefa0105d6419fac2108fb8",
+      "logs": [
+        {
+          "log_index": 0,
+          "address": "0x1a5bb9e9a5bbafc2798252174244488252ec132e",
+          "topics": [
+            "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef",
+            "0x000000000000000000000000ef65be3595288ea84e261c83da91c860bc411094",
+            "0x000000000000000000000000791dac27b928c6e5d44aed88e1e47521a16f1eb4"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+        },
+        {
+          "log_index": 1,
+          "address": "0xef65be3595288ea84e261c83da91c860bc411094",
+          "topics": [
+            "0xeaa097c1bfaaa3f514d8ab90474ff93cca3c1f8bd92cae71081bb363b5d43171",
+            "0x0000000000000000000000000000000000000000000000000000000000000007"
+          ],
+          "data": "0x0000000000000000000000000000000000000000000000000000000000004e20"
+        }
+      ]
+    },
+    "events": [
+      {
+        "eventName": "SessionClosedEvent",
+        "args": {
+          "sessionId": "7",
+          "returnedAmount": "20000"
+        },
+        "logIndex": 1
+      }
+    ],
+    "checkedAt": "2026-12-06T11:32:10.837Z",
+    "explorer": "https://signet.tachibtcscan.com/tx/827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427"
+  }
+}
