@@ -1,23 +1,33 @@
-import { randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import type { IncomingMessage, ServerResponse } from 'node:http';
-import { dirname, join, resolve } from 'node:path';
+import { Ajv2020 } from "ajv/dist/2020.js";
+import { PUBLIC_MCP_TOOLS } from "../../shared/mcp-tools.ts";
+import { randomBytes, randomUUID } from "node:crypto";
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { dirname, join, resolve } from "node:path";
 import {
   PINNED_EXAMPLE_BASE,
   REPO_ROOT,
   generateJobId,
   validateJobId,
-} from './bench-record.ts';
+} from "./bench-record.ts";
 import {
   buyHardwareRun,
   precheckFirmware,
   verifyResolvedGuardAndToken,
   type BuyerChainAdapter,
-} from './buyer.ts';
-import { resolveLab, type DiscoveryPolicy, type EnsReader } from './discovery.ts';
-import type { createJudgeService } from './judge-service.ts';
-import { syncDir } from './operations.ts';
-import { BLE_ADV_EXPECTED_NAME, BLE_ADV_RECIPE, BLE_ADV_WINDOW_MS } from './runs-protocol.ts';
+} from "./buyer.ts";
+import {
+  resolveLab,
+  type DiscoveryPolicy,
+  type EnsReader,
+} from "./discovery.ts";
+import type { createJudgeService } from "./judge-service.ts";
+import { syncDir } from "./operations.ts";
+import {
+  BLE_ADV_EXPECTED_NAME,
+  BLE_ADV_RECIPE,
+  BLE_ADV_WINDOW_MS,
+} from "./runs-protocol.ts";
 
 interface PersistedMcpSession {
   version: 1;
@@ -29,151 +39,108 @@ interface PersistedMcpSession {
   createdAt: string;
   expiresAt: string;
   closed: boolean;
-  cachedBuilds: Record<string, { buildId: string; base: string; diffSha256: string; imageSha256: string }>;
+  jobs?: Record<string, { jobId: string; buildId: string }>;
+  cachedBuilds: Record<
+    string,
+    { buildId: string; base: string; diffSha256: string; imageSha256: string }
+  >;
 }
-
-const PUBLIC_MCP_TOOLS = [
-  {
-    name: 'resolve_lab',
-    description:
-      'Resolve the pinned ENSv2 lab profile live, verify guard/token/payee/origin policy, and inspect your isolated session.',
-    inputSchema: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {
-        name: { type: 'string', description: 'Optional ENS name; must match the pinned lab name.' },
-      },
-    },
-  },
-  {
-    name: 'precheck_firmware',
-    description:
-      'Submit a bounded LF root-relative diff of firmware/example/main/ble_adv.c against the pinned base to the lab for controlled build admission (never flashes hardware).',
-    inputSchema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['diff'],
-      properties: {
-        diff: {
-          type: 'string',
-          description: 'LF unified diff against the pinned base (empty string builds the unmodified pinned example).',
-        },
-        base: {
-          type: 'string',
-          pattern: '^[0-9a-f]{40}$',
-          description: 'Optional 40-char commit hash; must match the pinned example commit.',
-        },
-      },
-    },
-  },
-  {
-    name: 'run_on_hardware',
-    description:
-      'Execute one paid ble.adv / LabSensor / 5000 ms hardware run on your isolated session for an ADMITTED buildId, returning structured evidence or a resumableJobId.',
-    inputSchema: {
-      type: 'object',
-      additionalProperties: false,
-      required: ['buildId'],
-      properties: {
-        buildId: { type: 'string', description: 'ADMITTED buildId from precheck_firmware.' },
-        imageSha256: { type: 'string', pattern: '^[0-9a-f]{64}$' },
-        diffSha256: { type: 'string', pattern: '^[0-9a-f]{64}$' },
-        jobId: { type: 'string', description: 'Optional lowercase jobId to start or resume a prior reservation.' },
-        wait: { type: 'boolean', description: 'Wait for hardware completion (default true).' },
-      },
-    },
-  },
-  {
-    name: 'get_recorded_evidence',
-    description:
-      'Read verified historical FAIL/refund/repair evidence independently of the bench host for offline firmware diagnosis.',
-    inputSchema: {
-      type: 'object',
-      additionalProperties: false,
-      properties: {},
-    },
-  },
-];
 
 function sanitizeText(msg: string, secrets: string[]): string {
   let out = msg;
   for (const s of secrets) {
-    if (s && s.length >= 4) out = out.split(s).join('[redacted]');
+    if (s && s.length >= 4) out = out.split(s).join("[redacted]");
   }
   return out;
 }
 
-async function atomicWriteJson(targetPath: string, value: unknown): Promise<void> {
+async function atomicWriteJson(
+  targetPath: string,
+  value: unknown,
+): Promise<void> {
   await mkdir(dirname(targetPath), { recursive: true, mode: 0o700 });
   const tmpPath = `${targetPath}.${process.pid}.${randomUUID()}.tmp`;
-  await writeFile(tmpPath, JSON.stringify(value, null, 2) + '\n', { mode: 0o600 });
+  await writeFile(tmpPath, JSON.stringify(value, null, 2) + "\n", {
+    mode: 0o600,
+  });
   await rename(tmpPath, targetPath);
   await syncDir(dirname(targetPath));
 }
 
 async function readJsonOrNull<T>(filePath: string): Promise<T | null> {
   try {
-    return JSON.parse(await readFile(filePath, 'utf8')) as T;
+    return JSON.parse(await readFile(filePath, "utf8")) as T;
   } catch (err) {
-    if ((err as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    if ((err as NodeJS.ErrnoException).code === "ENOENT") return null;
     throw err;
   }
 }
 
 export async function loadReadOnlyHistoricalEvidence() {
   const paidFail = await readJsonOrNull<Record<string, unknown>>(
-    resolve(REPO_ROOT, 'evidence/p2/3/drill-2-paid-fail.json'),
+    resolve(REPO_ROOT, "evidence/p2/3/drill-2-paid-fail.json"),
   );
   const refundCapture = await readJsonOrNull<Record<string, unknown>>(
-    resolve(REPO_ROOT, 'evidence/p2/3/drill-1-capture-interrupted.json'),
+    resolve(REPO_ROOT, "evidence/p2/3/drill-1-capture-interrupted.json"),
   );
   const m4ExampleFail = await readJsonOrNull<Record<string, unknown>>(
-    resolve(REPO_ROOT, 'evidence/p1/4/local/p1-m4-example-02/result.json'),
+    resolve(REPO_ROOT, "evidence/p1/4/local/p1-m4-example-02/result.json"),
   );
   const pub = (paidFail?.publicRun ?? {}) as Record<string, unknown>;
   const rec = (pub.record ?? {}) as Record<string, unknown>;
-  const cap = (rec.capture ?? {}) as { primaryPackets?: Array<{ payloadHex?: string }> };
+  const cap = (rec.capture ?? {}) as {
+    primaryPackets?: Array<{ payloadHex?: string }>;
+  };
   const uart = (rec.uart ?? {}) as { excerpt?: string };
 
   return {
-    benchId: 'bench402-01',
+    benchId: "bench402-01",
     recipe: BLE_ADV_RECIPE,
     expectedName: BLE_ADV_EXPECTED_NAME,
     pinnedBase: PINNED_EXAMPLE_BASE,
     paidFail: {
-      jobId: paidFail?.jobId ?? 'p2-m3-live-fail-01',
-      sessionId: paidFail?.sessionId ?? '3',
-      runId: paidFail?.runId ?? '3',
-      environment: paidFail?.environment ?? 'LIVE_HARDWARE + LIVE_TESTNET',
-      outcome: pub.outcome ?? 'FAIL',
+      jobId: paidFail?.jobId ?? "p2-m3-live-fail-01",
+      sessionId: paidFail?.sessionId ?? "3",
+      runId: paidFail?.runId ?? "3",
+      environment: paidFail?.environment ?? "LIVE_HARDWARE + LIVE_TESTNET",
+      outcome: pub.outcome ?? "FAIL",
       finding: pub.finding,
-      primaryHex: cap.primaryPackets?.[0]?.payloadHex ?? '020106',
-      uartTail: typeof uart.excerpt === 'string' ? uart.excerpt.split('\n').slice(-4).join('\n') : '',
+      primaryHex: cap.primaryPackets?.[0]?.payloadHex ?? "020106",
+      uartTail:
+        typeof uart.excerpt === "string"
+          ? uart.excerpt.split("\n").slice(-4).join("\n")
+          : "",
       settlement: pub.settlement,
     },
     refundExample: {
-      jobId: refundCapture?.jobId ?? 'p2-m3-live-refund-03',
-      finding: (refundCapture?.publicRun as Record<string, unknown> | undefined)?.finding,
-      settlement: (refundCapture?.publicRun as Record<string, unknown> | undefined)?.settlement,
+      jobId: refundCapture?.jobId ?? "p2-m3-live-refund-03",
+      finding: (refundCapture?.publicRun as Record<string, unknown> | undefined)
+        ?.finding,
+      settlement: (
+        refundCapture?.publicRun as Record<string, unknown> | undefined
+      )?.settlement,
     },
     exampleBaseline: {
-      jobId: m4ExampleFail?.jobId ?? 'p1-m4-example-02',
+      jobId: m4ExampleFail?.jobId ?? "p1-m4-example-02",
       flashedSha256: m4ExampleFail?.flashedSha256,
       finding: m4ExampleFail?.finding,
     },
   };
 }
 
-async function readBodyText(request: IncomingMessage, maxBytes = 128 * 1024): Promise<string> {
+async function readBodyText(
+  request: IncomingMessage,
+  maxBytes = 128 * 1024,
+): Promise<string> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of request) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buf.byteLength;
-    if (total > maxBytes) throw Error('Request body too large');
+    if (total > maxBytes) throw Error("Request body too large");
     chunks.push(buf);
   }
-  return Buffer.concat(chunks).toString('utf8').trim();
+  return Buffer.concat(chunks).toString("utf8").trim();
 }
 
 export function createPublicMcpHandler(options: {
@@ -188,16 +155,28 @@ export function createPublicMcpHandler(options: {
   sessionTtlMs?: number;
   redactedSecrets?: string[];
 }) {
-  const sessionsDir = join(options.judgeService.storeDir, 'mcp-sessions');
+  const ajv = new Ajv2020({ strict: false });
+  const validators = new Map(
+    PUBLIC_MCP_TOOLS.map((t) => [t.name, ajv.compile(t.inputSchema)]),
+  );
+  const sessionQueues = new Map<string, Promise<unknown>>();
+  const sessionsDir = join(options.judgeService.storeDir, "mcp-sessions");
   const pinnedBase = options.pinnedBase ?? PINNED_EXAMPLE_BASE;
   const fetcher = options.fetcher ?? fetch;
   const policy: DiscoveryPolicy = { requireContracts: true, ...options.policy };
   const sessionTtlMs = options.sessionTtlMs ?? 60 * 60 * 1000;
-  const secrets = [options.buildAuthToken ?? '', ...(options.redactedSecrets ?? [])];
+  const secrets = [
+    options.buildAuthToken ?? "",
+    ...(options.redactedSecrets ?? []),
+  ];
 
-  async function loadMcpSession(id: string): Promise<PersistedMcpSession | null> {
+  async function loadMcpSession(
+    id: string,
+  ): Promise<PersistedMcpSession | null> {
     if (!/^[0-9a-f]{32}$/.test(id)) return null;
-    const rec = await readJsonOrNull<PersistedMcpSession>(join(sessionsDir, `${id}.json`));
+    const rec = await readJsonOrNull<PersistedMcpSession>(
+      join(sessionsDir, `${id}.json`),
+    );
     if (!rec || rec.closed || Date.parse(rec.expiresAt) <= Date.now()) {
       return null;
     }
@@ -216,22 +195,94 @@ export function createPublicMcpHandler(options: {
     mcpSessionId?: string,
   ) {
     if (mcpSessionId) {
-      response.setHeader('mcp-session-id', mcpSessionId);
+      response.setHeader("mcp-session-id", mcpSessionId);
     }
-    const accept = String(request.headers.accept ?? '');
-    if (accept.includes('text/event-stream') && !accept.includes('application/json')) {
-      response.setHeader('content-type', 'text/event-stream');
+    const accept = String(request.headers.accept ?? "");
+    if (
+      accept.includes("text/event-stream") &&
+      !accept.includes("application/json")
+    ) {
+      response.setHeader("content-type", "text/event-stream");
       response.writeHead(status);
       response.end(`event: message\ndata: ${JSON.stringify(payload)}\n\n`);
       return;
     }
-    response.setHeader('content-type', 'application/json');
+    response.setHeader("content-type", "application/json");
     response.writeHead(status);
     response.end(JSON.stringify(payload));
   }
 
-  async function callTool(session: PersistedMcpSession, name: string, rawArgs: Record<string, unknown>) {
-    if (name === 'get_recorded_evidence') {
+  async function callTool(
+    session: PersistedMcpSession,
+    name: string,
+    rawArgs: Record<string, unknown>,
+  ) {
+    const validate = validators.get(name);
+    if (!validate || !validate(rawArgs))
+      throw Error("Unknown tool or invalid arguments for " + name);
+    if (
+      [
+        "get_session",
+        "close_session",
+        "claim_timeout",
+        "check_run_cap",
+      ].includes(name)
+    ) {
+      if (!session.visitorSessionId) {
+        if (name !== "get_session")
+          throw Error("No live sponsored session; hardware is offline.");
+        const structured = {
+          offlineMode: true,
+          availability: await options.judgeService.getAvailability(),
+          jobs: session.jobs ?? {},
+        };
+        return {
+          isError: false,
+          content: [{ type: "text", text: JSON.stringify(structured) }],
+          structuredContent: structured,
+        };
+      }
+      let view;
+      if (name === "close_session")
+        view = await options.judgeService.closeVisitorSession(
+          session.visitorSessionId,
+        );
+      else if (name === "claim_timeout")
+        view = await options.judgeService.claimVisitorTimeout(
+          session.visitorSessionId,
+          String(rawArgs.runId),
+        );
+      else if (name === "check_run_cap") {
+        const build = session.cachedBuilds[String(rawArgs.buildId)];
+        if (!build) throw Error("Build was not admitted in this MCP session");
+        view = await options.judgeService.checkThirdAttemptCap(
+          session.visitorSessionId,
+          {
+            image: "built",
+            build: {
+              buildId: build.buildId,
+              base: build.base,
+              diffSha256: build.diffSha256,
+            },
+            admittedSha256: build.imageSha256,
+          },
+        );
+      } else
+        view = await options.judgeService.getVisitorSession(
+          session.visitorSessionId,
+        );
+      const structured = {
+        ...view,
+        jobs: session.jobs ?? {},
+        observerPath: `/live?session=${session.visitorSessionId}`,
+      };
+      return {
+        isError: false,
+        content: [{ type: "text", text: JSON.stringify(structured) }],
+        structuredContent: structured,
+      };
+    }
+    if (name === "get_recorded_evidence") {
       const evidence = await loadReadOnlyHistoricalEvidence();
       const structured = {
         offlineMode: session.offlineMode,
@@ -239,15 +290,20 @@ export function createPublicMcpHandler(options: {
       };
       return {
         isError: false,
-        content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
         structuredContent: structured,
       };
     }
 
-    if (name === 'resolve_lab') {
-      const requestedName = typeof rawArgs.name === 'string' && rawArgs.name ? rawArgs.name : options.labName;
+    if (name === "resolve_lab") {
+      const requestedName =
+        typeof rawArgs.name === "string" && rawArgs.name
+          ? rawArgs.name
+          : options.labName;
       if (requestedName !== options.labName) {
-        throw Error(`Refusing unpinned ENS name ${requestedName}; public MCP pins ${options.labName}`);
+        throw Error(
+          `Refusing unpinned ENS name ${requestedName}; public MCP pins ${options.labName}`,
+        );
       }
       if (session.offlineMode) {
         const availability = await options.judgeService.getAvailability();
@@ -262,13 +318,26 @@ export function createPublicMcpHandler(options: {
         };
         return {
           isError: false,
-          content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+          content: [
+            { type: "text", text: JSON.stringify(structured, null, 2) },
+          ],
           structuredContent: structured,
         };
       }
-      const resolved = await resolveLab(options.labName, options.ensReader, fetcher, policy);
-      const contracts = await verifyResolvedGuardAndToken(options.chain, resolved);
-      const chainSession = await options.chain.getSession(contracts.guard, BigInt(session.signetSessionId!));
+      const resolved = await resolveLab(
+        options.labName,
+        options.ensReader,
+        fetcher,
+        policy,
+      );
+      const contracts = await verifyResolvedGuardAndToken(
+        options.chain,
+        resolved,
+      );
+      const chainSession = await options.chain.getSession(
+        contracts.guard,
+        BigInt(session.signetSessionId!),
+      );
       const structured = {
         name: resolved.name,
         origin: resolved.origin,
@@ -293,22 +362,29 @@ export function createPublicMcpHandler(options: {
       };
       return {
         isError: false,
-        content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
         structuredContent: structured,
       };
     }
 
-    if (name === 'precheck_firmware') {
+    if (name === "precheck_firmware") {
       if (session.offlineMode) {
-        throw Error('Bench host is offline; inspect get_recorded_evidence, patch locally, and rerun when online.');
+        throw Error(
+          "Bench host is offline; inspect get_recorded_evidence, patch locally, and rerun when online.",
+        );
       }
       if (!options.buildAuthToken) {
-        throw Error('Build admission token is not configured on this judge service.');
+        throw Error(
+          "Build admission token is not configured on this judge service.",
+        );
       }
-      if (typeof rawArgs.diff !== 'string') {
-        throw Error('precheck_firmware requires a string diff');
+      if (typeof rawArgs.diff !== "string") {
+        throw Error("precheck_firmware requires a string diff");
       }
-      if (rawArgs.base !== undefined && String(rawArgs.base).toLowerCase() !== pinnedBase.toLowerCase()) {
+      if (
+        rawArgs.base !== undefined &&
+        String(rawArgs.base).toLowerCase() !== pinnedBase.toLowerCase()
+      ) {
         throw Error(`base must equal pinned commit ${pinnedBase}`);
       }
       const res = await precheckFirmware({
@@ -320,7 +396,7 @@ export function createPublicMcpHandler(options: {
         policy,
         fetcher,
       });
-      if (res.status === 'ADMITTED' && res.buildId && res.imageSha256) {
+      if (res.status === "ADMITTED" && res.buildId && res.imageSha256) {
         session.cachedBuilds[res.buildId] = {
           buildId: res.buildId,
           base: res.base,
@@ -328,6 +404,20 @@ export function createPublicMcpHandler(options: {
           imageSha256: res.imageSha256,
         };
         await saveMcpSession(session);
+        if (session.visitorSessionId) {
+          const visitor = await options.judgeService.readVisitorRecord(
+            session.visitorSessionId,
+          );
+          visitor.proposedDiff = rawArgs.diff as string;
+          visitor.timeline.push({
+            id: randomUUID(),
+            at: new Date().toISOString(),
+            kind: "diff",
+            title: "Firmware admitted",
+            detail: `Build ${res.buildId}; SHA-256 ${res.imageSha256}`,
+          });
+          await options.judgeService.saveVisitorRecord(visitor);
+        }
       }
       const structured = {
         status: res.status,
@@ -338,31 +428,78 @@ export function createPublicMcpHandler(options: {
         ...(res.reason ? { reason: res.reason } : {}),
       };
       return {
-        isError: res.status === 'UNAVAILABLE',
-        content: [{ type: 'text', text: JSON.stringify(structured, null, 2) }],
+        isError: res.status === "UNAVAILABLE",
+        content: [{ type: "text", text: JSON.stringify(structured, null, 2) }],
         structuredContent: structured,
       };
     }
 
-    if (name === 'run_on_hardware') {
+    if (name === "run_on_hardware") {
       if (session.offlineMode || !session.signetSessionId) {
-        throw Error('Bench host is offline; no paid hardware run can be dispatched right now.');
+        throw Error(
+          "Bench host is offline; no paid hardware run can be dispatched right now.",
+        );
       }
-      if (typeof rawArgs.buildId !== 'string' || !rawArgs.buildId) {
-        throw Error('run_on_hardware requires buildId from precheck_firmware');
+      if (typeof rawArgs.buildId !== "string" || !rawArgs.buildId) {
+        throw Error("run_on_hardware requires buildId from precheck_firmware");
       }
       const cached = session.cachedBuilds[rawArgs.buildId];
-      const diffSha256 = typeof rawArgs.diffSha256 === 'string' ? rawArgs.diffSha256.toLowerCase() : cached?.diffSha256;
-      const imageSha256 = typeof rawArgs.imageSha256 === 'string' ? rawArgs.imageSha256.toLowerCase() : cached?.imageSha256;
-      if (!diffSha256 || !imageSha256) {
-        throw Error(`Unknown buildId ${rawArgs.buildId}; run precheck_firmware in this session first`);
+      const diffSha256 =
+        typeof rawArgs.diffSha256 === "string"
+          ? rawArgs.diffSha256.toLowerCase()
+          : cached?.diffSha256;
+      const imageSha256 =
+        typeof rawArgs.imageSha256 === "string"
+          ? rawArgs.imageSha256.toLowerCase()
+          : cached?.imageSha256;
+      if (
+        !cached ||
+        !diffSha256 ||
+        !imageSha256 ||
+        diffSha256 !== cached.diffSha256 ||
+        imageSha256 !== cached.imageSha256
+      ) {
+        throw Error(
+          `Unknown buildId ${rawArgs.buildId}; run precheck_firmware in this session first`,
+        );
       }
-      const jobId =
-        typeof rawArgs.jobId === 'string' && rawArgs.jobId
+      session.jobs ??= {};
+      const previous = session.jobs[imageSha256];
+      const requestedJob =
+        typeof rawArgs.jobId === "string" && rawArgs.jobId
           ? validateJobId(rawArgs.jobId)
-          : generateJobId().replace('p2-m2-', 'p2-mcp-');
-      if (jobId !== jobId.toLowerCase()) {
-        throw Error('jobId must be lowercase');
+          : undefined;
+      if (previous && requestedJob && previous.jobId !== requestedJob)
+        throw Error(
+          "This artifact already has a purchase; resume jobId " +
+            previous.jobId,
+        );
+      const jobId =
+        previous?.jobId ??
+        requestedJob ??
+        generateJobId().replace("p2-m2-", "p2-mcp-");
+      if (jobId !== jobId.toLowerCase()) throw Error("jobId must be lowercase");
+      const collision = Object.values(session.jobs).find(
+        (j) => j.jobId === jobId && j.buildId !== cached.buildId,
+      );
+      if (collision) throw Error("jobId is already bound to another build");
+      session.jobs[imageSha256] = { jobId, buildId: cached.buildId };
+      await saveMcpSession(session); // Durable identity precedes quotes, reservations and physical work.
+      if (session.visitorSessionId) {
+        const visitor = await options.judgeService.readVisitorRecord(
+          session.visitorSessionId,
+        );
+        visitor.workflowStatus = "running";
+        if (!visitor.timeline.some((t) => t.payload?.jobId === jobId))
+          visitor.timeline.push({
+            id: randomUUID(),
+            at: new Date().toISOString(),
+            kind: "tool",
+            title: "Hardware measurement requested",
+            detail: `Admitted build ${cached.buildId}; job ${jobId}`,
+            payload: { jobId },
+          });
+        await options.judgeService.saveVisitorRecord(visitor);
       }
 
       const res = await options.judgeService.enqueueExclusive(() =>
@@ -371,8 +508,12 @@ export function createPublicMcpHandler(options: {
           ensReader: options.ensReader,
           chain: options.chain,
           purchaseDir: session.purchaseDir,
-          image: 'built',
-          build: { buildId: validateJobId(rawArgs.buildId as string), base: pinnedBase, diffSha256 },
+          image: "built",
+          build: {
+            buildId: validateJobId(rawArgs.buildId as string),
+            base: pinnedBase,
+            diffSha256,
+          },
           admittedSha256: imageSha256,
           jobId,
           sessionId: BigInt(session.signetSessionId!),
@@ -383,7 +524,7 @@ export function createPublicMcpHandler(options: {
       );
       return {
         isError: false,
-        content: [{ type: 'text', text: JSON.stringify(res, null, 2) }],
+        content: [{ type: "text", text: JSON.stringify(res, null, 2) }],
         structuredContent: res,
       };
     }
@@ -391,70 +532,104 @@ export function createPublicMcpHandler(options: {
     throw Error(`Unknown tool ${name}`);
   }
 
-  return async function handleMcp(request: IncomingMessage, response: ServerResponse): Promise<void> {
-    const rawHeader = request.headers['mcp-session-id'];
-    const sessionHeader = typeof rawHeader === 'string' ? rawHeader.trim() : '';
+  return async function handleMcp(
+    request: IncomingMessage,
+    response: ServerResponse,
+  ): Promise<void> {
+    const rawHeader = request.headers["mcp-session-id"];
+    const sessionHeader = typeof rawHeader === "string" ? rawHeader.trim() : "";
 
-    if (request.method === 'DELETE') {
+    if (request.method === "DELETE") {
       if (!sessionHeader) {
-        writeRpcResponse(request, response, 400, { error: 'Missing Mcp-Session-Id header' });
+        writeRpcResponse(request, response, 400, {
+          error: "Missing Mcp-Session-Id header",
+        });
         return;
       }
       const session = await loadMcpSession(sessionHeader);
       if (!session) {
-        writeRpcResponse(request, response, 404, { error: 'Unknown or expired MCP session' });
+        writeRpcResponse(request, response, 404, {
+          error: "Unknown or expired MCP session",
+        });
         return;
       }
       session.closed = true;
       await saveMcpSession(session);
-      writeRpcResponse(request, response, 200, { ok: true, closed: true }, sessionHeader);
+      writeRpcResponse(
+        request,
+        response,
+        200,
+        { ok: true, closed: true },
+        sessionHeader,
+      );
       return;
     }
 
-    if (request.method === 'GET') {
+    if (request.method === "GET") {
       if (!sessionHeader) {
-        writeRpcResponse(request, response, 400, { error: 'Missing Mcp-Session-Id header' });
+        writeRpcResponse(request, response, 400, {
+          error: "Missing Mcp-Session-Id header",
+        });
         return;
       }
       const session = await loadMcpSession(sessionHeader);
       if (!session) {
-        writeRpcResponse(request, response, 404, { error: 'Unknown or expired MCP session' });
+        writeRpcResponse(request, response, 404, {
+          error: "Unknown or expired MCP session",
+        });
         return;
       }
-      response.setHeader('content-type', 'text/event-stream');
-      response.setHeader('mcp-session-id', session.mcpSessionId);
+      response.setHeader("content-type", "text/event-stream");
+      response.setHeader("mcp-session-id", session.mcpSessionId);
       response.writeHead(200);
-      response.end(`event: ready\ndata: ${JSON.stringify({ mcpSessionId: session.mcpSessionId, offlineMode: session.offlineMode })}\n\n`);
+      response.end(
+        `event: ready\ndata: ${JSON.stringify({ mcpSessionId: session.mcpSessionId, offlineMode: session.offlineMode })}\n\n`,
+      );
       return;
     }
 
-    if (request.method !== 'POST') {
-      writeRpcResponse(request, response, 405, { error: 'Method not allowed' });
+    if (request.method !== "POST") {
+      writeRpcResponse(request, response, 405, { error: "Method not allowed" });
       return;
     }
 
-    let req: { jsonrpc?: string; id?: string | number | null; method?: string; params?: Record<string, unknown> };
+    let req: {
+      jsonrpc?: string;
+      id?: string | number | null;
+      method?: string;
+      params?: Record<string, unknown>;
+    };
     try {
       const bodyText = await readBodyText(request);
       req = JSON.parse(bodyText);
     } catch {
-      writeRpcResponse(request, response, 400, { jsonrpc: '2.0', id: null, error: { code: -32700, message: 'Parse error' } });
+      writeRpcResponse(request, response, 400, {
+        jsonrpc: "2.0",
+        id: null,
+        error: { code: -32700, message: "Parse error" },
+      });
       return;
     }
 
     const id = req.id ?? null;
 
-    if (req.method === 'initialize') {
-      const mcpSessionId = randomBytes(16).toString('hex');
+    if (req.method === "initialize") {
+      const mcpSessionId = randomBytes(16).toString("hex");
       const avail = await options.judgeService.getAvailability();
       let visitorSessionId: string | undefined;
       let signetSessionId: string | undefined;
-      let purchaseDir = join(options.judgeService.storeDir, 'mcp-offline', mcpSessionId);
+      let purchaseDir = join(
+        options.judgeService.storeDir,
+        "mcp-offline",
+        mcpSessionId,
+      );
       let offlineMode = false;
 
       if (avail.liveSessionsAvailable) {
         const visitor = await options.judgeService.createVisitorSession();
-        const visitorRec = await options.judgeService.readVisitorRecord(visitor.visitorSessionId);
+        const visitorRec = await options.judgeService.readVisitorRecord(
+          visitor.visitorSessionId,
+        );
         visitorSessionId = visitor.visitorSessionId;
         signetSessionId = visitor.signetSessionId;
         purchaseDir = visitorRec.purchaseDir;
@@ -481,12 +656,15 @@ export function createPublicMcpHandler(options: {
         response,
         200,
         {
-          jsonrpc: '2.0',
+          jsonrpc: "2.0",
           id,
           result: {
-            protocolVersion: typeof req.params?.protocolVersion === 'string' ? req.params.protocolVersion : '2025-03-26',
+            protocolVersion:
+              typeof req.params?.protocolVersion === "string"
+                ? req.params.protocolVersion
+                : "2025-03-26",
             capabilities: { tools: {} },
-            serverInfo: { name: 'bench402-public-mcp', version: '1.0.0' },
+            serverInfo: { name: "bench402-public-mcp", version: "1.0.0" },
           },
         },
         mcpSessionId,
@@ -496,9 +674,9 @@ export function createPublicMcpHandler(options: {
 
     if (!sessionHeader) {
       writeRpcResponse(request, response, 400, {
-        jsonrpc: '2.0',
+        jsonrpc: "2.0",
         id,
-        error: { code: -32000, message: 'Missing Mcp-Session-Id header' },
+        error: { code: -32000, message: "Missing Mcp-Session-Id header" },
       });
       return;
     }
@@ -506,39 +684,85 @@ export function createPublicMcpHandler(options: {
     const session = await loadMcpSession(sessionHeader);
     if (!session) {
       writeRpcResponse(request, response, 404, {
-        jsonrpc: '2.0',
+        jsonrpc: "2.0",
         id,
-        error: { code: -32001, message: 'Unknown or expired Mcp-Session-Id' },
+        error: { code: -32001, message: "Unknown or expired Mcp-Session-Id" },
       });
       return;
     }
 
-    if (req.method === 'notifications/initialized') {
+    if (req.method === "notifications/initialized") {
       response.writeHead(202);
       response.end();
       return;
     }
-    if (req.method === 'ping') {
-      writeRpcResponse(request, response, 200, { jsonrpc: '2.0', id, result: {} }, session.mcpSessionId);
+    if (req.method === "ping") {
+      writeRpcResponse(
+        request,
+        response,
+        200,
+        { jsonrpc: "2.0", id, result: {} },
+        session.mcpSessionId,
+      );
       return;
     }
-    if (req.method === 'tools/list') {
-      writeRpcResponse(request, response, 200, { jsonrpc: '2.0', id, result: { tools: PUBLIC_MCP_TOOLS } }, session.mcpSessionId);
+    if (req.method === "tools/list") {
+      writeRpcResponse(
+        request,
+        response,
+        200,
+        { jsonrpc: "2.0", id, result: { tools: PUBLIC_MCP_TOOLS } },
+        session.mcpSessionId,
+      );
       return;
     }
-    if (req.method === 'tools/call') {
-      const toolName = typeof req.params?.name === 'string' ? req.params.name : '';
-      const args = (req.params?.arguments && typeof req.params.arguments === 'object' ? req.params.arguments : {}) as Record<string, unknown>;
+    if (req.method === "tools/call") {
+      const toolName =
+        typeof req.params?.name === "string" ? req.params.name : "";
+      const args = (
+        req.params?.arguments && typeof req.params.arguments === "object"
+          ? req.params.arguments
+          : {}
+      ) as Record<string, unknown>;
       try {
-        const result = await callTool(session, toolName, args);
-        writeRpcResponse(request, response, 200, { jsonrpc: '2.0', id, result }, session.mcpSessionId);
-      } catch (err) {
-        const msg = sanitizeText(err instanceof Error ? err.message : String(err), secrets);
+        const previous =
+          sessionQueues.get(session.mcpSessionId) ?? Promise.resolve();
+        const task = previous
+          .catch(() => {})
+          .then(async () => {
+            const current = await loadMcpSession(session.mcpSessionId);
+            if (!current) throw Error("MCP session expired");
+            return callTool(current, toolName, args);
+          });
+        sessionQueues.set(session.mcpSessionId, task);
+        let result;
+        try {
+          result = await task;
+        } finally {
+          if (sessionQueues.get(session.mcpSessionId) === task)
+            sessionQueues.delete(session.mcpSessionId);
+        }
         writeRpcResponse(
           request,
           response,
           200,
-          { jsonrpc: '2.0', id, result: { isError: true, content: [{ type: 'text', text: msg }] } },
+          { jsonrpc: "2.0", id, result },
+          session.mcpSessionId,
+        );
+      } catch (err) {
+        const msg = sanitizeText(
+          err instanceof Error ? err.message : String(err),
+          secrets,
+        );
+        writeRpcResponse(
+          request,
+          response,
+          200,
+          {
+            jsonrpc: "2.0",
+            id,
+            result: { isError: true, content: [{ type: "text", text: msg }] },
+          },
           session.mcpSessionId,
         );
       }
@@ -549,7 +773,11 @@ export function createPublicMcpHandler(options: {
       request,
       response,
       400,
-      { jsonrpc: '2.0', id, error: { code: -32601, message: `Method not found: ${req.method}` } },
+      {
+        jsonrpc: "2.0",
+        id,
+        error: { code: -32601, message: `Method not found: ${req.method}` },
+      },
       session.mcpSessionId,
     );
   };

@@ -37,3 +37,23 @@ After each working milestone, commit the implementation and its smallest reprodu
 - [ ] Submit a working live ENS demo and a Tachi Signet contract with an end-to-end run. Record a 2–4 minute video and describe each partner integration and developer experience separately. Keep the bench reachable for asynchronous judging.
 
 [Official prize requirements](https://ethglobal.com/events/agenticmarkets/prizes) · [Event submission guidance](https://ethglobal.com/events/agenticmarkets/info/details)
+
+
+## Local website and own-agent MCP
+
+```bash
+npm --prefix site ci
+npm --prefix site run dev -- --host 127.0.0.1 --port 5173
+```
+
+Open http://127.0.0.1:5173. Home, Simulator and Docs need no credentials. Live uses the judge's own coding agent; no hosted Gemini runner or API key is required. Put public `VITE_JUDGE_SERVICE_URL=http://127.0.0.1:4030` and `VITE_CHALLENGE_REPO_URL=https://github.com/kronzter/Bench402` in `site/.env.local`, then restart Vite. `/docs` contains connection commands and the full buyer prompt; `/agent-guide.txt` publishes the same instructions and exact MCP schemas.
+
+Start the persistent MCP/observer backend from another terminal, with existing operator configuration:
+
+```bash
+cd server
+npm ci
+node --env-file=../.env --import tsx src/judge-cli.ts
+```
+
+Required backend configuration: `BUYER_SIGNER_FILE`, `BUYER_EVM_ADDRESS`, `LAB_NAME=bench402.eth`, working Sepolia RPC for ENS discovery, deployed guard/token/payee policy and `BENCH402_BUILD_AUTH_TOKEN` matching the remote bench host. Keys stay in restricted files outside the repository. Sponsor funding and test sats are required for physical runs; the lab host/build service and settlement worker must be online. Configure `JUDGE_ALLOWED_ORIGIN` to the frontend origin and `JUDGE_MAX_SPONSORED_SESSIONS` to the event allowance. See [.env.example](.env.example) and [redesign verification](evidence/p2/5/redesign.md).
