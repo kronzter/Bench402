@@ -732,12 +732,6 @@ export function createLabRunsService(options: {
     }
 
     if (!simulationOnly) {
-      if (await options.benchJobs.isDispatchActive?.()) {
-        return {
-          status: 503,
-          body: { error: 'Bench is BUSY' },
-        };
-      }
       const healthOutcome = await options.benchJobs.health();
       if (healthOutcome.kind !== 'ok' || healthOutcome.status !== 'READY') {
         return {
