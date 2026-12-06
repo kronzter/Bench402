@@ -100,3 +100,20 @@
 
 - **AI assistance (`AGENTS.md` rule 7):** Antigravity agent scaffolded `site/` (Vite/React/TS/Vitest/Playwright), implemented the schema-validated `publicData.ts` evidence boundary, BLE primary payload simulator, recorded run inspector, P2 judge service (`judge-service.ts`), challenge checkout isolation (`challenge-checkout.ts`), headless Gemini agent (`browser-agent.ts`), Streamable HTTP MCP (`public-mcp.ts`), Live Bench / BYOA panels, and verified local tests.
 - **Human verification:** Pending external-browser, live Signet, live hardware, and Foundry verification by `arnav` (P2) and `harsh` / `@kronzter` (P1).
+
+### Drill 1 — Post-reserve `INFRA_ERROR` refund & recovery (`LIVE_HARDWARE + LIVE_TESTNET`)
+
+- **Artifact:** `evidence/p2/5/drill-1-refund.json`
+- **Session / Run / Job:** `Session 9`, `Run 7`, `p2-m5-refund-3f92aee3-0569-45cb-9de6-24bfb20a3e71` (`buggy` approved `sha256: 517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c`)
+- **Quote / Reserve (`buyer`):**
+  - `openSession(9)`: `a33d4295f840590c1b50a4a993da9b6a61bd48934131faf97b8c78e8617b20df` (`60000`)
+  - `reserve(7)`: `ecac416882d43230c5a236729fba395cdd569b9b7836e475b56c75271fa4e8f4` (`quoteHash: 0x5b287d8c5fea452e1b5c4fed5ca692b81ba245a4bb59784173080d28554c9224`, `leaseDeadline: 1796559125`)
+- **Injected Fault (`Board B` unplugged post-reserve):**
+  - `POST /runs` accepted `202 running`; bench run terminated `INFRA_ERROR / SCANNER_UNAVAILABLE` (`bridge 1E368FA5... found on no port`)
+  - `GET https://bench402.kronzter.dev/health` observed `runnerStatus: "UNAVAILABLE"`, `availability: "Offline"` (`2026-12-06T12:12:24.872Z`)
+- **On-Chain Refund & Close (`lab:worker` + `buyer`):**
+  - `refund(7, reasonHash)` committed: `b9fcdfc588be063b8d55da208219c6bbd52405a7f9c768e036700e918ff87f2c` (`reasonHash: 0x8b87427ea8836d1fdb6f9a4ffd8b17494261e076d9ca66537833a54c0d2ced58`, `runStatus: 3` / `REFUNDED`)
+  - Pre-close check: `buyer: 260000` (`+20000` direct refund), `lab: 60000`, `guard: 40000`, `Session 9.available: 40000`, `runCount: 1`, `liveReservations: 0`
+  - `closeSession(9)` committed: `7d4fcc7215bea0cb31dd0e91d41db7cca1bb23c2779f0c4039962c16f6e211fe` (`returnedAmount: 40000`, `closed: true`)
+  - Post-close Signet balances: `buyer: 300000`, `lab: 60000`, `guard: 0`
+- **Recovery Verified:** After Board B reconnected, `GET https://bench402.kronzter.dev/health` returned `READY` (`Available`, `2026-12-06T12:13:05.859Z`) and `GET https://judge.kronzter.dev/api/availability` returned `Available` (`sponsorRemainingSessions: 3`).
