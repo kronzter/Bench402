@@ -127,7 +127,7 @@ Template:
 
 ## D-P2-014 · Additive build/count schema, D-P1-009 scope, authenticated /builds, simulation-only cap quote, and stdio MCP
 
-- Date / status: 2026-12-06 · PROPOSED (awaiting P1 schema signoff on `schema/bench-v1.schema.json` + `D-P1-009` and Windows `.env` deployment before live buyer builds; locally verified in `server` + Anvil)
+- Date / status: 2026-12-06 · AGREED for the schema (P1 signed off `schema/bench-v1.schema.json` and D-P1-009 on 2026-12-06: all 30 P1 records validate, and an empty PDU is valid only under ADV_PAYLOAD_MALFORMED, matching `adv.py`). The build token on the Windows host is still pending
 - Plan says: Validate additive `build`/`count` schema branches in both languages, accept pinned base `8354774b399a10b85958f195bffe9b5774083665` and bounded LF root-relative diffs over authenticated HTTPS, quote `ADMITTED` builds only, expose `resolve_lab`/`precheck_firmware`/`run_on_hardware` over stdio MCP, and obtain a simulation-only 402 quote for the 3rd-attempt `RunCapExceeded()` proof while preserving ordinary 409/client refusals.
 - We do instead:
   - **Schema (`schema/bench-v1.schema.json`, `server/src/bench-record.ts`):** Add additive `build` (`ADMITTED`/`REJECTED`/`UNAVAILABLE`) and `count` branches validated in both Ajv 2020-12 and Python `verify.py` against all M1A/M2/M4 P1 records. Agree to `D-P1-009` scoped specifically to `FAIL / ADV_PAYLOAD_MALFORMED` (empty `payloadHex: ""` allowed only there; `PASS` and other `FAIL` codes still require non-empty `payloadHex`, and `ADV_NOT_SEEN` still requires `primaryPackets: []`).

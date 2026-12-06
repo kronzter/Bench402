@@ -79,7 +79,7 @@ Template:
 
 ## D-P1-009 · Empty advertising payload cannot be recorded in bench v1
 
-- Date / status: 2026-12-05 · PROPOSED (schema change needs P2 agreement; not adopted)
+- Date / status: 2026-12-05 · AGREED (adopted by P2 in D-P2-014, scoped to FAIL / ADV_PAYLOAD_MALFORMED; P1 signed off the schema 2026-12-06)
 - Plan says: bench v1 `primaryPackets[].payloadHex` must match `^(?:[a-fA-F0-9]{2})+$` (at least one byte).
 - We do instead: Nothing yet. The decoder classifies a zero-length primary payload as FAIL / ADV_PAYLOAD_MALFORMED, but the resulting record carries `payloadHex: ""` and fails the schema. The approved demo images cannot produce it, so the MVP bench cannot hit this case. Proposal: relax the pattern to `^(?:[a-fA-F0-9]{2})*$` in a v1.1 schema when buyer-built images are admitted (milestone 4).
 - Why: Found in code review of milestone 2. A buyer firmware that advertises nothing but an empty PDU is a genuine buyer fault and should be paid as FAIL, not refunded.
