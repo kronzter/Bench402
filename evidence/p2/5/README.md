@@ -79,6 +79,23 @@
 
 ---
 
+## Live Lease-Timeout Drill (`Session 8`, `Run 6`, `2026-12-06`, `LIVE_TESTNET`)
+
+- **Purpose:** Prove a buyer reclaims escrowed funds after the `240 s` `leaseDeadline` when a reservation is abandoned, and is blocked before expiry and from closing with a live reservation. Zero hardware runs or `X-PAYMENT` retries occurred.
+- **Session & Reservation (`Session 8`, `Run 6`, `p2-m5-timeout-ccee84f9-7c4d-41d9-b1e5-ea5b3ca3c2a4`):**
+  - `openSession(8)`: [`48bb1773ec87edd663338e9ae73d2bec2b8e67da1064a2bf5954caabe442278c`](https://signet.tachibtcscan.com/tx/48bb1773ec87edd663338e9ae73d2bec2b8e67da1064a2bf5954caabe442278c) (`60,000` atomic `TestUSD`)
+  - `reserve(6)`: [`5cc68cb74afcd434a2440a68fc2f252563f8368d5436bb0cc89ae43661b80a17`](https://signet.tachibtcscan.com/tx/5cc68cb74afcd434a2440a68fc2f252563f8368d5436bb0cc89ae43661b80a17) (`reserveChainTime: 1796557830`, `leaseDeadline: 1796558070`)
+- **Pre-expiry & live-reservation refusals:**
+  - `claimTimeout(6)` before deadline refused: `Lease not expired yet: chainTime=1796557836 < leaseDeadline=1796558070`
+  - `closeSession(8)` while reserved refused: `Session 8 still has 1 live reservation(s)`
+- **Post-expiry recovery (`latest_block_time: 1796558108 > 1796558070`):**
+  - `claimTimeout(6)`: [`b7716c60781532ae12a1dbf5fcb4633fe7d26221884a0a682f2924ea125cb4c4`](https://signet.tachibtcscan.com/tx/b7716c60781532ae12a1dbf5fcb4633fe7d26221884a0a682f2924ea125cb4c4) (`RunTimedOut`, `finalStatus: 4`, `+20,000` returned directly to `buyer`, `runCount: 1` consumed)
+  - `closeSession(8)`: [`aa20c7ce8de7f1f5e1fc7b3b8ef948752f54af710e677e925f66c2f6a2191926`](https://signet.tachibtcscan.com/tx/aa20c7ce8de7f1f5e1fc7b3b8ef948752f54af710e677e925f66c2f6a2191926) (`SessionClosedEvent`, `returnedAmount: 40000`, `closed: true`)
+  - Post-close Signet balances: `buyer: 300,000`, `lab: 60,000`, `guard: 0` · [drill-2-timeout.json](drill-2-timeout.json)
+- **Site replay published:** `paidReplayComplete: true` (`0b28025`) with Session 7 joined evidence and [P1 M4 count/pair checks](../../p1/4/README.md). Remaining M5 checks: post-reserve `INFRA_ERROR` refund drill, external MCP/mobile checks, 2–4 min video, and final README/tracker/handover closeout.
+
+---
+
 ## AI Assistance & Human Verification
 
 - **AI assistance (`AGENTS.md` rule 7):** Antigravity agent scaffolded `site/` (Vite/React/TS/Vitest/Playwright), implemented the schema-validated `publicData.ts` evidence boundary, BLE primary payload simulator, recorded run inspector, P2 judge service (`judge-service.ts`), challenge checkout isolation (`challenge-checkout.ts`), headless Gemini agent (`browser-agent.ts`), Streamable HTTP MCP (`public-mcp.ts`), Live Bench / BYOA panels, and verified local tests.
