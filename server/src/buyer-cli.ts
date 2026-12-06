@@ -1,9 +1,10 @@
-// Buyer CLI: shares purchase, status, timeout, and close functions with buyer.ts.
+// Buyer CLI: shares purchase, precheck, simulation, status, timeout, and close functions with buyer.ts.
+import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { readEnsProfileRecords, resolveLab } from './discovery.ts';
 import { ensClient } from './ens-client.ts';
-import { assertImageSelection, REPO_ROOT, type ImageSelection } from './bench-record.ts';
+import { PINNED_EXAMPLE_BASE, assertImageSelection, REPO_ROOT, type BuiltBuildRef, type RunImageSelection } from './bench-record.ts';
 import { client as signetClient } from './signet.ts';
 import { loadSignerFromFile } from './signet-tx.ts';
 import {
@@ -13,6 +14,8 @@ import {
   buyHardwareRun,
   createSignetBuyerChain,
   openBoundedBuyerSession,
+  precheckFirmware,
+  simulateThirdAttemptCap,
   verifyResolvedGuardAndToken,
 } from './buyer.ts';
 
@@ -20,8 +23,10 @@ function usage(): never {
   console.error(
     'Usage:\n' +
       '  buyer-cli resolve <ens-name>\n' +
+      '  buyer-cli precheck-firmware --name <ens-name> [--base <commit>] (--diff <patch-file> | --empty)\n' +
       '  buyer-cli open-session --name <ens-name> [--ttl <seconds>] [--allow-offline]\n' +
-      '  buyer-cli buy --name <ens-name> --image <buggy|fixed> [--job <id>] [--session <id>] [--no-wait]\n' +
+      '  buyer-cli buy --name <ens-name> --image <buggy|fixed|built> [--build-id <id> --base <commit> --diff-sha256 <hex> --digest <sha256>] [--job <id>] [--session <id>] [--no-wait]\n' +
+      '  buyer-cli simulate-cap --name <ens-name> --session <id> --image <buggy|fixed|built> [--build-id <id> --base <commit> --diff-sha256 <hex> --digest <sha256>] [--job <id>]\n' +
       '  buyer-cli status --name <ens-name> [--job <id>] [--session <id>] [--run <id>]\n' +
       '  buyer-cli claim-timeout --name <ens-name> --run <id>\n' +
       '  buyer-cli close-session --name <ens-name> --session <id>',
@@ -35,7 +40,7 @@ function parseFlags(argv: string[]) {
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (!flag.startsWith('--')) usage();
-    if (flag === '--no-wait' || flag === '--allow-offline') {
+    if (flag === '--no-wait' || flag === '--allow-offline' || flag === '--empty') {
       bools.add(flag);
       continue;
     }
@@ -44,6 +49,31 @@ function parseFlags(argv: string[]) {
     i += 1;
   }
   return { flags, bools };
+}
+
+function parseRunImageArgs(flags: Map<string, string>): {
+  image: RunImageSelection;
+  build?: BuiltBuildRef;
+  admittedSha256?: string;
+} {
+  const imageRaw = flags.get('--image');
+  if (!imageRaw) usage();
+  if (imageRaw === 'built') {
+    const buildId = flags.get('--build-id');
+    const base = flags.get('--base') ?? PINNED_EXAMPLE_BASE;
+    const diffSha256 = flags.get('--diff-sha256');
+    const digest = flags.get('--digest');
+    if (!buildId || !diffSha256 || !digest) {
+      throw Error('--image built requires --build-id, --diff-sha256, and --digest (plus optional --base)');
+    }
+    return {
+      image: 'built',
+      build: { buildId, base, diffSha256 },
+      admittedSha256: digest,
+    };
+  }
+  assertImageSelection(imageRaw);
+  return { image: imageRaw };
 }
 
 async function makeSignetBuyerChain() {
@@ -73,6 +103,26 @@ export async function runBuyerCli(argv: string[]): Promise<number> {
 
   const { flags, bools } = parseFlags(rest);
   const name = flags.get('--name') ?? process.env.LAB_NAME ?? 'bench402.eth';
+
+  if (cmd === 'precheck-firmware') {
+    const buildAuthToken = process.env.BENCH402_BUILD_AUTH_TOKEN;
+    if (!buildAuthToken) throw Error('Set BENCH402_BUILD_AUTH_TOKEN locally');
+    const diffPath = flags.get('--diff');
+    const empty = bools.has('--empty');
+    if (empty === Boolean(diffPath)) usage();
+    const diff = empty ? '' : await readFile(diffPath!, 'utf8');
+    const base = flags.get('--base');
+    const res = await precheckFirmware({
+      name,
+      ensReader: ec,
+      diff,
+      base,
+      buildAuthToken,
+    });
+    console.log(JSON.stringify(res, null, 2));
+    return 0;
+  }
+
   const chain = await makeSignetBuyerChain();
 
   if (cmd === 'open-session') {
@@ -97,10 +147,7 @@ export async function runBuyerCli(argv: string[]): Promise<number> {
   }
 
   if (cmd === 'buy') {
-    const imageRaw = flags.get('--image');
-    if (!imageRaw) usage();
-    assertImageSelection(imageRaw);
-    const image: ImageSelection = imageRaw;
+    const { image, build, admittedSha256 } = parseRunImageArgs(flags);
     const jobId = flags.get('--job');
     const sessionRaw = flags.get('--session');
     const sessionId = sessionRaw ? BigInt(sessionRaw) : undefined;
@@ -111,9 +158,30 @@ export async function runBuyerCli(argv: string[]): Promise<number> {
       chain,
       purchaseDir,
       image,
+      build,
+      admittedSha256,
       jobId,
       sessionId,
       wait: !bools.has('--no-wait'),
+    });
+    console.log(JSON.stringify(res, null, 2));
+    return 0;
+  }
+
+  if (cmd === 'simulate-cap') {
+    const sessionRaw = flags.get('--session');
+    if (!sessionRaw) usage();
+    const { image, build, admittedSha256 } = parseRunImageArgs(flags);
+    const jobId = flags.get('--job');
+    const res = await simulateThirdAttemptCap({
+      name,
+      ensReader: ec,
+      chain,
+      sessionId: BigInt(sessionRaw),
+      image,
+      build,
+      admittedSha256,
+      jobId,
     });
     console.log(JSON.stringify(res, null, 2));
     return 0;

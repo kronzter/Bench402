@@ -13,6 +13,8 @@ import {
   buyerCloseSession,
   buyerStatus,
   buyHardwareRun,
+  precheckFirmware,
+  simulateThirdAttemptCap,
   type BuyerChainAdapter,
 } from '../src/buyer.ts';
 import { health } from '../src/status.ts';
@@ -91,6 +93,16 @@ function makeFakeChain(opts?: { guardLab?: Address; guardToken?: Address; decima
     },
     claimTimeout: async () => ({ hash: '0x' + '44'.repeat(32) }),
     closeSession: async () => ({ hash: '0x' + '55'.repeat(32), returnedAmount: 60_000n }),
+    simulateReserve: async (guard, _quote) => ({
+      to: guard,
+      from: BUYER,
+      calldata: '0x1234' as Hex,
+      height: 2100400,
+      blockTime: 1796532000n,
+      status: 0 as const,
+      returnData: '0xcd270357' as Hex,
+      decodedError: 'RunCapExceeded',
+    }),
   };
   return { adapter, calls };
 }
@@ -471,4 +483,200 @@ test('buyerClaimTimeout and buyerCloseSession work when lab HTTP /health returns
 
   const closed = await buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 3n, fetcher: offlineFetcher });
   assert.equal(closed.returnedAmount, '40000');
+});
+
+test('precheckFirmware retries transient UNAVAILABLE, returns REJECTED cleanly, and built buyHardwareRun + simulateThirdAttemptCap enforce bindings', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'bench402-buyer-m4-'));
+  try {
+    const pinnedBase = '8354774b399a10b85958f195bffe9b5774083665';
+    const builtSha = 'e'.repeat(64);
+    const diffSha = 'f'.repeat(64);
+    const buildId = 'build-8354774b399a-ffffffffffffffff';
+    let buildAttempts = 0;
+
+    const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
+      const url = String(input);
+      if (url.endsWith('/health')) return Response.json({ ...health, hardwareDispatchAvailable: true });
+      if (url.endsWith('/builds') && init?.method === 'POST') {
+        const headers = new Headers(init.headers);
+        assert.equal(headers.get('authorization'), 'Bearer build-secret');
+        const body = JSON.parse(String(init.body)) as { base: string; diff: string };
+        buildAttempts += 1;
+        if (body.diff === 'reject-me') {
+          return new Response(
+            JSON.stringify({
+              buildId,
+              base: body.base,
+              diffSha256: diffSha,
+              status: 'REJECTED',
+              reason: { code: 'DIFF_POLICY', detail: 'bad diff' },
+            }),
+            { status: 422 },
+          );
+        }
+        if (buildAttempts === 1) {
+          return new Response(
+            JSON.stringify({
+              buildId,
+              base: body.base,
+              diffSha256: diffSha,
+              status: 'UNAVAILABLE',
+              reason: { code: 'BUILD_BUSY', detail: 'busy' },
+            }),
+            { status: 503 },
+          );
+        }
+        return Response.json({
+          buildId,
+          base: body.base,
+          diffSha256: diffSha,
+          status: 'ADMITTED',
+          imageSha256: builtSha,
+        });
+      }
+      if (url.endsWith('/runs') && init?.method === 'POST') {
+        const headers = new Headers(init.headers);
+        if (!headers.get('x-payment')) {
+          const body = JSON.parse(String(init.body)) as {
+            jobId: string;
+            sessionId: string;
+            image: string;
+            buildId?: string;
+            simulationOnly?: boolean;
+          };
+          assert.equal(body.image, 'built');
+          assert.equal(body.buildId, buildId);
+          const built = buildBleAdvQuote({
+            chainId: CHAIN_ID,
+            guard: GUARD,
+            quoteId: `0x${'aa'.repeat(32)}`,
+            sessionId: BigInt(body.sessionId),
+            buyer: BUYER,
+            jobId: body.jobId,
+            firmwareSha256: builtSha,
+            expiresAt: 1796503120n,
+            payee: LAB,
+          });
+          return new Response(
+            JSON.stringify(
+              build402Envelope({
+                source: 'hardware',
+                resource: 'https://bench402.kronzter.dev/runs',
+                token: TOKEN,
+                guard: GUARD,
+                chainId: CHAIN_ID,
+                jobId: body.jobId,
+                firmwareSha256: builtSha,
+                quote: built.quote,
+                quoteHash: built.quoteHash,
+              }),
+            ),
+            { status: 402 },
+          );
+        }
+        return Response.json({ jobId: 'p2-m4-built-buy-01', status: 'running', reservation: { runId: '1' } }, { status: 202 });
+      }
+      if (url.endsWith('/runs/p2-m4-built-buy-01')) {
+        return Response.json({ jobId: 'p2-m4-built-buy-01', status: 'completed', outcome: 'PASS' });
+      }
+      throw Error(`Unexpected fetch ${url}`);
+    }) as typeof fetch;
+
+    const ensReader = makeEnsReader();
+    const rej = await precheckFirmware({
+      name: 'bench402.eth',
+      ensReader,
+      base: pinnedBase,
+      diff: 'reject-me',
+      buildAuthToken: 'build-secret',
+      fetcher,
+      retryDelayMs: 1,
+    });
+    assert.equal(rej.status, 'REJECTED');
+    assert.equal(rej.reason?.code, 'DIFF_POLICY');
+
+    buildAttempts = 0;
+    const adm = await precheckFirmware({
+      name: 'bench402.eth',
+      ensReader,
+      base: pinnedBase,
+      diff: '',
+      buildAuthToken: 'build-secret',
+      fetcher,
+      retryUnavailableAttempts: 2,
+      retryDelayMs: 1,
+    });
+    assert.equal(adm.status, 'ADMITTED');
+    assert.equal(adm.imageSha256, builtSha);
+    assert.equal(buildAttempts, 2);
+
+    const { adapter, calls } = makeFakeChain();
+    const runRes = await buyHardwareRun({
+      name: 'bench402.eth',
+      ensReader,
+      chain: adapter,
+      purchaseDir: join(dir, 'purchases'),
+      image: 'built',
+      build: { buildId, base: pinnedBase, diffSha256: diffSha },
+      admittedSha256: builtSha,
+      jobId: 'p2-m4-built-buy-01',
+      sessionId: 1n,
+      fetcher,
+      pollIntervalMs: 1,
+    });
+    assert.equal(runRes.runId, '1');
+    assert.equal(calls.filter(c => c.startsWith('reserve:')).length, 1);
+
+    // 3rd attempt cap simulation requires runCount >= 2 and exact RunCapExceeded() revert data (0xcd270357)
+    adapter.getSession = async () => ({
+      buyer: BUYER,
+      available: 20_000n,
+      expiresAt: 1796506600n,
+      runCount: 2,
+      liveReservations: 0,
+      closed: false,
+    });
+    const capProof = await simulateThirdAttemptCap({
+      name: 'bench402.eth',
+      ensReader,
+      chain: adapter,
+      sessionId: 1n,
+      image: 'built',
+      build: { buildId, base: pinnedBase, diffSha256: diffSha },
+      admittedSha256: builtSha,
+      jobId: 'p2-m4-cap-sim-01',
+      fetcher,
+    });
+    assert.equal(capProof.decodedError, 'RunCapExceeded');
+    assert.equal(capProof.returnData, '0xcd270357');
+    assert.equal(calls.filter(c => c.startsWith('reserve:')).length, 1); // no broadcast!
+
+    // Wrong revert selector must be rejected
+    adapter.simulateReserve = async guard => ({
+      to: guard,
+      from: BUYER,
+      calldata: '0x1234' as Hex,
+      height: 2100400,
+      blockTime: 1796532000n,
+      status: 0 as const,
+      returnData: '0xdeadbeef' as Hex,
+      decodedError: 'OtherError',
+    });
+    await assert.rejects(
+      simulateThirdAttemptCap({
+        name: 'bench402.eth',
+        ensReader,
+        chain: adapter,
+        sessionId: 1n,
+        image: 'built',
+        build: { buildId, base: pinnedBase, diffSha256: diffSha },
+        admittedSha256: builtSha,
+        jobId: 'p2-m4-cap-sim-bad',
+        fetcher,
+      }),
+      /RunCapExceeded/,
+    );
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
