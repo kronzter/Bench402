@@ -53,6 +53,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       hardwareDispatchAvailable: true,
       workerAuthToken: process.env.BENCH402_WORKER_AUTH_TOKEN || undefined,
       buildAuthToken: process.env.BENCH402_BUILD_AUTH_TOKEN || undefined,
+      checkRunnerHealth: async () => {
+        const res = await benchJobs.health();
+        const checkedAt = new Date().toISOString();
+        if (res.kind === 'ok') {
+          return { status: res.status, checkedAt };
+        }
+        throw Error(res.reason);
+      },
     }).listen(port, host, () => {
       console.log(`bench402 lab server (${mode} mode, ${SIGNET_RPC}) listening on ${host}:${port}`);
     });
