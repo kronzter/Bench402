@@ -17,6 +17,7 @@
     "test": "node --import tsx --test test/*.test.ts",
     "ens:resolve": "node --import tsx src/ens-resolve.ts",
     "ens:publish": "node --import tsx src/ens-publish.ts",
+    "ens:connect": "node --import tsx src/ens-connect.ts",
     "ens:verify-receipt": "node --import tsx src/ens-verify-receipt.ts",
     "signet:deploy": "node --import tsx src/signet-write.ts deploy",
     "signet:estimate-guard": "node --import tsx src/signet-write.ts estimate-guard",
