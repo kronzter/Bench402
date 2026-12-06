@@ -4,6 +4,23 @@
 
 [Overview](../../README.md) · [Whitepaper](../../whitepaper.md) · [Purchase protocol](protocol.md)
 
+## Qualification requirements
+
+Reviewed December 6, 2026 against the [official Agentic Markets Tachi prize brief](https://ethglobal.com/events/agenticmarkets/prizes#tachi) and [Tachi EVM guide](https://docs.tachibtc.com/evm/). The brief asks for a deployed Signet contract and a working end-to-end agent flow, plus these four submission requirements:
+
+| Requirement | Evidence and status |
+| --- | --- |
+| Public repo with setup instructions and a short full-flow video | [Public source](https://github.com/kronzter/bench402), [buyer setup](../../README.md#try-it-with-your-agent), [local checks](../../README.md#build-and-verify-locally), [operator setup](../developer-workflow.md#local-website-and-own-agent-mcp). **Video URL pending; this requirement is incomplete.** |
+| Contracts on Tachi Bitcoin Signet and successful explorer transactions | Addresses and deployment links in [Deployment](#deployment); reserve, settle, close, refund and timeout links below |
+| README explains autonomous behavior, Tachi use and mocked/offchain work | [Explicit README disclosure](../../README.md#agent-autonomy-tachi-and-offchain-work) |
+| Short security note covering custody, spending controls, trusted services and limitations | [README security note](../../README.md#security-note), checked against the guard, buyer toolkit and signer implementation |
+
+The saved records support the historical paid hardware flow. They do not replace the required video or a fresh service-availability check. Publish the documentation changes to the public repository before submission. AI assistance: Codex performed this documentation audit; human review of the edits and final submission remains pending.
+
+### Demo recording still required
+
+Publish a 2–4 minute recording and link it from this section and the README checklist. Show the buyer prompt and live ENS lookup, the HTTP 402 quote and committed reservation, the physical baseline FAIL, the agent's source edit and distinct build hash, and the paid PASS from the same recipe. Finish with the third-reservation simulation and unchanged two-run bench count, and open the successful Signet explorer links. Label any trimmed waits, prepared repair, replay or simulator footage. The existing [Session 7 evidence](../../evidence/p2/5/README.md) supplies the run references; it is not itself a video.
+
 ## Why the agent needs it
 
 A remote hardware job has a price, a duration and a failure boundary. The buyer needs to pay for a valid observation, recover funds when the lab fails, and stay within the agreed budget. Tachi hosts the Solidity contracts that enforce those terms while the ESP32 bench performs the work.
@@ -45,8 +62,8 @@ Separate drills show the two recovery paths. Disconnecting the scanner after res
 | Item | Recorded value |
 | --- | --- |
 | Network | `tachi-signet-1`, EVM chain ID `1413695561` |
-| TestUSD | `0x1a5bb9e9a5bbafc2798252174244488252ec132e` |
-| SessionGuard | `0xef65be3595288ea84e261c83da91c860bc411094` |
+| TestUSD | `0x1a5bb9e9a5bbafc2798252174244488252ec132e` · [successful deployment](https://signet.tachibtcscan.com/tx/b1f362fc12cbe0e1276779fe7f7c3677a349c322327c411e7d8bf62a59ce4126) |
+| SessionGuard | `0xef65be3595288ea84e261c83da91c860bc411094` · [successful deployment](https://signet.tachibtcscan.com/tx/d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86) |
 | Lab payee | `0x588311914d94e9dbef6e4d63961899ac8804dd37` |
 | Buyer | `0x791dac27b928c6e5d44aed88e1e47521a16f1eb4` |
 | Guard deployment gas | 823,076, recorded in the Signet deployment receipt |
@@ -63,6 +80,8 @@ Funding was the main onboarding difficulty reported by the team. Faucet BTC appe
 A useful onboarding improvement would be a guided path from faucet funding through vault state to spendable VTXO gas and the first contract deployment. Displaying the vault balance and spendable gas side by side would clarify which stage remains. Once funded, inspectable receipts supported the complete reservation, settlement and recovery flow.
 
 ## Trust and remaining work
+
+Agent reasoning, builds, hardware execution and evidence storage run offchain; ENS discovery is on Sepolia. TestUSD is a mintable demo asset, the simulator is synthetic, and the previous-run viewer is recorded evidence. The public sponsor wallet is operated by the team. See the [README disclosures](../../README.md#agent-autonomy-tachi-and-offchain-work) and [security note](../../README.md#security-note) for custody, session limits, trusted services and known limitations. Neither standard x402 compatibility nor independent hardware truth is established by this demo.
 
 The contract enforces price, payee, reservation cap, authorized settlement and terminal payment states. The operator controls the hardware and the evidence submitted with a settlement. A hash lets a reviewer compare archived bytes with the receipt. Independent confidence in the physical capture depends on the operator and instrument setup.
 

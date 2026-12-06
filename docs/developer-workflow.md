@@ -96,3 +96,18 @@ Environment is local documentation validation and replay of archived hardware re
 | `git diff --check` | Passed |
 
 The current README contains the local test commands. Recorded live results keep their original capture dates and environments in the evidence indexes.
+
+## Tachi qualification documentation audit · December 6, 2026
+
+Scope: the four requirements in the [official Tachi prize brief](https://ethglobal.com/events/agenticmarkets/prizes#tachi). Codex compared the README and Tachi writeup with the brief, pinned SDK `0.3.0`, `SessionGuard.sol`, buyer session/approval code, signer journaling and archived deployment/payment evidence. This was a documentation review and local evidence check; it did not execute hardware or submit transactions.
+
+Changes: explicit README autonomy/onchain/offchain/synthetic-data disclosure; direct Signet deployment addresses and transaction links; custody, spending, trusted-service and limitation notes; and a matching partner checklist with recording instructions. The public GitHub repository was accessible during review. No public full-flow video URL was found in the reviewed documentation, so both checklists leave that requirement open.
+
+| Command / check | Observed result |
+| --- | --- |
+| `python3 /tmp/bench402-tachi-doc-check.py` (temporary documentation validator) | 66 local links/anchors resolved across README, Tachi writeup and this workflow; code fences balanced and JSON setup snippet parsed. Both documented deployment addresses/hashes matched committed successful archived proofs. Session 7 reserve/settlement links matched successful archived receipts and opposite FAIL/PASS outcomes. |
+| `git diff --check` | Passed after the documentation edits. |
+| Official brief and public GitHub page via web lookup | Brief's four requirements confirmed; repository reported public. |
+| Fresh explorer receipt lookup via web tool | Explorer pages were inaccessible to the tool; live receipt status was not independently rechecked in this audit. |
+
+AI assistance: Codex reviewed and edited the documentation and ran local validation. Human acceptance, a published full-flow demo recording, and commit/push of these edits remain pending. Existing hardware and testnet evidence retains its original provenance; this audit adds no new live-run claim.

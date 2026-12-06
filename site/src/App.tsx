@@ -22,7 +22,7 @@ export function App() {
     return () => window.removeEventListener("popstate", pop);
   }, []);
   useEffect(() => {
-    document.title = `${page === "Home" ? "Hardware truth for coding agents" : page} · HIL402`;
+    document.title = `${page === "Home" ? "Hardware truth for coding agents" : page} · Bench402`;
   }, [page]);
   function navigate(next: Page) {
     history.pushState({}, "", next === "Home" ? "/" : `/${next.toLowerCase()}`);
@@ -59,9 +59,9 @@ export function App() {
             }}
           >
             <span className="brand-icon">
-              h<span>↗</span>
+              b<span>↗</span>
             </span>
-            HIL402<span className="brand-tag">HARDWARE, ON DEMAND</span>
+            Bench402<span className="brand-tag">HARDWARE, ON DEMAND</span>
           </a>
           <nav aria-label="Primary navigation">
             {pages.map((next) => (
@@ -277,7 +277,7 @@ export function App() {
       <footer className="footer">
         <div className="container footer-inner">
           <div className="brand">
-            HIL402{" "}
+            Bench402{" "}
             <span className="footer-tag">
               Hardware truth for coding agents.
             </span>

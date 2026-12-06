@@ -85,6 +85,39 @@ The operator-funded buyer wallet sponsors each visitor’s session. A session lo
 | ENSv2 · Sepolia | Resolve the named lab, its service profile and Tachi payee, then check quote terms against the resolved identity | [ENS integration](docs/project/ens.md) |
 | Tachi · Bitcoin Signet | Reserve test tokens, enforce the session cap, settle with an evidence hash, refund lab failures, and preserve a buyer timeout claim | [Tachi integration](docs/project/tachi.md) |
 
+## Agent autonomy, Tachi and offchain work
+
+After the operator configures and funds a bounded session, the buyer coding agent resolves the lab, requests the baseline measurement, reads `ADV_NAME_MISSING`, edits the allowed advertising source, submits the patch for a build, and buys the same test again. Humans provision the boards, approve the demo build boundary, fund the sponsor and keep the services online. Deterministic toolkit code validates quotes and signs permitted payments; the model never receives signing keys. Lab execution, packet classification and settlement/refund rules are deterministic services.
+
+Tachi on Bitcoin Signet executes TestUSD approvals, session funding, reservations, settlements, refunds, timeout claims and session closure. The deployed contracts are:
+
+| Contract | Signet address | Successful deployment |
+| --- | --- | --- |
+| [TestUSD](contracts/src/TestUSD.sol) | `0x1a5bb9e9a5bbafc2798252174244488252ec132e` | [Deploy transaction](https://signet.tachibtcscan.com/tx/b1f362fc12cbe0e1276779fe7f7c3677a349c322327c411e7d8bf62a59ce4126) |
+| [SessionGuard](contracts/src/SessionGuard.sol) | `0xef65be3595288ea84e261c83da91c860bc411094` | [Deploy transaction](https://signet.tachibtcscan.com/tx/d32a473217fce12bed924c4312d582637cd527c09882fcb4d060e187188d6d86) |
+
+The recorded paid pair above uses physical boards and live Signet transactions. Firmware compilation, flashing, BLE capture, classification, agent inference, HTTP/MCP services and evidence storage run offchain. ENS discovery uses Sepolia. TestUSD is an operator-minted six-decimal demo token with no dollar backing; VTXO test sats separately pay gas. The console simulator uses synthetic data, and the previous-run viewer replays archived evidence. The third-reservation refusal is a simulation, not a mined failed transaction. Evidence hashes bind saved bytes to a settlement; they do not prove physical truth or provide a Bitcoin anchoring proof. The custom HTTP 402 escrow protocol has not established standard x402 interoperability.
+
+## Security note
+
+- **Key custody:** Buyer/sponsor and lab keys are loaded from private operator files by signing services. Keep keys, signed journals and access tokens outside Git, browser state, model prompts and public logs. Buyer and lab signer files currently share the bench host; this is an operator-controlled hot-wallet setup, without hardware-backed isolation.
+- **Spending controls:** The guard locks 0.06 TestUSD per session, fixes the recipe price at 0.02, fixes the lab payee, and allows two reservations, including refunded or timed-out reservations. Buyer code requests a 60,000-unit approval when allowance is insufficient and checks quote identity and terms; the lab verifies the committed reservation before flashing. Only the lab can settle/refund; the buyer can reclaim an abandoned reservation after the 240-second lease. Pending writes require reconciliation. These limits apply per session; sponsor-wide admission is an offchain service allowance. Gas is a separate spend.
+- **Trusted services:** The lab operator and instruments supply the physical observation. The buyer trusts the ENS owner-published profile and Sepolia RPC, Tachi RPC/Signet execution, and hosted MCP, build, worker and tunnel services. A compromised lab key can authorize an untruthful settlement; an evidence hash cannot prevent that.
+- **Known limitations:** This is a testnet demo with one bench, bounded source patches and operator sponsorship. Public availability and timeout recovery require working services/network access and buyer gas. Arbitrary firmware, independent evaluators, registry/reputation and verified standard x402 interoperability remain outside this release.
+
+## Tachi qualification checklist
+
+Checked against the [official Tachi prize brief](https://ethglobal.com/events/agenticmarkets/prizes#tachi) on December 6, 2026. Detailed evidence and recording instructions are in the [Tachi writeup](docs/project/tachi.md#qualification-requirements).
+
+| Requirement | Repository evidence / remaining action |
+| --- | --- |
+| Public repo, setup instructions and short full-flow video | [Public repository](https://github.com/kronzter/bench402), agent setup above and local setup below. **Open: publish a short full-flow recording and add its URL here and in the Tachi writeup.** |
+| Signet contracts and successful explorer transactions | Deployment addresses/links above; paid FAIL/PASS links in [See the paid repair](#see-the-paid-repair); recovery links in the [Tachi writeup](docs/project/tachi.md#see-the-end-to-end-run) |
+| README explains autonomy, Tachi and mocked/offchain work | [Agent autonomy, Tachi and offchain work](#agent-autonomy-tachi-and-offchain-work) |
+| Security note: custody, spending, trust, limitations | [Security note](#security-note) |
+
+**Submission status:** Repository documentation covers the disclosures, but qualification is not complete until the demo video is published. Documentation changes also need to be committed and pushed to the public repository before submission.
+
 ## Repository
 
 | Location | Contents |
