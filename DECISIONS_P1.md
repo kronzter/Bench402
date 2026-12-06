@@ -139,3 +139,21 @@ Template:
   - **Unchanged:** `firmware/approved/buggy.bin` and `fixed.bin`, the scanner, the golden beacon payload (`HIL402-GOLDEN`) and its UART line. `health` returned READY with the new golden.
 - Why: The bench owner had no visible sign of what Board A is running. The M3 images keep their digests, so P2's hard-coded `APPROVED_HARDWARE_DIGESTS` still hold.
 - Impact on P2 / interface: None to the CLI, the schema or the approved digests. The M4 example digest changes from `134b2750…` to `efe4178d…` (see `evidence/p1/4/local/repro.md`).
+
+## D-P1-013 · P1 hosts the public site on Vercel at `console.kronzter.dev`
+
+- Date / status: 2026-12-06 · PROPOSED (affects P2's `site/` and judge service)
+- Plan says: P2's M5 plan, Task 2: "Deploy the existing Vercel project with root `site/`", set `VITE_JUDGE_SERVICE_URL` and `VITE_CHALLENGE_REPO_URL` before building, and set the judge's `JUDGE_ALLOWED_ORIGIN` to the actual site origin.
+- We do instead: The bench owner deployed `site/` to a new Vercel project on P1's account.
+  - **Project:** `bench402` (`prj_DNGUG7xgdiI04C1nQ0vT7sYXWDtz`), Git-linked to `kronzter/Bench402`, root directory `site/`, production branch `main`. Every push to `main` redeploys it, using the build settings in `site/vercel.json`.
+  - **Domain:** `console.kronzter.dev`, a DNS-only Cloudflare CNAME to Vercel.
+  - **Lab hostname:** `bench402.kronzter.dev` is unchanged. It is still the proxied tunnel to the lab server, and `bench402.eth` still resolves to it.
+  - **First deployment:** `dpl_FwzrFk8bHrAjiu6LppJtzuQ8Qh7s` at `0249bc8`, with the same bundle as a local `npm run build`.
+  - **Checks:** `/`, `/simulator`, `/live`, `/docs` and `/agent-guide.txt` return 200 over TLS, including direct reloads.
+  - **Public data:** the only 64-hex values in `dist/` are six hashes already in committed evidence.
+  - **Deliberately left unset for now:** `VITE_JUDGE_SERVICE_URL` and `VITE_CHALLENGE_REPO_URL`. The judge service has no host yet, so the Live panel shows "Live service is not configured".
+- Why: No existing bench402 Vercel project was available to P1, and P1 controls the `kronzter.dev` DNS. A separate subdomain keeps the static site apart from the lab endpoint that ENS points to.
+- Impact on P2 / interface:
+  - When the judge is deployed, start it with `JUDGE_ALLOWED_ORIGIN=https://console.kronzter.dev`. P1 then sets `VITE_JUDGE_SERVICE_URL` in Vercel and redeploys.
+  - `VITE_CHALLENGE_REPO_URL` must point to the public challenge repo before the external rehearsal. The fallback is the full `kronzter/Bench402`, which contains `firmware/demo/` and `repair.patch`.
+  - P2 can be added to the Vercel project if P2 wants to manage the deployments.
