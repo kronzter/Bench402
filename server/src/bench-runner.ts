@@ -183,10 +183,14 @@ export function createMockRunnerConfig(options?: {
   cwd?: string;
   scriptPath?: string;
   extraEnv?: Record<string, string | undefined>;
+  platform?: NodeJS.Platform;
 }): RunnerConfig {
+  const scriptPath = options?.scriptPath ?? resolve(REPO_ROOT, 'scripts/mock-bench.sh');
+  const platform = options?.platform ?? process.platform;
+  const isWinShellScript = platform === 'win32' && scriptPath.endsWith('.sh');
   return {
-    executable: options?.scriptPath ?? resolve(REPO_ROOT, 'scripts/mock-bench.sh'),
-    prefixArgs: [],
+    executable: isWinShellScript ? 'bash' : scriptPath,
+    prefixArgs: isWinShellScript ? [scriptPath] : [],
     cwd: options?.cwd ?? REPO_ROOT,
     profile: FIXTURE_PROFILE,
     healthTimeoutMs: DEFAULT_HEALTH_TIMEOUT_MS,

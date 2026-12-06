@@ -483,6 +483,11 @@ export function createBenchJobService(options: {
 
   return {
     storeDir,
+    async isDispatchActive(): Promise<boolean> {
+      const lockState = await readDispatchLock(lockPath);
+      return lockState.exists && lockState.alive;
+    },
+
     async health(): Promise<HealthOutcome> {
       return runner.health();
     },

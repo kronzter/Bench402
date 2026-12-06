@@ -13,6 +13,7 @@ import {
   createJudgeService,
 } from "../src/judge-service.ts";
 import { createSignetGasReadyCheck } from "../src/signet-preflight.ts";
+import { createCachedRunnerHealthProbe } from "../src/status.ts";
 
 const TOKEN = "0x1a5bb9e9a5bbafc2798252174244488252ec132e" as Address;
 const GUARD = "0xef65be3595288ea84e261c83da91c860bc411094" as Address;
@@ -529,4 +530,92 @@ test("createSignetGasReadyCheck rejects underfunded or locked VTXOs before sessi
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
+});
+
+test("createCachedRunnerHealthProbe caches 30s, deduplicates concurrent calls, and skips while dispatch lock is held", async () => {
+  let now = 1_000_000;
+  let dispatchActive = false;
+  let healthCalls = 0;
+  let releaseProbe: (() => void) | null = null;
+  let nextOutcome: "READY" | "THROW" = "READY";
+
+  const probe = createCachedRunnerHealthProbe({
+    ttlMs: 30_000,
+    nowMs: () => now,
+    benchJobs: {
+      async isDispatchActive() {
+        return dispatchActive;
+      },
+      async health() {
+        healthCalls += 1;
+        if (nextOutcome === "THROW") {
+          return {
+            kind: "error",
+            reason: "serial link dropped",
+            stderr: "",
+            exitCode: 1,
+            signal: null,
+          };
+        }
+        if (releaseProbe) {
+          await new Promise<void>((resolve) => {
+            const done = resolve;
+            const prev = releaseProbe;
+            releaseProbe = () => {
+              prev?.();
+              done();
+            };
+          });
+        }
+        return {
+          kind: "ok",
+          status: "READY",
+          stderr: "",
+          record: {
+            version: 1,
+            source: "hardware",
+            command: "health",
+            benchId: "bench402-01",
+            status: "READY",
+          },
+        };
+      },
+    },
+  });
+
+  // Single-flight: two concurrent probes invoke health() once
+  releaseProbe = () => {};
+  const p1 = probe();
+  const p2 = probe();
+  await new Promise((r) => setTimeout(r, 10));
+  releaseProbe();
+  releaseProbe = null;
+  const [r1, r2] = await Promise.all([p1, p2]);
+  assert.equal(healthCalls, 1);
+  assert.equal(r1.status, "READY");
+  assert.equal(r2.status, "READY");
+
+  // Cached within 30s TTL
+  now += 15_000;
+  const cached = await probe();
+  assert.equal(healthCalls, 1);
+  assert.equal(cached.status, "READY");
+
+  // Dispatch lock active skips runner probe even after TTL expiry
+  now += 20_000;
+  dispatchActive = true;
+  const duringRun = await probe();
+  assert.equal(healthCalls, 1);
+  assert.equal(duringRun.status, "BUSY");
+
+  // After dispatch completes and TTL expired, error is not cached
+  dispatchActive = false;
+  nextOutcome = "THROW";
+  await assert.rejects(() => probe(), /serial link dropped/);
+  assert.equal(healthCalls, 2);
+
+  nextOutcome = "READY";
+  const recovered = await probe();
+  assert.equal(healthCalls, 3);
+  assert.equal(recovered.status, "READY");
 });

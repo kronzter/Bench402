@@ -36,6 +36,23 @@
 
 ---
 
+## Live Discovery & Signet Funding Provisioning (`2026-12-06`, `LIVE_TESTNET`)
+
+- **Sepolia ENS (`npm --prefix server run ens:resolve -- bench402.eth`):** Resolved to `https://bench402.kronzter.dev/health` (HTTP `200`, `hardwareDispatchAvailable: true`), `token: 0x1a5bb9e9a5bbafc2798252174244488252ec132e`, `guard: 0xef65be3595288ea84e261c83da91c860bc411094`, `receivingAddress: 0x588311914d94e9dbef6e4d63961899ac8804dd37`.
+- **Vercel public site (`https://silica.kronzter.dev`):** `/`, `/simulator`, `/live`, `/docs`, and `/agent-guide.txt` all return HTTP `200` (`VITE_JUDGE_SERVICE_URL` pending P1 `judge-cli.ts` tunnel).
+- **Lab `/builds` probe (`POST https://bench402.kronzter.dev/builds`):** Returned HTTP `503` (`"Authenticated build admission is not configured on this server"`), confirming `BENCH402_BUILD_AUTH_TOKEN` is still required on P1's Windows host.
+- **Signet gas & M5 TestUSD provisioning (`tachi-signet-1`, height `2104295`, separate from earned lab revenue):**
+  - Preflight spendable gas: `buyer` `299,078` sats (`2` VTXOs), `lab` `198,364` sats (`2` VTXOs).
+  - Session 4 (`guardBalance: 60000`, `available: 60000`, `runCount: 0`, `liveReservations: 0`, `closed: false`, `expiresAt: 1796618228`).
+  - Four `signet:mint` transactions (`60,000` each, `240,000` total) to `buyer` (`0x791dac27b928c6e5d44aed88e1e47521a16f1eb4`):
+    1. [`abe2e4cc77790d6558bf3eb74e273356096f43640a9290a4db2d41eb0211da22`](https://signet.tachibtcscan.com/tx/abe2e4cc77790d6558bf3eb74e273356096f43640a9290a4db2d41eb0211da22) (height `2104279`, `40000` → `100000`, `fee_sats: 35`)
+    2. [`7626d2431a57694ab68be76df94b72f0c3b0f9095c0502f54efb282f2fae79b6`](https://signet.tachibtcscan.com/tx/7626d2431a57694ab68be76df94b72f0c3b0f9095c0502f54efb282f2fae79b6) (height `2104286`, `100000` → `160000`, `fee_sats: 35`)
+    3. [`9f74858693ca986e775adda61de41d294b937c7c7eae97db01d5f3f01f52a6d3`](https://signet.tachibtcscan.com/tx/9f74858693ca986e775adda61de41d294b937c7c7eae97db01d5f3f01f52a6d3) (height `2104288`, `160000` → `220000`, `fee_sats: 35`)
+    4. [`724242a299be3ec8fb4f481f51f0f654036448a2994f91eed8fc2cdff5cb4eed`](https://signet.tachibtcscan.com/tx/724242a299be3ec8fb4f481f51f0f654036448a2994f91eed8fc2cdff5cb4eed) (height `2104290`, `220000` → `280000`, `fee_sats: 35`)
+  - Post-mint balances: `buyer` `280,000` (unescrowed, covers `JUDGE_MAX_SPONSORED_SESSIONS=3` + failure drills), `lab` `20,000` (M3 revenue untouched), `guard` `60,000` (Session 4), `0` unresolved signer operations.
+
+---
+
 ## AI Assistance & Human Verification
 
 - **AI assistance (`AGENTS.md` rule 7):** Antigravity agent scaffolded `site/` (Vite/React/TS/Vitest/Playwright), implemented the schema-validated `publicData.ts` evidence boundary, BLE primary payload simulator, recorded run inspector, P2 judge service (`judge-service.ts`), challenge checkout isolation (`challenge-checkout.ts`), headless Gemini agent (`browser-agent.ts`), Streamable HTTP MCP (`public-mcp.ts`), Live Bench / BYOA panels, and verified local tests.

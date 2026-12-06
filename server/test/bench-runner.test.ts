@@ -30,6 +30,16 @@ test('default resource limits match the plan contract', () => {
   assert.equal(DEFAULT_MAX_STDERR_BYTES, 64 * 1024);
 });
 
+test('createMockRunnerConfig wraps .sh via bash on win32 and executes directly on POSIX', () => {
+  const winCfg = createMockRunnerConfig({ platform: 'win32' });
+  assert.equal(winCfg.executable, 'bash');
+  assert.deepEqual(winCfg.prefixArgs, [resolve(REPO_ROOT, 'scripts/mock-bench.sh')]);
+
+  const posixCfg = createMockRunnerConfig({ platform: 'linux' });
+  assert.equal(posixCfg.executable, resolve(REPO_ROOT, 'scripts/mock-bench.sh'));
+  assert.deepEqual(posixCfg.prefixArgs, []);
+});
+
 test('actual mock-bench.sh handles READY, buggy FAIL, fixed PASS, and fixed name-mismatch FAIL', async () => {
   const runner = createBenchRunner(createMockRunnerConfig());
 
