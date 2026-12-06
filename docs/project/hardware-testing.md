@@ -90,4 +90,4 @@ The bench owner confirmed that B lit blue for the scan windows, the boards and c
 
 ## Extending the service
 
-The current recipe verifies one Bluetooth advertising behavior. Additional recipes could let agents test other device behavior and instruments. Each extension needs its own observation method, stable equipment identity, authorization policy and demonstrated failure recovery. Those capabilities remain future work in the [backlog](../../EXTENSIONS_V2.md).
+The current recipe verifies one Bluetooth advertising behavior. Additional recipes could let agents test other device behavior and instruments. Each extension needs its own observation method, stable equipment identity, authorization policy and demonstrated failure recovery. These capabilities remain future work.
