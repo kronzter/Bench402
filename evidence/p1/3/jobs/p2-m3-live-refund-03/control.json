@@ -1,0 +1,32 @@
+{
+  "ctl-pre-1796508346": {
+    "start": {
+      "ev": "window_start",
+      "id": "ctl-pre-1796508346",
+      "ms": 3000,
+      "t0_us": 731520724,
+      "filter": "94:A9:90:1C:80:52"
+    },
+    "end": {
+      "ev": "window_end",
+      "id": "ctl-pre-1796508346",
+      "reason": "timeout",
+      "elapsed_us": 3002036,
+      "reports": 209,
+      "emitted": 58
+    },
+    "packets": 58,
+    "goldenPackets": 29,
+    "sample": {
+      "ev": "adv",
+      "id": "ctl-pre-1796508346",
+      "t_us": 66375,
+      "kind": "ADV_SCAN_IND",
+      "addr": "94:A9:90:1C:80:52",
+      "addr_type": 0,
+      "rssi": -18,
+      "len": 20,
+      "data": "02010610ffffff48494c3430322d474f4c44454e"
+    }
+  }
+}
