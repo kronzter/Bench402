@@ -24,26 +24,36 @@ export const DEFAULT_BUILD_TIMEOUT_MS = 195_000;
 export const DEFAULT_MAX_STDOUT_BYTES = 1024 * 1024;
 export const DEFAULT_MAX_STDERR_BYTES = 64 * 1024;
 
-const ALLOWED_OS_ENV_KEYS = [
-  'PATH',
-  'HOME',
-  'TMPDIR',
-  'TEMP',
-  'TMP',
-  'LANG',
-  'LC_ALL',
-  'LC_CTYPE',
-  'TERM',
-  'SYSTEMROOT',
-  'SystemRoot',
-  'COMSPEC',
-  'ComSpec',
-  'WINDIR',
-  'PATHEXT',
-  'USERPROFILE',
-  'LOCALAPPDATA',
-  'APPDATA',
-] as const;
+const ALLOWED_OS_ENV_KEYS = new Set([
+  'path',
+  'home',
+  'tmpdir',
+  'temp',
+  'tmp',
+  'lang',
+  'lc_all',
+  'lc_ctype',
+  'term',
+  'systemroot',
+  'comspec',
+  'windir',
+  'pathext',
+  'userprofile',
+  'localappdata',
+  'appdata',
+  'os',
+  'processor_architecture',
+  'processor_architew6432',
+  'programfiles',
+  'programfiles(x86)',
+  'programdata',
+  'systemdrive',
+  'homedrive',
+  'homepath',
+  'idf_tools_path',
+  'idf_python_env_path',
+  'pythonutf8',
+]);
 
 const FORBIDDEN_ENV_KEY_RE =
   /SIGNER|RPC|SECRET|MNEMONIC|PRIVATE|WALLET|TOKEN|EXPECTED_SENDER|PASSWORD|CREDENTIAL|AUTH/i;
@@ -161,9 +171,12 @@ export function buildChildEnv(
   extraEnv?: Record<string, string | undefined>,
 ): Record<string, string> {
   const env: Record<string, string> = {};
-  for (const key of ALLOWED_OS_ENV_KEYS) {
-    const val = baseEnv[key];
-    if (typeof val === 'string') {
+  for (const [key, val] of Object.entries(baseEnv)) {
+    if (
+      typeof val === 'string' &&
+      ALLOWED_OS_ENV_KEYS.has(key.toLowerCase()) &&
+      !FORBIDDEN_ENV_KEY_RE.test(key)
+    ) {
       env[key] = val;
     }
   }

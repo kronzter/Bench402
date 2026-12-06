@@ -156,6 +156,27 @@ test('hardware runner config builds exact argv, preserves spaces/metacharacters 
     }
     assert.equal(childEnv.BENCH402_STATE, join(dir, 'bench-state'));
 
+    const winEnv = buildChildEnv({
+      PROCESSOR_ARCHITECTURE: 'AMD64',
+      PROCESSOR_ARCHITEW6432: 'AMD64',
+      OS: 'Windows_NT',
+      ProgramFiles: 'C:\\Program Files',
+      'ProgramFiles(x86)': 'C:\\Program Files (x86)',
+      ProgramData: 'C:\\ProgramData',
+      SystemDrive: 'C:',
+      HOMEDRIVE: 'C:',
+      HOMEPATH: '\\Users\\harsh',
+      IDF_TOOLS_PATH: 'C:\\Espressif',
+      IDF_PYTHON_ENV_PATH: 'C:\\Users\\harsh\\.espressif\\python_env\\idf5.5_py3.11_env',
+      PYTHONUTF8: '1',
+      BENCH402_BUILD_AUTH_TOKEN: 'secret-token',
+    });
+    assert.equal(winEnv.PROCESSOR_ARCHITECTURE, 'AMD64');
+    assert.equal(winEnv.OS, 'Windows_NT');
+    assert.equal(winEnv.ProgramFiles, 'C:\\Program Files');
+    assert.equal(winEnv.IDF_TOOLS_PATH, 'C:\\Espressif');
+    assert.equal(winEnv.BENCH402_BUILD_AUTH_TOKEN, undefined);
+
     const runner = createBenchRunner(hwCfg, { baseEnv: dirtyParentEnv });
     const result = await runner.run(intent);
     assert.equal(result.kind, 'measured');
