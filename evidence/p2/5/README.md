@@ -27,12 +27,12 @@
 | :--- | :--- | :--- | :--- |
 | Public data generation & schema boundary | `LOCAL_PASS` | `npm --prefix site run generate:data` | Generated `site/src/data/publicData.ts` with 7 schema-valid (Draft 2020-12) & provenance-verified observations (`paidReplayComplete: false`) |
 | Site typecheck & lint | `LOCAL_PASS` | `npm --prefix site run typecheck && npm --prefix site run lint` | `tsc -b --noEmit` & `eslint .` exited 0 (0 errors) |
-| Site unit & component tests | `LOCAL_PASS` | `npm --prefix site test` | `7` test files, `27` tests passed (`provenance` incl. `validateJoinedPaidReplay`, `publicData`, `bleAdv`, `SimulatorPanel`, `RecordedRunPanel`, `LiveBenchPanel`, `App`) |
+| Site unit & component tests | `LOCAL_PASS` | `npm --prefix site test` | `8` test files, `30` tests passed (`provenance` incl. `validateJoinedPaidReplay`, `agentGuide`, `publicData`, `bleAdv`, `SimulatorPanel`, `RecordedRunPanel`, `LiveBenchPanel`, `App`) |
 | Site production build | `LOCAL_PASS` | `npm --prefix site run build` | Built `site/dist/` (`dist/agent-guide.txt` `4.89 kB` matching `shared/mcp-tools.ts`, `312.69 kB` JS gzip `89.07 kB`) |
 | Site production E2E (Playwright) | `LOCAL_PASS` | `npm --prefix site run test:e2e` | `2/2` Playwright tests passed against `vite preview` (`127.0.0.1:4173`): offline experiment flow, `/docs` & `/agent-guide.txt`, 390px no overflow, reduced motion, offline Live MCP setup |
-| Server typecheck & unit/integration suite | `LOCAL_PASS` | `npm --prefix server run check && npm --prefix server test` | `tsc --noEmit` clean; `76` tests passed, `0` failed (incl. `judge-service`, `createSignetGasReadyCheck` gas floor, `challenge-checkout`, `public-mcp`, `bench-replay`, `buyer`) |
+| Server typecheck & unit/integration suite | `LOCAL_PASS` | `npm --prefix server run check && npm --prefix server test` | `tsc --noEmit` clean; `78` tests passed, `0` failed (incl. `judge-service`, `createSignetGasReadyCheck`, `createCachedRunnerHealthProbe`, `win32` `mock-bench.sh` wrapper, `buildChildEnv`, `public-mcp`, `bench-replay`, `buyer`) |
 | P1 M3 & M4 schema/pair replay | `LOCAL_PASS` | `python3 firmware/runner/verify.py ...` | `RESULT: OK` across M3 (`p2-m3-live-fail-01`, `p2-m3-live-refund-01`, `p2-m3-live-refund-03`) and M4 (`build-*`, `count-led.json`, `--pair` `p1-m4-example-02` + `p1-m4-repair-04`), pinned `8354774b` |
-| Foundry / Anvil checks | `NOT_RUN` (tool absent) | `forge fmt --check && forge lint && forge test --fuzz-runs 512` / `npm --prefix server run test:anvil` | `forge` / `anvil` binaries not found on `PATH` in this execution environment; re-run on host with Foundry installed before live M5 signoff |
+| Foundry / Anvil checks (bench host) | `LOCAL_PASS` (Anvil only / local, `3f4f0a0`) | `forge fmt --check` (LF export) `&& forge lint && forge test --fuzz-runs 512`, `npm --prefix server run test:anvil` | Ran on P1's Windows bench host (`9ec3dcc`, `forge`/`anvil` `1.7.1`, Solc `0.8.30`): `forge fmt` LF export exit 0, `forge lint` exit 0, `26/26` `forge test --fuzz-runs 512` pass, and all 3 `test:anvil` scripts pass ([P1 M5 evidence](../../p1/5/README.md)) |
 
 ---
 
