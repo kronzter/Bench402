@@ -9,7 +9,7 @@ import {
   validateJobId,
   type ImageSelection,
 } from './bench-record.ts';
-import { resolveLab, TACHI_CHAIN_ID, type DiscoveryPolicy, type EnsReader } from './discovery.ts';
+import { readEnsProfileRecords, resolveLab, TACHI_CHAIN_ID, type DiscoveryPolicy, type EnsReader } from './discovery.ts';
 import { durableCreate } from './operations.ts';
 import { hashQuote, type Quote } from './quotes.ts';
 import {
@@ -339,7 +339,7 @@ async function readJsonOrNull<T>(path: string): Promise<T | null> {
 
 export async function verifyResolvedGuardAndToken(
   chain: BuyerChainAdapter,
-  resolved: Awaited<ReturnType<typeof resolveLab>>,
+  resolved: Pick<Awaited<ReturnType<typeof readEnsProfileRecords>>, 'profile' | 'receivingAddress' | 'chainId'>,
 ) {
   const token = resolved.profile.token;
   const guard = resolved.profile.guard;
@@ -678,7 +678,7 @@ export async function buyerClaimTimeout(options: {
   operationId?: string;
   fetcher?: typeof fetch;
 }) {
-  const resolved = await resolveLab(options.name, options.ensReader, options.fetcher ?? fetch, { requireContracts: true });
+  const resolved = await readEnsProfileRecords(options.name, options.ensReader, { requireContracts: true });
   const { guard } = await verifyResolvedGuardAndToken(options.chain, resolved);
   const run = await options.chain.getRun(guard, options.runId);
   const chainTime = await options.chain.getChainTime();
@@ -701,7 +701,7 @@ export async function buyerCloseSession(options: {
   operationId?: string;
   fetcher?: typeof fetch;
 }) {
-  const resolved = await resolveLab(options.name, options.ensReader, options.fetcher ?? fetch, { requireContracts: true });
+  const resolved = await readEnsProfileRecords(options.name, options.ensReader, { requireContracts: true });
   const { guard } = await verifyResolvedGuardAndToken(options.chain, resolved);
   const session = await options.chain.getSession(guard, options.sessionId);
   if (session.closed) {

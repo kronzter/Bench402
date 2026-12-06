@@ -1,7 +1,7 @@
 // Buyer CLI: shares purchase, status, timeout, and close functions with buyer.ts.
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { resolveLab } from './discovery.ts';
+import { readEnsProfileRecords, resolveLab } from './discovery.ts';
 import { ensClient } from './ens-client.ts';
 import { assertImageSelection, REPO_ROOT, type ImageSelection } from './bench-record.ts';
 import { client as signetClient } from './signet.ts';
@@ -20,7 +20,7 @@ function usage(): never {
   console.error(
     'Usage:\n' +
       '  buyer-cli resolve <ens-name>\n' +
-      '  buyer-cli open-session --name <ens-name>\n' +
+      '  buyer-cli open-session --name <ens-name> [--ttl <seconds>] [--allow-offline]\n' +
       '  buyer-cli buy --name <ens-name> --image <buggy|fixed> [--job <id>] [--session <id>] [--no-wait]\n' +
       '  buyer-cli status --name <ens-name> [--job <id>] [--session <id>] [--run <id>]\n' +
       '  buyer-cli claim-timeout --name <ens-name> --run <id>\n' +
@@ -35,7 +35,7 @@ function parseFlags(argv: string[]) {
   for (let i = 0; i < argv.length; i++) {
     const flag = argv[i];
     if (!flag.startsWith('--')) usage();
-    if (flag === '--no-wait') {
+    if (flag === '--no-wait' || flag === '--allow-offline') {
       bools.add(flag);
       continue;
     }
@@ -76,9 +76,16 @@ export async function runBuyerCli(argv: string[]): Promise<number> {
   const chain = await makeSignetBuyerChain();
 
   if (cmd === 'open-session') {
-    const resolved = await resolveLab(name, ec, fetch, { requireContracts: true });
+    const resolved = bools.has('--allow-offline')
+      ? await readEnsProfileRecords(name, ec, { requireContracts: true })
+      : await resolveLab(name, ec, fetch, { requireContracts: true });
     const { token, guard } = await verifyResolvedGuardAndToken(chain, resolved);
-    const opened = await openBoundedBuyerSession({ chain, token, guard });
+    const ttlRaw = flags.get('--ttl');
+    const sessionTtlSeconds = ttlRaw ? Number(ttlRaw) : undefined;
+    if (sessionTtlSeconds !== undefined && (!Number.isInteger(sessionTtlSeconds) || sessionTtlSeconds <= 0)) {
+      throw Error('--ttl must be a positive integer');
+    }
+    const opened = await openBoundedBuyerSession({ chain, token, guard, sessionTtlSeconds });
     console.log(JSON.stringify({
       sessionId: opened.sessionId.toString(),
       budget: opened.budget.toString(),

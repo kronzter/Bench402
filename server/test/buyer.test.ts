@@ -443,3 +443,32 @@ test('buyer refuses disabled hardwareDispatchAvailable before opening session an
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test('buyerClaimTimeout and buyerCloseSession work when lab HTTP /health returns 530', async () => {
+  const { adapter } = makeFakeChain();
+  let runStatus = 1;
+  adapter.getChainTime = async () => 1796503240n;
+  adapter.getRun = async () => ({ sessionId: 3n, leaseDeadline: 1796503240n, status: runStatus });
+  adapter.getSession = async () => ({
+    buyer: BUYER,
+    available: 40_000n,
+    expiresAt: 1796503200n,
+    runCount: 1,
+    liveReservations: 0,
+    closed: false,
+  });
+  adapter.claimTimeout = async () => {
+    runStatus = 4;
+    return { hash: `0x${'66'.repeat(32)}` };
+  };
+  adapter.closeSession = async () => ({ hash: `0x${'77'.repeat(32)}`, returnedAmount: 40_000n });
+
+  const offlineFetcher = (async () => new Response('Tunnel offline', { status: 530 })) as typeof fetch;
+  const ensReader = makeEnsReader();
+
+  const timedOut = await buyerClaimTimeout({ name: 'bench402.eth', ensReader, chain: adapter, runId: 3n, fetcher: offlineFetcher });
+  assert.equal(timedOut.finalStatus, 4);
+
+  const closed = await buyerCloseSession({ name: 'bench402.eth', ensReader, chain: adapter, sessionId: 3n, fetcher: offlineFetcher });
+  assert.equal(closed.returnedAmount, '40000');
+});
