@@ -13,7 +13,14 @@ P1 updates this file and owns `firmware/`, including the private runner. Store n
   - `p2-m3-live-refund-03`: INFRA_ERROR / CAPTURE_INTERRUPTED (B pulled during the capture), RunRefunded and closeSession.
   - `p2-m3-live-fail-01`: FAIL / ADV_NAME_MISSING, `buggy.bin` `517025618dc1…` flashed once across a duplicate paid request, RunSettled(FAIL).
   - `health` READY after each job. All P1 records validate against the bench v1 schema (now including `build` and `count`) |
-| 4 | Build the controlled repair and capture a fresh PASS. Check the bench execution count across the two paid jobs and the third attempt. | Give P2 both digests and the new packet. Confirm the count stays at two after the guard refusal. | LIVE_HARDWARE for the local repair loop only (human-verified 2026-12-05: the bench owner saw `LabSensor` in nRF Connect and B blue, job `p1-m4-repair-03`). Paid runs and the guard refusal are pending | [M4 local evidence](evidence/p1/4/local/README.md), hardware only, no chain:
+| 4 | Build the controlled repair and capture a fresh PASS. Check the bench execution count across the two paid jobs and the third attempt. | Give P2 both digests and the new packet. Confirm the count stays at two after the guard refusal. | LIVE_HARDWARE + LIVE_TESTNET (human-verified 2026-12-06: the bench owner saw B blue for each job, left the boards untouched, and saw `LabSensor` in nRF Connect for run 2) | [M4 joined evidence](evidence/p1/4/README.md), joined with [P2's Session 7 evidence](evidence/p2/5/README.md#live-joined-external-mcp-rehearsal-session-7-2026-12-06-live_hardware--live_testnet) on Signet Session 7:
+  - **Run 1** `p2-mcp-985b1ff3-…`: FAIL / ADV_NAME_MISSING on `efe4178d…`, the unmodified example, with payload `020106`. Settled FAIL (`340afb56…`).
+  - **Run 2** `p2-mcp-2003689d-…`: PASS / ADV_NAME_MATCH on `991b5561…`, the lab's build of the agent's own diff from the public challenge repo. Payload `0201060a094c616253656e736f72`. Settled PASS (`7e0f1648…`).
+  - `verify.py --pair` RESULT OK.
+  - `count` = 2 before and after P2's simulated third attempt (`RunCapExceeded`), with both window starts (`11:14:55Z`, `11:15:56Z`).
+  - `health` READY after the close.
+
+  Earlier local loop, [M4 local evidence](evidence/p1/4/local/README.md), hardware only, no chain (human-verified 2026-12-05: the bench owner saw `LabSensor` in nRF Connect and B blue, job `p1-m4-repair-03`):
   - The example (`firmware/example`, now `8354774` with the Board A LED, [D-P1-012](DECISIONS_P1.md#d-p1-012--board-a-rgb-led-in-golden-and-the-m4-example)) builds reproducibly: five builds give `efe4178d…` (before the LED, `134b2750…`) ([repro](evidence/p1/4/local/repro.md)).
   - `bench.py build` admits it, and the bench gives FAIL / ADV_NAME_MISSING.
   - A prepared four-line repair diff is ADMITTED (now `f6667abc…`; before the LED `33dadf3f…`; about 20 s), and the bench gives PASS / ADV_NAME_MATCH with `LabSensor` in the primary payload.

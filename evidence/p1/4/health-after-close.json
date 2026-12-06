@@ -1,0 +1,2 @@
+health: A on COM8, B on COM9, golden beacon seen
+{"version":1,"source":"hardware","command":"health","benchId":"bench402-01","status":"READY"}

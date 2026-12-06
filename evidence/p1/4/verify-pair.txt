@@ -1,0 +1,6 @@
+schema result.json: valid
+schema result.json: valid
+re-decode result.json from evidence\p1\4\jobs\p2-mcp-985b1ff3-e63a-44cc-9b54-2e48a45aa615/scanner.log: FAIL/ADV_NAME_MISSING, 43 primary, 43 scan responses -> reproduces record
+re-decode result.json from evidence\p1\4\jobs\p2-mcp-2003689d-ef4d-466f-b544-18a16917252d/scanner.log: PASS/ADV_NAME_MATCH, 44 primary, 44 scan responses -> reproduces record
+cross-checks: distinct job IDs and digests; same boards, DUT address, name, recipe and window; opposite outcomes
+RESULT: OK
