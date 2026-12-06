@@ -18,6 +18,9 @@ export interface ResolvedMcpConnect {
   command: string;
 }
 
+const DNS_HOSTNAME_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)*$/;
+const IPV6_HOSTNAME_RE = /^\[[0-9a-f:]+\]$/;
+
 /** Validate that `agent-endpoint[mcp]` is a credential-free HTTPS `/mcp` URL with no query or fragment. */
 export function validateMcpEndpointUrl(rawEndpoint: string): string {
   const trimmed = rawEndpoint.trim();
@@ -44,6 +47,9 @@ export function validateMcpEndpointUrl(rawEndpoint: string): string {
   }
   if (url.username || url.password) {
     throw Error('Invalid agent-endpoint[mcp]: URL credentials are not allowed');
+  }
+  if (!DNS_HOSTNAME_RE.test(url.hostname) && !IPV6_HOSTNAME_RE.test(url.hostname)) {
+    throw Error('Invalid agent-endpoint[mcp]: unsafe or invalid hostname');
   }
   if (url.pathname !== '/mcp') {
     throw Error('Invalid agent-endpoint[mcp]: URL path must be /mcp');
