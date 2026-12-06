@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { decodeErrorResult, encodeFunctionData, isAddress, keccak256, toHex, zeroAddress, type Address, type Hex } from 'viem';
@@ -457,6 +457,7 @@ export async function precheckFirmware(options: {
   if (!/^[0-9a-f]{40}$/.test(base)) {
     throw Error('base must be a 40-character lowercase commit hash');
   }
+  const expectedDiffSha256 = createHash('sha256').update(Buffer.from(options.diff, 'utf8')).digest('hex');
   const fetcher = options.fetcher ?? fetch;
   const resolved = await resolveLab(options.name, options.ensReader, fetcher, {
     requireContracts: true,
@@ -487,34 +488,46 @@ export async function precheckFirmware(options: {
     });
     const body = (await res.json().catch(() => null)) as Record<string, unknown> | null;
     if (res.status === 200 && body?.status === 'ADMITTED') {
-      if (typeof body.imageSha256 !== 'string' || typeof body.buildId !== 'string' || typeof body.diffSha256 !== 'string') {
-        throw Error('Malformed ADMITTED response from /builds');
+      if (
+        typeof body.imageSha256 !== 'string' ||
+        !/^[0-9a-f]{64}$/.test(body.imageSha256) ||
+        typeof body.buildId !== 'string' ||
+        body.base !== base ||
+        body.diffSha256 !== expectedDiffSha256
+      ) {
+        throw Error('Malformed or mismatched ADMITTED response from /builds (base, diffSha256, or imageSha256)');
       }
       return {
         status: 'ADMITTED',
         buildId: body.buildId,
-        base: String(body.base ?? base),
+        base: body.base,
         diffSha256: body.diffSha256,
         imageSha256: body.imageSha256,
         buildsUrl,
       };
     }
     if (res.status === 422 && body?.status === 'REJECTED') {
+      if ((body.base !== undefined && body.base !== base) || (body.diffSha256 !== undefined && body.diffSha256 !== expectedDiffSha256)) {
+        throw Error('Mismatched base or diffSha256 in REJECTED response from /builds');
+      }
       return {
         status: 'REJECTED',
         buildId: typeof body.buildId === 'string' ? body.buildId : undefined,
-        base: String(body.base ?? base),
-        diffSha256: String(body.diffSha256 ?? ''),
+        base,
+        diffSha256: expectedDiffSha256,
         reason: body.reason as { code: string; detail: string } | undefined,
         buildsUrl,
       };
     }
     if (res.status === 503 && body?.status === 'UNAVAILABLE') {
+      if ((body.base !== undefined && body.base !== base) || (body.diffSha256 !== undefined && body.diffSha256 !== expectedDiffSha256)) {
+        throw Error('Mismatched base or diffSha256 in UNAVAILABLE response from /builds');
+      }
       lastUnavailable = {
         status: 'UNAVAILABLE',
         buildId: typeof body.buildId === 'string' ? body.buildId : undefined,
-        base: String(body.base ?? base),
-        diffSha256: String(body.diffSha256 ?? ''),
+        base,
+        diffSha256: expectedDiffSha256,
         reason: body.reason as { code: string; detail: string } | undefined,
         buildsUrl,
       };

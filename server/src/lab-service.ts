@@ -263,7 +263,7 @@ function sanitizeBuildDetail(detail: string, extraPaths: string[]): string {
     out = out.split(p).join('[redacted-path]');
     out = out.split(p.replaceAll('\\', '/')).join('[redacted-path]');
   }
-  out = out.replace(/[A-Za-z]:\\[^\s'"]+/g, '[redacted-path]');
+  out = out.replace(/[A-Za-z]:[\\/][^\s'"]+/g, '[redacted-path]');
   out = out.replace(/\/(?:Users|home|tmp|var|mnt)\/[^\s'"]+/g, '[redacted-path]');
   return out;
 }

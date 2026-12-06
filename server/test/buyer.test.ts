@@ -490,9 +490,12 @@ test('precheckFirmware retries transient UNAVAILABLE, returns REJECTED cleanly, 
   try {
     const pinnedBase = '8354774b399a10b85958f195bffe9b5774083665';
     const builtSha = 'e'.repeat(64);
-    const diffSha = 'f'.repeat(64);
-    const buildId = 'build-8354774b399a-ffffffffffffffff';
+    const { createHash } = await import('node:crypto');
+    const diffSha = createHash('sha256').update('').digest('hex');
+    const rejDiffSha = createHash('sha256').update('reject-me').digest('hex');
+    const buildId = 'build-8354774b399a-e3b0c44298fc1c14';
     let buildAttempts = 0;
+    let overrideBuildResp: Record<string, unknown> | null = null;
 
     const fetcher = (async (input: string | URL | Request, init?: RequestInit) => {
       const url = String(input);
@@ -500,6 +503,11 @@ test('precheckFirmware retries transient UNAVAILABLE, returns REJECTED cleanly, 
       if (url.endsWith('/builds') && init?.method === 'POST') {
         const headers = new Headers(init.headers);
         assert.equal(headers.get('authorization'), 'Bearer build-secret');
+        if (overrideBuildResp) {
+          const resp = overrideBuildResp;
+          overrideBuildResp = null;
+          return Response.json(resp);
+        }
         const body = JSON.parse(String(init.body)) as { base: string; diff: string };
         buildAttempts += 1;
         if (body.diff === 'reject-me') {
@@ -507,7 +515,7 @@ test('precheckFirmware retries transient UNAVAILABLE, returns REJECTED cleanly, 
             JSON.stringify({
               buildId,
               base: body.base,
-              diffSha256: diffSha,
+              diffSha256: rejDiffSha,
               status: 'REJECTED',
               reason: { code: 'DIFF_POLICY', detail: 'bad diff' },
             }),
@@ -609,6 +617,23 @@ test('precheckFirmware retries transient UNAVAILABLE, returns REJECTED cleanly, 
     assert.equal(adm.status, 'ADMITTED');
     assert.equal(adm.imageSha256, builtSha);
     assert.equal(buildAttempts, 2);
+
+    // Mismatched returned diffSha256 or base or invalid imageSha256 must fail closed
+    overrideBuildResp = { buildId, base: pinnedBase, diffSha256: '0'.repeat(64), status: 'ADMITTED', imageSha256: builtSha };
+    await assert.rejects(
+      precheckFirmware({ name: 'bench402.eth', ensReader, base: pinnedBase, diff: '', buildAuthToken: 'build-secret', fetcher }),
+      /diffSha256/i,
+    );
+    overrideBuildResp = { buildId, base: '1'.repeat(40), diffSha256: diffSha, status: 'ADMITTED', imageSha256: builtSha };
+    await assert.rejects(
+      precheckFirmware({ name: 'bench402.eth', ensReader, base: pinnedBase, diff: '', buildAuthToken: 'build-secret', fetcher }),
+      /base/i,
+    );
+    overrideBuildResp = { buildId, base: pinnedBase, diffSha256: diffSha, status: 'ADMITTED', imageSha256: 'not-hex' };
+    await assert.rejects(
+      precheckFirmware({ name: 'bench402.eth', ensReader, base: pinnedBase, diff: '', buildAuthToken: 'build-secret', fetcher }),
+      /imageSha256/i,
+    );
 
     const { adapter, calls } = makeFakeChain();
     const runRes = await buyHardwareRun({

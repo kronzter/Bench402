@@ -645,7 +645,7 @@ test('POST /builds auth, cold/cached ADMITTED, REJECTED/UNAVAILABLE handling, mi
         writeFileSync(${JSON.stringify(buildCountPath)}, String(n));
         const mode = readFileSync(${JSON.stringify(buildModePath)}, 'utf8').trim();
         if (mode === 'unavailable') {
-          console.log(JSON.stringify({ version: 1, command: 'build', base, diffSha256, status: 'UNAVAILABLE', reason: { code: 'BUILD_BUSY', detail: 'Another build is running at C:\\\\Users\\\\harsh\\\\proj' } }));
+          console.log(JSON.stringify({ version: 1, command: 'build', base, diffSha256, status: 'UNAVAILABLE', reason: { code: 'BUILD_BUSY', detail: 'Another build is running at C:\\\\Users\\\\harsh\\\\proj and D:/esp/v5.5.2/esp-idf' } }));
           process.exit(0);
         }
         if (mode === 'compile_error') {
@@ -719,6 +719,7 @@ test('POST /builds auth, cold/cached ADMITTED, REJECTED/UNAVAILABLE handling, mi
       assert.equal(unavailBody.status, 'UNAVAILABLE');
       assert.equal(unavailBody.reason.code, 'BUILD_BUSY');
       assert.ok(!unavailBody.reason.detail.includes('C:\\Users\\harsh'), 'host path must be redacted');
+      assert.ok(!unavailBody.reason.detail.includes('D:/esp'), 'forward-slash Windows drive path must be redacted');
 
       // Retry after transient UNAVAILABLE -> cold ADMITTED
       await writeFile(buildModePath, 'admitted');

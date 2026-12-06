@@ -159,7 +159,7 @@ export interface BenchCountRecord {
   since: string;
   jobs: Array<{
     jobId: string;
-    imageSha256: string;
+    imageSha256: string | null;
     outcome: 'PASS' | 'FAIL' | 'INFRA_ERROR' | null;
   }>;
 }

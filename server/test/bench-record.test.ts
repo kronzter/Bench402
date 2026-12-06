@@ -344,6 +344,27 @@ test('build and count schema branches parse P1 producer records and D-P1-009 emp
   assert.equal(countRec.count, 2);
   assert.equal(countRec.jobs.length, 2);
 
+  // Torn request.json after FLASHED can yield imageSha256: null and outcome: null (build.py count)
+  const tornCount = parseCount({
+    version: 1,
+    command: 'count',
+    count: 1,
+    since: '2026-12-06T00:00:00Z',
+    jobs: [{ jobId: 'p2-m4-torn-01', imageSha256: null, outcome: null }],
+  });
+  assert.equal(tornCount.jobs[0].imageSha256, null);
+  assert.throws(
+    () =>
+      parseCount({
+        version: 1,
+        command: 'count',
+        count: 1,
+        since: '2026-12-06T00:00:00Z',
+        jobs: [{ jobId: 'p2-m4-bad-01', imageSha256: 'not-hex', outcome: null }],
+      }),
+    /Invalid bench v1/,
+  );
+
   // D-P1-009: captured empty primary PDU is valid FAIL / ADV_PAYLOAD_MALFORMED, distinct from ADV_NOT_SEEN
   const emptyPduFail = clone(failFixture) as Record<string, unknown>;
   (emptyPduFail.finding as Record<string, unknown>).code = 'ADV_PAYLOAD_MALFORMED';
