@@ -1,72 +1,73 @@
-import { expect, test } from '@playwright/test';
-
-test.describe('HIL402 static production smoke & simulator/recorded tests', () => {
-  test('hero, simulator packet workbench, recorded run, mode retention, reload offline, and zero backend calls', async ({
-    page,
-  }) => {
-    const consoleErrors: string[] = [];
-    const pageErrors: string[] = [];
-    const forbiddenRequests: string[] = [];
-
-    page.on('console', (msg) => {
-      if (msg.type() === 'error') consoleErrors.push(msg.text());
-    });
-    page.on('pageerror', (err) => pageErrors.push(err.message));
-
-    await page.route('**/*', (route) => {
-      const url = route.request().url();
-      if (url.startsWith('http://127.0.0.1:4173/') && !url.includes('/api/')) {
-        return route.continue();
-      }
-      forbiddenRequests.push(`${route.request().method()} ${url}`);
-      return route.abort('failed');
-    });
-
-    await page.goto('/');
-
-    await expect(page.getByRole('heading', { name: "The chip says it's fine. The air disagrees." })).toBeVisible();
-    await expect(page.getByTestId('hero-captured-bytes')).toBeVisible();
-    await expect(page.getByTestId('hero-missing-name-marker')).toBeVisible();
-    await expect(page.getByTestId('first-frame-recorded-summary')).toBeVisible();
-    await expect(page.getByText('Scripted walkthrough · runs in your browser')).toBeVisible();
-
-    const nameInput = page.getByLabel(/Advertised device name/i);
-    await nameInput.fill('WrongName');
-    await expect(page.getByTestId('sim-finding-code')).toHaveText('FAIL · ADV_NAME_MISMATCH');
-
-    await nameInput.fill('LabSensor');
-    await expect(page.getByTestId('sim-finding-code')).toHaveText('PASS · ADV_NAME_MATCH');
-    await expect(page.getByTestId('sim-hex-output')).toHaveText('02 01 06 0a 09 4c 61 62 53 65 6e 73 6f 72');
-
-    await nameInput.fill('A'.repeat(28));
-    await expect(page.getByTestId('sim-oversized-warning')).toContainText('31-byte');
-
-    await page.getByRole('button', { name: 'Reset simulator' }).click();
-    await expect(nameInput).toHaveValue('');
-    await expect(page.getByTestId('sim-finding-code')).toHaveText('FAIL · ADV_NAME_MISSING');
-
-    await page.getByRole('tab', { name: 'Recorded run' }).click();
-    await expect(page.getByRole('heading', { name: /M3 Paid Baseline FAIL/i })).toBeVisible();
-
-    await page.reload();
-    await expect(page.getByRole('tab', { name: 'Recorded run' })).toHaveAttribute('aria-selected', 'true');
-    await expect(page.getByRole('heading', { name: /M3 Paid Baseline FAIL/i })).toBeVisible();
-
-    expect(forbiddenRequests).toEqual([]);
-    expect(consoleErrors).toEqual([]);
-    expect(pageErrors).toEqual([]);
+import { expect, test } from "@playwright/test";
+test("offline experiment: FAIL, repair, PASS, cap; deep-link docs use no external services", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  const unexpected: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.route("**/*", (route) => {
+    const url = route.request().url();
+    if (url.startsWith("http://127.0.0.1:4173/") && !url.includes("/api/"))
+      return route.continue();
+    unexpected.push(url);
+    return route.abort();
   });
-
-  test('renders immediately under reduced motion and cleanly at 390px mobile viewport', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto('/');
-
-    await expect(page.getByRole('heading', { name: "The chip says it's fine. The air disagrees." })).toBeVisible();
-    await expect(page.getByTestId('hero-captured-bytes')).toBeVisible();
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(false);
-  });
+  await page.goto("/");
+  await expect(
+    page.getByRole("heading", { name: /Your agent writes code/ }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "Try the simulator ↗" }).click();
+  await page.getByRole("button", { name: "Run simulated test ↗" }).click();
+  await expect(page.getByText("ADV_NAME_MISSING")).toBeVisible();
+  await page
+    .getByRole("button", { name: "Apply the repair & retest →" })
+    .click();
+  await page.getByRole("button", { name: "Radio", exact: true }).click();
+  await page.getByRole("button", { name: "Run simulated test ↗" }).click();
+  await expect(page.getByText("ADV_NAME_MATCH")).toBeVisible();
+  await page.getByRole("button", { name: "Try a third purchase ↗" }).click();
+  await expect(page.getByRole("status")).toContainText("RunCapExceeded");
+  await page.goto("/docs");
+  await expect(
+    page.getByRole("heading", { name: "One source of truth." }),
+  ).toBeVisible();
+  await page.reload();
+  await expect(
+    page.getByRole("link", { name: "Download agent guide ↓" }),
+  ).toBeVisible();
+  const guide = await page.request.get("/agent-guide.txt");
+  expect(guide.status()).toBe(200);
+  expect(await guide.text()).toContain("claim_timeout");
+  expect(await guide.text()).toContain("firmware/example/main/ble_adv.c");
+  expect(unexpected).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test("all four pages fit 390px and support reduced motion; live offline keeps MCP setup usable", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route("**/api/availability", (r) =>
+    r.fulfill({
+      json: {
+        status: "Offline",
+        reason: "Bench offline",
+        liveSessionsAvailable: false,
+      },
+    }),
+  );
+  for (const path of ["/", "/simulator", "/live", "/docs"]) {
+    await page.goto(path);
+    await expect(page.locator("h1")).toBeVisible();
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth > innerWidth,
+      ),
+      path,
+    ).toBe(false);
+  }
+  await page.goto("/live");
+  await expect(
+    page.getByRole("heading", { name: "Give your agent the tools." }),
+  ).toBeVisible();
 });

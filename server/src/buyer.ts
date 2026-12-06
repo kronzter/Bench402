@@ -411,6 +411,8 @@ export async function openBoundedBuyerSession(options: {
   token: Address;
   guard: Address;
   sessionTtlSeconds?: number;
+  operationId?: string;
+  expiresAt?: bigint;
 }) {
   const { chain, token, guard } = options;
   const ttl = BigInt(options.sessionTtlSeconds ?? 3600);
@@ -423,9 +425,9 @@ export async function openBoundedBuyerSession(options: {
     throw Error(`Insufficient TestUSD balance ${balance.toString()} for bounded ${SESSION_BUDGET.toString()} session`);
   }
   if (allowance < SESSION_BUDGET) {
-    await chain.approveToken(token, guard, SESSION_BUDGET, `approve-${randomUUID()}`);
+    await chain.approveToken(token, guard, SESSION_BUDGET, options.operationId ? `${options.operationId}-approve` : `approve-${randomUUID()}`);
   }
-  const opened = await chain.openSession(guard, chainTime + ttl, `open-${randomUUID()}`);
+  const opened = await chain.openSession(guard, options.expiresAt ?? chainTime + ttl, options.operationId ?? `open-${randomUUID()}`);
   return opened;
 }
 

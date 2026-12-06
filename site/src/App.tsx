@@ -1,245 +1,291 @@
-import { useEffect, useRef, useState } from 'react';
-import { BENCH_PUBLIC_DATA } from './data/publicData.ts';
-import { HeroSection } from './components/HeroSection.tsx';
-import { CopyValue } from './components/CopyValue.tsx';
-import { SimulatorPanel } from './components/SimulatorPanel.tsx';
-import { RecordedRunPanel } from './components/RecordedRunPanel.tsx';
-import { LiveBenchPanel } from './components/LiveBenchPanel.tsx';
-import { BringYourOwnAgentSection } from './components/BringYourOwnAgentSection.tsx';
-import './styles.css';
+import { useEffect, useState } from "react";
+import { BENCH_PUBLIC_DATA as data } from "./data/publicData.ts";
+import { BenchScene } from "./components/BenchScene.tsx";
+import { SimulatorPanel } from "./components/SimulatorPanel.tsx";
+import { LiveBenchPanel } from "./components/LiveBenchPanel.tsx";
+import { DocsPage, AgentSetup } from "./components/DocsPage.tsx";
+import { RecordedRunPanel } from "./components/RecordedRunPanel.tsx";
+import "./styles.css";
 
-export type WorkbenchMode = 'simulator' | 'recorded' | 'live';
-
-const STORAGE_KEY_MODE = 'hil402.workbench.mode';
-
-function readInitialMode(): WorkbenchMode {
-  try {
-    const saved = window.sessionStorage.getItem(STORAGE_KEY_MODE);
-    if (saved === 'simulator' || saved === 'recorded' || saved === 'live') {
-      return saved;
-    }
-  } catch {
-    // Ignore storage restriction
-  }
-  return 'simulator';
+const pages = ["Home", "Simulator", "Live", "Docs"] as const;
+type Page = (typeof pages)[number];
+function currentPage(): Page {
+  const path = window.location.pathname.split("/")[1].toLowerCase();
+  return pages.find((p) => p.toLowerCase() === path) ?? "Home";
 }
-
 export function App() {
-  const [mode, setMode] = useState<WorkbenchMode>(readInitialMode);
-  const [announcement, setAnnouncement] = useState('');
-  const [demoModalOpen, setDemoModalOpen] = useState(false);
-  const demoButtonRef = useRef<HTMLButtonElement | null>(null);
-  const closeModalBtnRef = useRef<HTMLButtonElement | null>(null);
-
-  const paidFailObservation =
-    BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'm3-paid-fail') ??
-    BENCH_PUBLIC_DATA.observations[0];
-
-  function selectMode(next: WorkbenchMode, reason?: string) {
-    setMode(next);
-    try {
-      window.sessionStorage.setItem(STORAGE_KEY_MODE, next);
-    } catch {
-      // Ignore storage restriction
-    }
-    setAnnouncement(reason ?? `Workbench switched to ${next} mode.`);
-  }
-
-  function jumpToWorkbench(next: WorkbenchMode) {
-    selectMode(next);
-    document.getElementById('workbench')?.scrollIntoView({ behavior: 'smooth' });
-  }
-
+  const [page, setPage] = useState<Page>(currentPage);
+  const [announcement, setAnnouncement] = useState("");
   useEffect(() => {
-    if (!demoModalOpen) return;
-    closeModalBtnRef.current?.focus();
-    const onKeyDown = (ev: KeyboardEvent) => {
-      if (ev.key === 'Escape') {
-        setDemoModalOpen(false);
-        demoButtonRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [demoModalOpen]);
-
+    const pop = () => setPage(currentPage());
+    window.addEventListener("popstate", pop);
+    return () => window.removeEventListener("popstate", pop);
+  }, []);
+  useEffect(() => {
+    document.title = `${page === "Home" ? "Hardware truth for coding agents" : page} · HIL402`;
+  }, [page]);
+  function navigate(next: Page) {
+    history.pushState({}, "", next === "Home" ? "/" : `/${next.toLowerCase()}`);
+    setPage(next);
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  const link = (next: Page, label: string, className = "") => (
+    <a
+      className={className}
+      href={next === "Home" ? "/" : `/${next.toLowerCase()}`}
+      onClick={(e) => {
+        if (!e.metaKey && !e.ctrlKey && !e.shiftKey && e.button === 0) {
+          e.preventDefault();
+          navigate(next);
+        }
+      }}
+    >
+      {label}
+    </a>
+  );
   return (
-    <div>
+    <>
+      <a className="skip-link" href="#main">
+        Skip to content
+      </a>
+      <header className="topbar">
+        <div className="nav-shell">
+          <a
+            className="brand"
+            href="/"
+            onClick={(e) => {
+              e.preventDefault();
+              navigate("Home");
+            }}
+          >
+            <span className="brand-icon">
+              h<span>↗</span>
+            </span>
+            HIL402<span className="brand-tag">HARDWARE, ON DEMAND</span>
+          </a>
+          <nav aria-label="Primary navigation">
+            {pages.map((next) => (
+              <a
+                key={next}
+                aria-current={page === next ? "page" : undefined}
+                href={next === "Home" ? "/" : `/${next.toLowerCase()}`}
+                onClick={(e) => {
+                  if (!e.metaKey && !e.ctrlKey && !e.shiftKey) {
+                    e.preventDefault();
+                    navigate(next);
+                  }
+                }}
+              >
+                {next}
+              </a>
+            ))}
+          </nav>
+          <a
+            className="nav-repo"
+            href="https://github.com/kronzter/Bench402"
+            target="_blank"
+            rel="noreferrer"
+          >
+            GitHub ↗
+          </a>
+        </div>
+      </header>
       <div className="sr-only" aria-live="polite">
         {announcement}
       </div>
-
-      <header className="topbar">
-        <div className="container topbar-inner">
-          <a className="brand" href="#top">
-            <span className="brand-mark">HIL402</span>
-            <span>bench402.eth</span>
-          </a>
-          <nav className="nav-links" aria-label="Primary navigation">
-            <a href="#workbench">Workbench</a>
-            <a href="#bring-your-own-agent">Bring your own agent</a>
-            <a href="#docs-evidence">Docs &amp; evidence</a>
-          </nav>
-        </div>
-      </header>
-
-      <main id="top">
-        <HeroSection
-          identity={BENCH_PUBLIC_DATA.identity}
-          paidFailObservation={paidFailObservation}
-          onTrySimulator={() => jumpToWorkbench('simulator')}
-          onInspectRecorded={() => jumpToWorkbench('recorded')}
-          onOpenDemoModal={() => setDemoModalOpen(true)}
-          demoButtonRef={demoButtonRef}
-        />
-
-        <section id="workbench" className="section" aria-labelledby="workbench-heading">
-          <div className="container">
-            <div className="section-header">
+      <main id="main" key={page} className="page-enter">
+        {page === "Home" && (
+          <>
+            <section className="hero">
+              <div className="hero-dots" />
+              <div className="hero-content">
+                <span className="hero-kicker">
+                  <span className="tiny-light" /> AGENT TO AGENT. CODE TO
+                  SILICON.
+                </span>
+                <h1>
+                  Your agent writes code.
+                  <br />
+                  Ours tests it <em>on silicon.</em>
+                </h1>
+                <p className="hero-description">
+                  A coding agent pays a lab agent to test firmware on real
+                  hardware.
+                  <br className="desktop-break" /> Independent radio evidence. A
+                  code fix. Another test. All through MCP.
+                </p>
+                <div className="hero-actions">
+                  {link("Simulator", "Try the simulator ↗", "btn btn-primary")}
+                  {link("Live", "Connect your agent →", "btn btn-secondary")}
+                </div>
+                <div className="hero-meta">
+                  <span>Discover via ENS</span>
+                  <span>Pay on Tachi Signet</span>
+                  <span>Measure on ESP32-S3</span>
+                </div>
+              </div>
+              <div className="hero-bench">
+                <BenchScene active />
+                <div className="hero-bench-bottom">
+                  <span className="eyebrow">
+                    THE LOG SAYS SUCCESS. THE AIR TELLS THE TRUTH.
+                  </span>
+                  {link("Simulator", "See the difference →")}
+                </div>
+              </div>
+            </section>
+            <section className="container story-section">
               <div>
-                <h2 id="workbench-heading" className="section-title">
-                  Workbench
+                <span className="eyebrow">COMPILED ≠ VERIFIED</span>
+                <h2>
+                  A perfect log.
+                  <br />
+                  An invisible bug.
                 </h2>
-                <p style={{ margin: '4px 0 0', color: 'var(--ink-secondary)' }}>
-                  Explore packets locally, inspect recorded bench runs, or start a bounded live agent session.
+              </div>
+              <div>
+                <p className="large-copy">
+                  Firmware can compile, boot, and print “advertising started”
+                  while sending the wrong thing over the air.
+                </p>
+                <p>
+                  Our lab flashes the buyer’s firmware onto Board A. Board B
+                  captures the actual radio packet. The buyer agent gets a
+                  finding it can act on, repairs its repository, and buys the
+                  same test again.
+                </p>
+                {link(
+                  "Simulator",
+                  "Experience the failure and the fix ↗",
+                  "text-button",
+                )}
+              </div>
+            </section>
+            <section className="container process-section">
+              <div className="section-heading">
+                <span className="eyebrow">ONE LOOP. REAL CONSEQUENCES.</span>
+                <h2>From a repo to a measured answer.</h2>
+              </div>
+              <div className="process-grid">
+                {[
+                  [
+                    "01",
+                    "Find the lab",
+                    "Your coding agent resolves bench402.eth and verifies the service and payment destination.",
+                  ],
+                  [
+                    "02",
+                    "Buy a measurement",
+                    "A 402 quote reserves 0.02 TestUSD in escrow. Payment is verified before the bench is touched.",
+                  ],
+                  [
+                    "03",
+                    "Fix what’s real",
+                    "The lab returns independent RF evidence. Your agent fixes the firmware and retests.",
+                  ],
+                ].map(([n, title, description]) => (
+                  <article key={n}>
+                    <span className="step-number">{n}</span>
+                    <h3>{title}</h3>
+                    <p>{description}</p>
+                  </article>
+                ))}
+              </div>
+              <div className="payment-note">
+                <span>↗</span>
+                <p>
+                  <strong>A failed test is still a useful measurement.</strong>{" "}
+                  Valid PASS and FAIL pay the lab. Lab failures receive a refund
+                  or remain pending until reconciled.
                 </p>
               </div>
-
-              <div className="tablist" role="tablist" aria-label="Workbench mode">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'simulator'}
-                  className="tab-btn"
-                  onClick={() => selectMode('simulator')}
-                >
-                  Simulator
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'recorded'}
-                  className="tab-btn"
-                  onClick={() => selectMode('recorded')}
-                >
-                  Recorded run
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={mode === 'live'}
-                  className="tab-btn"
-                  onClick={() => selectMode('live')}
-                >
-                  Live bench
-                </button>
+            </section>
+            <section className="bottom-cta">
+              <span className="eyebrow">GIVE YOUR AGENT A BENCH</span>
+              <h2>
+                The next test
+                <br />
+                is on real hardware.
+              </h2>
+              <div className="hero-actions">
+                {link("Live", "Connect your agent ↗", "btn btn-primary")}
+                {link("Docs", "Read the MCP docs →", "btn btn-secondary")}
               </div>
+              <span className="mono">
+                bench402.eth / ble.adv / 0.02 TestUSD
+              </span>
+            </section>
+          </>
+        )}
+        {page === "Simulator" && (
+          <section className="container page-section">
+            <div className="page-heading">
+              <span className="eyebrow">THE BENCH, EXPLAINED BY DOING</span>
+              <h1>
+                Same log.
+                <br />
+                <em>Different reality.</em>
+              </h1>
+              <p>
+                One missing field. One repair. Run both builds to see what your
+                agent would discover on the physical bench.
+              </p>
             </div>
-
-            {mode === 'simulator' && (
-              <SimulatorPanel
-                scenario={BENCH_PUBLIC_DATA.simulatorScenario}
-                recordedRepair={BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'm4-local-repair-pass')}
-                onAnnounce={setAnnouncement}
-              />
-            )}
-
-            {mode === 'recorded' && (
+            <SimulatorPanel
+              scenario={data.simulatorScenario}
+              onAnnounce={setAnnouncement}
+            />
+            <div className="next-page">
+              Ready for the real thing?{" "}
+              {link("Live", "Connect your coding agent ↗")}
+            </div>
+          </section>
+        )}
+        {page === "Live" && (
+          <section className="container page-section">
+            <div className="page-heading">
+              <span className="eyebrow">YOUR AGENT. OUR PHYSICAL BENCH.</span>
+              <h1>
+                Put your code
+                <br />
+                <em>on the bench.</em>
+              </h1>
+              <p>
+                Connect your own coding agent. It discovers the lab, buys a
+                measurement, and repairs the pinned firmware using real radio
+                evidence.
+              </p>
+            </div>
+            <LiveBenchPanel onAnnounce={setAnnouncement} />
+            <AgentSetup />
+            <details className="recorded-section">
+              <summary>
+                Inspect previous hardware measurements{" "}
+                <span>Recorded evidence ↗</span>
+              </summary>
               <RecordedRunPanel
-                observations={BENCH_PUBLIC_DATA.observations}
-                paidReplayComplete={BENCH_PUBLIC_DATA.paidReplayComplete}
-                paidReplayNotice={BENCH_PUBLIC_DATA.paidReplayNotice}
-                onAnnounce={setAnnouncement}
+                observations={data.observations}
+                paidReplayComplete={data.paidReplayComplete}
+                paidReplayNotice={data.paidReplayNotice}
               />
-            )}
-
-            {mode === 'live' && <LiveBenchPanel onAnnounce={setAnnouncement} />}
-          </div>
-        </section>
-
-        <BringYourOwnAgentSection
-          ensName={BENCH_PUBLIC_DATA.identity.ensName}
-          pinnedBase={BENCH_PUBLIC_DATA.identity.pinnedBaseCommit}
-        />
-
-        <section id="docs-evidence" className="section" aria-labelledby="docs-heading">
-          <div className="container">
-            <h2 id="docs-heading" className="section-title">
-              Docs &amp; evidence
-            </h2>
-            <div className="kv-grid">
-              <div className="kv-item">
-                <div className="kv-label">ENSv2 Name (Sepolia)</div>
-                <CopyValue label="Sepolia ENS" value={BENCH_PUBLIC_DATA.identity.ensName} />
-              </div>
-              <div className="kv-item">
-                <div className="kv-label">SessionGuard (Signet {BENCH_PUBLIC_DATA.identity.signetChainId})</div>
-                <CopyValue label="SessionGuard" value={BENCH_PUBLIC_DATA.identity.sessionGuardContract} />
-              </div>
-              <div className="kv-item">
-                <div className="kv-label">TestUSD Token</div>
-                <CopyValue label="TestUSD" value={BENCH_PUBLIC_DATA.identity.testUsdContract} />
-              </div>
-              <div className="kv-item">
-                <div className="kv-label">Pinned Example Base Commit</div>
-                <CopyValue label="Pinned base" value={BENCH_PUBLIC_DATA.identity.pinnedBaseCommit} />
-              </div>
-            </div>
-          </div>
-        </section>
+            </details>
+          </section>
+        )}
+        {page === "Docs" && <DocsPage />}
       </main>
-
       <footer className="footer">
-        <div className="container">
-          HIL402 · Bench <span className="mono">{BENCH_PUBLIC_DATA.identity.benchId}</span> · Public static console
-          (zero private keys or operator credentials bundled).
+        <div className="container footer-inner">
+          <div className="brand">
+            HIL402{" "}
+            <span className="footer-tag">
+              Hardware truth for coding agents.
+            </span>
+          </div>
+          <span>One bench · One recipe · Independent evidence</span>
+          <a href="https://github.com/kronzter/Bench402">Source ↗</a>
         </div>
       </footer>
-
-      {demoModalOpen && (
-        <div className="modal-backdrop" role="presentation" onClick={() => setDemoModalOpen(false)}>
-          <div
-            className="modal-dialog"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="demo-modal-title"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="section-header" style={{ marginBottom: 12 }}>
-              <h3 id="demo-modal-title" style={{ margin: 0 }}>
-                2–4 Minute Demo Walkthrough
-              </h3>
-              <button
-                ref={closeModalBtnRef}
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  setDemoModalOpen(false);
-                  demoButtonRef.current?.focus();
-                }}
-              >
-                Close
-              </button>
-            </div>
-            <p style={{ color: 'var(--ink-secondary)' }}>
-              Recording slot reserved for M5 rehearsal (0:00–0:30 boards &amp; ENS resolve, 0:30–1:20 402 quote &amp;
-              paid FAIL, 1:20–2:20 agent diff &amp; paid PASS, 2:20–3:00 RunCapExceeded &amp; bench count).
-            </p>
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => {
-                setDemoModalOpen(false);
-                jumpToWorkbench('recorded');
-              }}
-            >
-              Inspect live M3 receipts now
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
+    </>
   );
 }
-
 export default App;

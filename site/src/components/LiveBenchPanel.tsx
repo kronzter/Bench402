@@ -1,317 +1,267 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { BenchAvailabilityStatus, LiveSessionSnapshot } from '../data/types.ts';
-import { CopyValue } from './CopyValue.tsx';
+import { PacketByteGrid } from "./PacketByteGrid.tsx";
+import { decodePrimaryAdvHex } from "../sim/bleAdv.ts";
+import { useCallback, useEffect, useState } from "react";
+import type { LiveSessionSnapshot } from "../data/types.ts";
 
-const STORAGE_KEY_VISITOR = 'hil402.live.visitorSessionId';
-
-interface LiveBenchPanelProps {
+interface Availability {
+  status: string;
+  reason?: string;
+  lastCheckedAt?: string;
+  liveSessionsAvailable?: boolean;
+}
+export function LiveBenchPanel({
+  judgeServiceUrl,
+  fetcher = fetch,
+  onAnnounce,
+}: {
   judgeServiceUrl?: string;
   fetcher?: typeof fetch;
-  onAnnounce?: (msg: string) => void;
-}
-
-interface AvailabilityResponse {
-  status: BenchAvailabilityStatus;
-  lastCheckedAt: string | null;
-  hardwareDispatchAvailable: boolean | null;
-  liveSessionsAvailable: boolean;
-  sponsorRemainingSessions?: number;
-  reason?: string;
-}
-
-function paymentLabel(state?: string): string {
-  if (state === 'pending') return 'Payment pending reconciliation';
-  if (state === 'settled') return 'Payment settled (RunSettled)';
-  if (state === 'refunded') return 'Payment refunded (RunRefunded)';
-  if (state === 'timeout_claimable') return 'Lease expired (claimTimeout available)';
-  return 'Reservation active';
-}
-
-export function LiveBenchPanel({ judgeServiceUrl, fetcher = fetch, onAnnounce }: LiveBenchPanelProps) {
-  const baseUrl = (judgeServiceUrl ?? import.meta.env.VITE_JUDGE_SERVICE_URL ?? '').replace(/\/+$/, '');
-  const [availability, setAvailability] = useState<AvailabilityResponse>({
-    status: baseUrl ? 'Unknown' : 'Offline',
-    lastCheckedAt: null,
-    hardwareDispatchAvailable: null,
-    liveSessionsAvailable: false,
-    reason: baseUrl
-      ? 'Checking live availability…'
-      : 'Live sessions unavailable: P2 judge service URL (VITE_JUDGE_SERVICE_URL) is not configured.',
+  onAnnounce?: (s: string) => void;
+}) {
+  const base = (
+    judgeServiceUrl ??
+    import.meta.env.VITE_JUDGE_SERVICE_URL ??
+    ""
+  ).replace(/\/+$/, "");
+  const [availability, setAvailability] = useState<Availability>({
+    status: "Unknown",
+    reason: base
+      ? "Checking the physical bench…"
+      : "Live service is not configured.",
   });
   const [session, setSession] = useState<LiveSessionSnapshot | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [errorText, setErrorText] = useState<string | null>(null);
-
-  const refreshAvailability = useCallback(async () => {
-    if (!baseUrl) return;
+  const [handle, setHandle] = useState(
+    () => new URLSearchParams(window.location.search).get("session") ?? "",
+  );
+  const [watching, setWatching] = useState(
+    () => new URLSearchParams(window.location.search).get("session") ?? "",
+  );
+  const [error, setError] = useState("");
+  const refresh = useCallback(async () => {
+    if (!base) return;
     try {
-      const res = await fetcher(`${baseUrl}/api/availability`);
-      if (!res.ok) {
-        setAvailability({
-          status: 'Unknown',
-          lastCheckedAt: new Date().toISOString(),
-          hardwareDispatchAvailable: null,
-          liveSessionsAvailable: false,
-          reason: `Live sessions unavailable: availability endpoint returned HTTP ${res.status}`,
-        });
-        return;
-      }
-      const data = (await res.json()) as AvailabilityResponse;
-      setAvailability(data);
+      const r = await fetcher(`${base}/api/availability`, {
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!r.ok) throw Error("Availability service unavailable");
+      setAvailability(await r.json());
     } catch {
       setAvailability({
-        status: 'Unknown',
-        lastCheckedAt: new Date().toISOString(),
-        hardwareDispatchAvailable: null,
-        liveSessionsAvailable: false,
-        reason: 'Unknown availability: failed to reach P2 judge service.',
+        status: "Unknown",
+        reason:
+          "Could not reach the live service. Try the simulator while the bench reconnects.",
       });
     }
-  }, [baseUrl, fetcher]);
-
-  const fetchSession = useCallback(
-    async (visitorSessionId: string) => {
-      if (!baseUrl) return null;
-      const res = await fetcher(`${baseUrl}/api/sessions/${visitorSessionId}`);
-      if (!res.ok) {
-        if (res.status === 404) {
-          window.sessionStorage.removeItem(STORAGE_KEY_VISITOR);
-        }
-        return null;
-      }
-      const snap = (await res.json()) as LiveSessionSnapshot;
-      setSession(snap);
-      return snap;
-    },
-    [baseUrl, fetcher],
-  );
-
+  }, [base, fetcher]);
   useEffect(() => {
-    void refreshAvailability();
-    const savedId = window.sessionStorage.getItem(STORAGE_KEY_VISITOR);
-    if (baseUrl && savedId && /^[0-9a-f]{32}$/.test(savedId)) {
-      void fetchSession(savedId);
-    }
-  }, [baseUrl, fetchSession, refreshAvailability]);
-
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 20000);
+    return () => clearInterval(timer);
+  }, [refresh]);
   useEffect(() => {
-    if (!baseUrl || !session || session.workflowStatus !== 'running') return;
-    const timer = window.setInterval(() => {
-      void fetchSession(session.visitorSessionId);
-    }, 1500);
-    return () => window.clearInterval(timer);
-  }, [baseUrl, session, fetchSession]);
-
-  async function handleStartSession() {
-    if (!baseUrl) return;
-    setBusy(true);
-    setErrorText(null);
-    try {
-      let current = session;
-      if (!current) {
-        const createRes = await fetcher(`${baseUrl}/api/sessions`, { method: 'POST' });
-        const createdBody = (await createRes.json()) as LiveSessionSnapshot & { error?: string };
-        if (!createRes.ok) {
-          throw new Error(createdBody.error ?? `Failed to allocate live session (${createRes.status})`);
+    if (!base || !/^[0-9a-f]{32}$/.test(watching)) return;
+    let alive = true;
+    let timer: number;
+    async function poll() {
+      try {
+        const r = await fetcher(`${base}/api/sessions/${watching}`, {
+          signal: AbortSignal.timeout(15000),
+        });
+        const body = await r.json();
+        if (!r.ok) throw Error(body.error || "Session not found");
+        if (alive) {
+          setSession(body);
+          setError("");
         }
-        window.sessionStorage.setItem(STORAGE_KEY_VISITOR, createdBody.visitorSessionId);
-        current = createdBody;
-        setSession(createdBody);
+      } catch (e) {
+        if (alive)
+          setError(
+            e instanceof Error ? e.message : "Could not refresh session",
+          );
       }
-
-      const startRes = await fetcher(`${baseUrl}/api/sessions/${current.visitorSessionId}/start`, {
-        method: 'POST',
-      });
-      const started = (await startRes.json()) as LiveSessionSnapshot & { error?: string };
-      if (!startRes.ok) {
-        throw new Error(started.error ?? `Failed to start workflow (${startRes.status})`);
-      }
-      setSession(started);
-      onAnnounce?.(`Live agent workflow ${started.workflowStatus}.`);
-    } catch (err) {
-      setErrorText(err instanceof Error ? err.message : String(err));
-    } finally {
-      setBusy(false);
+      if (alive) timer = window.setTimeout(poll, 3000);
     }
-  }
-
-  async function handleResetExploration() {
-    if (!baseUrl || !session) return;
-    setBusy(true);
-    try {
-      const res = await fetcher(`${baseUrl}/api/sessions/${session.visitorSessionId}/reset`, { method: 'POST' });
-      if (res.ok) {
-        setSession((await res.json()) as LiveSessionSnapshot);
-        onAnnounce?.('Local live view reset; paid receipts and Signet mandate preserved.');
-      }
-    } finally {
-      setBusy(false);
+    void poll();
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [base, watching, fetcher]);
+  function observe() {
+    if (!/^[0-9a-f]{32}$/.test(handle)) {
+      setError(
+        "Use the 32-character observer session ID returned by get_session.",
+      );
+      return;
     }
+    setWatching(handle);
+    history.replaceState({}, "", `/live?session=${handle}`);
+    onAnnounce?.("Watching your agent session.");
   }
-
-  async function handleCloseSession() {
-    if (!baseUrl || !session) return;
-    setBusy(true);
-    try {
-      const res = await fetcher(`${baseUrl}/api/sessions/${session.visitorSessionId}/close`, { method: 'POST' });
-      if (res.ok) {
-        setSession((await res.json()) as LiveSessionSnapshot);
-        onAnnounce?.('Signet session closed.');
-      }
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const statusPillClass =
-    availability.status === 'Available'
-      ? 'pill-pass'
-      : availability.status === 'Busy'
-        ? 'pill-warn'
-        : 'pill-fail';
-
   return (
-    <div className="card" role="tabpanel" aria-label="Live bench">
-      <div className="section-header" style={{ marginBottom: 12 }}>
+    <section className="live-console">
+      <div className="availability-strip">
         <div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
-            <span className={`pill ${statusPillClass}`}>{availability.status}</span>
-            {availability.lastCheckedAt && (
-              <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-                Last checked {availability.lastCheckedAt}
-              </span>
+          <span className={`status-orb ${availability.status.toLowerCase()}`} />
+          <strong>
+            {availability.status === "Available"
+              ? "Bench online"
+              : `Bench ${availability.status.toLowerCase()}`}
+          </strong>
+          <span>
+            {availability.reason ||
+              (availability.status === "Busy"
+                ? "One job at a time. Your current session remains inspectable."
+                : "Two boards. Real radio measurements.")}
+          </span>
+        </div>
+        <button className="text-button" onClick={() => void refresh()}>
+          Refresh ↻
+        </button>
+      </div>
+      {availability.status !== "Available" && (
+        <div className="offline-message">
+          <p>
+            The experiment is always available. Physical runs resume when the
+            bench is ready.
+          </p>
+          <a className="btn btn-secondary" href="/simulator">
+            Explore the simulator ↗
+          </a>
+        </div>
+      )}
+      <div className="observer-heading">
+        <div>
+          <span className="eyebrow">SESSION OBSERVER</span>
+          <h2>Watch your agent work.</h2>
+          <p>
+            Connect MCP below, then open the observer link returned by{" "}
+            <code>get_session</code>.
+          </p>
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            observe();
+          }}
+        >
+          <label htmlFor="session-id">Your observer session ID</label>
+          <div>
+            <input
+              id="session-id"
+              value={handle}
+              onChange={(e) => setHandle(e.target.value)}
+              placeholder="Paste your session ID"
+              autoComplete="off"
+              spellCheck={false}
+            />
+            <button className="btn btn-primary" disabled={!base}>
+              Observe ↗
+            </button>
+          </div>
+        </form>
+      </div>
+      {error && (
+        <p role="alert" className="text-fail">
+          {error}
+        </p>
+      )}
+      {session ? (
+        <>
+          <div className="live-budget">
+            <span>
+              Session <code>{session.signetSessionId || "pending"}</code>
+            </span>
+            <span>
+              {session.runCount} / {session.maxRuns} runs
+            </span>
+            <span>
+              {(Number(session.remainingAtomic) / 1e6).toFixed(2)} TestUSD
+              available
+            </span>
+            <span>{session.workflowStatus}</span>
+          </div>
+          {session.proposedDiff && (
+            <details className="live-diff">
+              <summary>Inspect the buyer’s firmware repair</summary>
+              <pre className="patch">{session.proposedDiff}</pre>
+            </details>
+          )}
+          <div className="live-results">
+            {session.measurements.map((m) => (
+              <article className="measurement-card" key={m.jobId}>
+                <div className="inspector-top">
+                  <span
+                    className={`status-badge ${m.outcome === "PASS" ? "pass" : "fail"}`}
+                  >
+                    {m.outcome}
+                  </span>
+                  <span className="payment-label">
+                    Payment: {m.paymentState || "pending"}
+                  </span>
+                </div>
+                <h3>{m.findingCode}</h3>
+                <p>{m.findingDetail}</p>
+                <div className="two-readouts">
+                  <div>
+                    <span className="eyebrow">BOARD A · UART</span>
+                    <pre>{m.uartExcerpt || "Awaiting UART evidence"}</pre>
+                  </div>
+                  <div>
+                    <span className="eyebrow">BOARD B · PRIMARY RADIO</span>
+                    {m.primaryHex ? (
+                      <PacketByteGrid
+                        inspection={decodePrimaryAdvHex(
+                          m.primaryHex,
+                          "LabSensor",
+                        )}
+                        expectedName="LabSensor"
+                      />
+                    ) : (
+                      <p>Awaiting attributable capture</p>
+                    )}
+                  </div>
+                </div>
+                <details>
+                  <summary>Inspect identifiers & payment references</summary>
+                  <pre>{JSON.stringify(m, null, 2)}</pre>
+                </details>
+              </article>
+            ))}
+          </div>
+          <div className="live-timeline" aria-live="polite">
+            {session.timeline.length ? (
+              session.timeline.map((t) => (
+                <div key={t.id}>
+                  <span className="timeline-dot" />
+                  <div>
+                    <strong>{t.title}</strong>
+                    <p>{t.detail}</p>
+                  </div>
+                </div>
+              ))
+            ) : (
+              <p>Your agent’s first tool call will appear here.</p>
             )}
           </div>
-          <h3 style={{ margin: '4px 0 4px' }}>Live browser coding agent</h3>
-          <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
-            Allocates an anonymous 0.06 TestUSD Signet session (2-run cap, 0.02/test) and runs a headless coding agent
-            inside an isolated challenge checkout.
-          </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button type="button" className="btn btn-sm" disabled={!baseUrl || busy} onClick={() => void refreshAvailability()}>
-            Refresh availability
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={!baseUrl || !availability.liveSessionsAvailable || busy}
-            onClick={() => void handleStartSession()}
-          >
-            {session ? 'Resume / inspect live agent' : 'Start live agent session'}
-          </button>
-        </div>
-      </div>
-
-      {!availability.liveSessionsAvailable && (
-        <div className="card" style={{ background: 'var(--bg-surface)', marginBottom: 14 }}>
-          <span className="pill pill-warn">Live sessions unavailable</span>
-          <p style={{ margin: '6px 0 0', color: 'var(--ink-secondary)' }}>
-            {availability.reason ?? 'Live sessions unavailable right now. Use Simulator or Recorded run above.'}
-          </p>
-        </div>
-      )}
-
-      {errorText && (
-        <div className="card" style={{ background: 'var(--fail-bg)', color: 'var(--fail-ink)', marginBottom: 14 }}>
-          <strong>Live session notice:</strong> {errorText}
-        </div>
-      )}
-
-      {session && (
-        <div style={{ display: 'grid', gap: 14 }}>
-          <div className="kv-grid">
-            <div className="kv-item">
-              <div className="kv-label">Visitor handle</div>
-              <CopyValue label="Visitor session" value={session.visitorSessionId} />
-            </div>
-            <div className="kv-item">
-              <div className="kv-label">Signet session</div>
-              <span className="mono">
-                Session {session.signetSessionId ?? 'pending'} · {session.runCount} / {session.maxRuns} runs
-              </span>
-            </div>
-            <div className="kv-item">
-              <div className="kv-label">Mandate balance</div>
-              <span className="mono">
-                {session.remainingAtomic} atomic TestUSD remaining ({session.spentAtomic} spent)
-              </span>
-            </div>
-            <div className="kv-item">
-              <div className="kv-label">Workflow status</div>
-              <span className="pill pill-sim">{session.workflowStatus}</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void handleResetExploration()}>
-              Start over
-            </button>
-            <button type="button" className="btn btn-sm" disabled={busy} onClick={() => void handleCloseSession()}>
-              Close Signet session
-            </button>
-          </div>
-
-          {session.timeline.length > 0 && (
-            <div className="card" style={{ background: 'var(--bg-surface)' }}>
-              <h4 style={{ margin: '0 0 10px' }}>Sanitized agent &amp; tool timeline</h4>
-              <ol style={{ margin: 0, paddingLeft: 20, display: 'grid', gap: 8 }}>
-                {session.timeline.map((ev) => (
-                  <li key={ev.id}>
-                    <strong>{ev.title}</strong>{' '}
-                    <span className="mono" style={{ fontSize: '0.76rem', color: 'var(--ink-muted)' }}>
-                      ({ev.kind} · {ev.at})
-                    </span>
-                    <div style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>{ev.detail}</div>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
-
-          {session.proposedDiff && (
-            <div className="instrument-panel">
-              <div className="instrument-header">
-                <span>Agent-proposed diff</span>
-                <span className="pill pill-dark-pass">firmware/example/main/ble_adv.c</span>
-              </div>
-              <pre className="uart-box">{session.proposedDiff}</pre>
-            </div>
-          )}
-
-          {session.measurements.length > 0 && (
-            <div style={{ display: 'grid', gap: 12 }}>
-              {session.measurements.map((m) => (
-                <article key={m.jobId} className="card" style={{ background: 'var(--bg-surface)' }}>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                    <span className={`pill ${m.outcome === 'PASS' ? 'pill-pass' : 'pill-fail'}`}>
-                      {m.outcome} · {m.findingCode}
-                    </span>
-                    <span className="pill pill-sim">{paymentLabel(m.paymentState)}</span>
-                  </div>
-                  <div className="mono" style={{ fontSize: '0.82rem', marginBottom: 6 }}>
-                    jobId: {m.jobId} · runId: {m.runId ?? 'n/a'} · primary: {m.primaryHex ?? 'none'}
-                  </div>
-                  <div style={{ fontSize: '0.88rem', color: 'var(--ink-secondary)' }}>{m.findingDetail}</div>
-                </article>
-              ))}
-            </div>
-          )}
-
           {session.capSimulation && (
-            <div className="card" style={{ background: 'var(--bg-surface)' }}>
-              <span className="pill pill-warn">2-Run Cap Verification</span>
-              <p style={{ margin: '6px 0 0', fontSize: '0.9rem' }}>
-                3rd-attempt quote simulated <code className="mono">{session.capSimulation.revertName}</code> (
-                <code className="mono">{session.capSimulation.revertData}</code>) with{' '}
-                <code className="mono">{session.remainingAtomic}</code> atomic TestUSD still available and execution
-                count = {session.runCount}.
-              </p>
-            </div>
+            <p className="cap-message">
+              Third purchase simulation: {session.capSimulation.revertName} ·{" "}
+              {session.capSimulation.revertData}. No broadcast.
+            </p>
           )}
+        </>
+      ) : (
+        <div className="observer-empty">
+          <span className="observer-symbol">⌁</span>
+          <p>
+            Your agent takes the actions.
+            <br />
+            <strong>This is where you see the evidence.</strong>
+          </p>
+          <span className="eyebrow">DISCOVER → MEASURE → REPAIR → RETEST</span>
         </div>
       )}
-    </div>
+    </section>
   );
 }

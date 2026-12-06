@@ -1,6 +1,8 @@
 # P2 Milestone 5 Evidence Index
 
-**Status:** `LOCAL_PASS` (static `site/` production build, Draft 2020-12 schema + provenance boundary, BLE simulator codec, Playwright offline/390px/reduced-motion production smoke tests, P2 judge service, isolated visitor mandates, `@google/genai` browser agent loop, and Streamable HTTP MCP transport).  
+**Current redesign:** [Own-agent four-page console verification](redesign.md) supersedes the hosted Gemini workflow described in the original delivery record below. No Gemini API key is required.
+
+**Original M5 status:** `LOCAL_PASS` (static `site/` production build, Draft 2020-12 schema + provenance boundary, BLE simulator codec, Playwright offline/390px/reduced-motion production smoke tests, P2 judge service, isolated visitor mandates, `@google/genai` browser agent loop, and Streamable HTTP MCP transport).
 **Pending live gates (require operator `.env` credentials, Vercel/judge hosting, and P1 bench host online):**
 - Fresh external-browser rehearsal from a second network (desktop + 390px + 5-second hero comprehension + <60s simulator timing).
 - Live joined browser-agent session + external coding-agent client session (Claude Code / Gemini CLI / Codex) against `bench402.eth` and `tachi-signet-1`.

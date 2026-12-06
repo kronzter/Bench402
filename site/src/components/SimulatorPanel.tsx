@@ -1,267 +1,261 @@
-import { useState } from 'react';
-import type { RecordedObservation, SimulatorScenario } from '../data/types.ts';
-import { decodePrimaryAdvHex, encodePrimaryAdv, LEGACY_PRIMARY_ADV_MAX_BYTES } from '../sim/bleAdv.ts';
-import { PacketByteGrid } from './PacketByteGrid.tsx';
+import { useEffect, useState } from "react";
+import type { RecordedObservation, SimulatorScenario } from "../data/types.ts";
+import { decodePrimaryAdvHex } from "../sim/bleAdv.ts";
+import { BenchScene } from "./BenchScene.tsx";
 
-interface SimulatorPanelProps {
+const phases = [
+  "Discover lab",
+  "Reserve 0.02",
+  "Flash firmware",
+  "Capture radio",
+  "Settle measurement",
+];
+export function SimulatorPanel({
+  scenario,
+  onAnnounce,
+}: {
   scenario: SimulatorScenario;
   recordedRepair?: RecordedObservation;
-  onAnnounce?: (msg: string) => void;
-}
-
-export function SimulatorPanel({ scenario, recordedRepair, onAnnounce }: SimulatorPanelProps) {
-  const [stepIndex, setStepIndex] = useState(0);
-  const [editedName, setEditedName] = useState('');
-  const [hasEdited, setHasEdited] = useState(false);
-
-  const steps = scenario.steps;
-  const activeStep = steps[stepIndex] ?? steps[0];
-  const inspection = encodePrimaryAdv(editedName, scenario.expectedName);
-  const baselineDecoded = decodePrimaryAdvHex(scenario.baselinePrimaryHex, scenario.expectedName);
-  const repairedDecoded = decodePrimaryAdvHex(scenario.repairedPrimaryHex, scenario.expectedName);
-  const recordedPacketHex = recordedRepair?.record.capture?.primaryPackets[0]?.payloadHex ?? scenario.repairedPrimaryHex;
-
-  function goToStep(next: number) {
-    const clamped = Math.max(0, Math.min(steps.length - 1, next));
-    setStepIndex(clamped);
-    onAnnounce?.(`Simulator step ${clamped + 1} of ${steps.length}: ${steps[clamped].title}`);
+  onAnnounce?: (s: string) => void;
+}) {
+  const [repaired, setRepaired] = useState(false);
+  const [phase, setPhase] = useState(-1);
+  const [runs, setRuns] = useState<Array<boolean>>([]);
+  const [inspection, setInspection] = useState("radio");
+  const [blocked, setBlocked] = useState(false);
+  const running = phase >= 0 && phase < phases.length;
+  const complete = phase === phases.length;
+  const packet = decodePrimaryAdvHex(
+    repaired ? scenario.repairedPrimaryHex : scenario.baselinePrimaryHex,
+    scenario.expectedName,
+  );
+  useEffect(() => {
+    if (!running) return;
+    const timer = window.setTimeout(() => {
+      if (phase === phases.length - 1) {
+        setRuns((old) => [...old, repaired]);
+        onAnnounce?.(
+          `Simulated ${repaired ? "PASS" : "FAIL"}. Lab paid 0.02 simulated TestUSD.`,
+        );
+      }
+      setPhase(phase + 1);
+    }, 500);
+    return () => window.clearTimeout(timer);
+  }, [phase, running, repaired, onAnnounce]);
+  function run() {
+    if (runs.length >= 2) {
+      setBlocked(true);
+      return;
+    }
+    setPhase(0);
+    setBlocked(false);
   }
-
-  function handleNameEdit(nextName: string) {
-    setEditedName(nextName);
-    setHasEdited(true);
-    const nextRes = encodePrimaryAdv(nextName, scenario.expectedName);
-    onAnnounce?.(`Simulator prediction updated: ${nextRes.findingCode} (${nextRes.totalBytes} of 31 bytes)`);
+  function selectBuild(next: boolean) {
+    setRepaired(next);
+    setPhase(-1);
   }
-
-  function handleReset() {
-    setStepIndex(0);
-    setEditedName('');
-    setHasEdited(false);
-    onAnnounce?.('Simulator reset to baseline step 1.');
-  }
-
   return (
-    <div className="card" role="tabpanel" aria-label="Simulator">
-      <div className="section-header" style={{ marginBottom: 14 }}>
+    <div className="experiment">
+      <div className="experiment-toolbar">
+        <div className="build-switch" aria-label="Firmware build">
+          <button
+            aria-pressed={!repaired}
+            disabled={running}
+            onClick={() => selectBuild(false)}
+          >
+            <span className="build-dot bad" /> Missing name
+          </button>
+          <button
+            aria-pressed={repaired}
+            disabled={running}
+            onClick={() => selectBuild(true)}
+          >
+            <span className="build-dot good" /> Repaired name
+          </button>
+        </div>
+        <span className="eyebrow">SIMULATION · NO HARDWARE OR FUNDS USED</span>
+      </div>
+      <div className="experiment-grid">
         <div>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 6 }}>
-            <span className="pill pill-sim">Scripted walkthrough · runs in your browser</span>
-            <span className="pill pill-sim">
-              Step {stepIndex + 1} of {steps.length}
+          <BenchScene
+            repaired={complete && repaired}
+            active={running}
+            onInspect={setInspection}
+          />
+          <div className="simulation-track">
+            {phases.map((label, i) => (
+              <div key={label} className={phase >= i ? "reached" : ""}>
+                <span>{phase > i ? "✓" : `0${i + 1}`}</span>
+                {label}
+              </div>
+            ))}
+          </div>
+        </div>
+        <aside className="experiment-inspector">
+          <div className="inspector-top">
+            <span className="eyebrow">THE EXPERIMENT</span>
+            <span
+              className={`status-badge ${complete ? (repaired ? "pass" : "fail") : ""}`}
+            >
+              {running
+                ? "MEASURING"
+                : complete
+                  ? repaired
+                    ? "PASS"
+                    : "FAIL"
+                  : "READY"}
             </span>
           </div>
-          <h3 style={{ margin: '4px 0 4px' }}>{scenario.title}</h3>
-          <p style={{ margin: 0, color: 'var(--ink-secondary)' }}>
-            Browser-local prediction only. Run IDs, charges, receipts, and capture timestamps belong exclusively to actual
-            observations.
+          <h2>
+            {complete
+              ? repaired
+                ? "The air confirms it."
+                : "The log missed it."
+              : "Does the name reach the air?"}
+          </h2>
+          <p>
+            {complete
+              ? repaired
+                ? "The repaired firmware puts LabSensor in the primary advertisement. Board B receives it independently."
+                : "Advertising started, but the captured packet contains flags only. The expected device name never left Board A."
+              : "The code compiles. The chip says it’s advertising. Buy a measurement to discover what actually happens."}
           </p>
-        </div>
-
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={stepIndex === 0}
-            onClick={() => goToStep(stepIndex - 1)}
-          >
-            Previous step
-          </button>
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            disabled={stepIndex === steps.length - 1}
-            onClick={() => goToStep(stepIndex + 1)}
-          >
-            Next step
-          </button>
-          <button type="button" className="btn btn-sm" onClick={handleReset}>
-            Reset simulator
-          </button>
-        </div>
-      </div>
-
-      <div className="step-strip" role="list" aria-label="Walkthrough steps">
-        {steps.map((step, idx) => (
-          <button
-            key={step.id}
-            type="button"
-            className={`step-pill ${idx === stepIndex ? 'step-pill-active' : ''}`}
-            aria-current={idx === stepIndex ? 'step' : undefined}
-            onClick={() => goToStep(idx)}
-          >
-            {step.title}
-          </button>
-        ))}
-      </div>
-
-      <div className="card" style={{ background: 'var(--bg-surface)', marginBottom: 16 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-          <strong>{activeStep.title}</strong>
-          <span className="mono" style={{ fontSize: '0.78rem', color: 'var(--ink-muted)' }}>
-            {activeStep.commandLabel}
-          </span>
-        </div>
-        <p style={{ margin: '0 0 12px', color: 'var(--ink-secondary)' }}>{activeStep.summary}</p>
-
-        {stepIndex === 0 && (
-          <div className="instrument-panel">
-            <div className="instrument-header">
-              <span>What the chip said · Board A UART</span>
-              <span className="pill pill-dark-pass">Self-report OK</span>
-            </div>
-            <pre className="uart-box">{scenario.uartExcerpt}</pre>
-          </div>
-        )}
-
-        {stepIndex === 1 && (
-          <div className="instrument-panel">
-            <div className="instrument-header">
-              <span>What the air contained · Primary ADV_IND</span>
-              <span className="pill pill-dark-fail">FAIL · {baselineDecoded.findingCode}</span>
-            </div>
-            <PacketByteGrid inspection={baselineDecoded} expectedName={scenario.expectedName} testIdPrefix="walk-base" />
-            <div className="finding-banner">
-              <strong>{baselineDecoded.explanation}</strong>
-            </div>
-          </div>
-        )}
-
-        {stepIndex === 2 && (
-          <div className="instrument-panel">
-            <div className="instrument-header">
-              <span>Repair diff · firmware/example/main/ble_adv.c</span>
-              <span className="pill pill-dark-pass">4 added lines</span>
-            </div>
-            <pre className="uart-box">{scenario.repairedPatch}</pre>
-          </div>
-        )}
-
-        {stepIndex === 3 && (
-          <div className="instrument-panel">
-            <div className="instrument-header">
-              <span>Predicted primary payload · Simulator prediction</span>
-              <span className="pill pill-dark-pass">PASS · {repairedDecoded.findingCode}</span>
-            </div>
-            <p className="mono" style={{ margin: '0 0 10px', fontSize: '0.86rem' }}>
-              {repairedDecoded.spacedHex}
-            </p>
-            <PacketByteGrid inspection={repairedDecoded} expectedName={scenario.expectedName} testIdPrefix="walk-pred" />
-            <div className="finding-banner">
-              <strong>{repairedDecoded.explanation}</strong>
-            </div>
-          </div>
-        )}
-
-        {stepIndex === 4 && (
-          <div className="grid-2">
-            <div className="instrument-panel">
-              <div className="instrument-header">
-                <span>Simulator prediction</span>
-                <span className="pill pill-dark-pass">{repairedDecoded.totalBytes} bytes</span>
-              </div>
-              <p className="mono" style={{ margin: 0 }}>{repairedDecoded.spacedHex}</p>
-            </div>
-            <div className="instrument-panel">
-              <div className="instrument-header">
-                <span>Recorded hardware capture</span>
-                <span className="pill pill-warn">Prepared repair · Hardware-only</span>
-              </div>
-              <p className="mono" style={{ margin: '0 0 6px' }}>
-                {recordedPacketHex.match(/.{1,2}/g)?.join(' ')}
-              </p>
-              <div style={{ fontSize: '0.8rem', color: 'var(--panel-muted)' }}>
-                Source: {recordedRepair?.sourcePath ?? 'evidence/p1/4/local/p1-m4-repair-04/result.json'} ·{' '}
-                {recordedPacketHex === repairedDecoded.hex ? 'Exact byte-for-byte match' : 'Differs'}
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <div style={{ borderTop: '1px solid var(--border-hair)', paddingTop: 16 }}>
-        <div className="section-header" style={{ marginBottom: 10 }}>
-          <div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 4 }}>
-              <h4 style={{ margin: 0 }}>Editable primary packet workbench</h4>
-              <span className="pill pill-sim">
-                {hasEdited ? 'Simulator prediction (edited)' : 'Simulator prediction'}
-              </span>
-            </div>
-            <p style={{ margin: 0, fontSize: '0.9rem', color: 'var(--ink-secondary)' }}>
-              Expected recipe target: <code className="mono">{scenario.expectedName}</code> ({scenario.recipe}). Legacy
-              primary PDU allows {LEGACY_PRIMARY_ADV_MAX_BYTES} bytes total (3 bytes Flags + 2 bytes Name header + max 26
-              UTF-8 name bytes).
-            </p>
-          </div>
-        </div>
-
-        <div className="grid-2" style={{ alignItems: 'start' }}>
-          <div>
-            <label htmlFor="sim-name-input" style={{ display: 'block', fontWeight: 600, marginBottom: 6 }}>
-              Advertised device name (Complete Local Name 0x09)
-            </label>
-            <input
-              id="sim-name-input"
-              type="text"
-              className="text-input"
-              value={editedName}
-              placeholder="Leave empty for Flags-only (02 01 06)"
-              onChange={(e) => handleNameEdit(e.target.value)}
-            />
-            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 8 }}>
-              <button type="button" className="btn btn-sm" onClick={() => handleNameEdit('')}>
-                Absent (&quot;&quot;)
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => handleNameEdit('LabSensor')}>
-                Match (&quot;LabSensor&quot;)
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => handleNameEdit('WrongSensor')}>
-                Different (&quot;WrongSensor&quot;)
-              </button>
-              <button type="button" className="btn btn-sm" onClick={() => handleNameEdit('A'.repeat(28))}>
-                Oversized (28 chars)
-              </button>
-            </div>
-            <p style={{ margin: '10px 0 0', fontSize: '0.84rem', color: 'var(--ink-secondary)' }}>
-              Size breakdown: 3 bytes Flags (<code className="mono">02 01 06</code>)
-              {inspection.nameBytesLength > 0
-                ? ` + 2 bytes Name header (Len + 09) + ${inspection.nameBytesLength} UTF-8 name bytes = ${inspection.totalBytes} / ${LEGACY_PRIMARY_ADV_MAX_BYTES} bytes`
-                : ` = 3 / ${LEGACY_PRIMARY_ADV_MAX_BYTES} bytes (no 0x09 field)`}
-            </p>
-          </div>
-
-          <div className="instrument-panel">
-            <div className="instrument-header">
-              <span>Simulator prediction · {inspection.totalBytes} / 31 bytes</span>
-              <span
-                data-testid="sim-finding-code"
-                className={`pill ${inspection.outcome === 'PASS' ? 'pill-dark-pass' : 'pill-dark-fail'}`}
+          <div className="inspect-tabs" aria-label="Inspect evidence">
+            {[
+              ["radio", "Radio"],
+              ["uart", "UART"],
+              ["firmware", "Repair"],
+            ].map(([key, label]) => (
+              <button
+                key={key}
+                aria-pressed={inspection === key}
+                onClick={() => setInspection(key)}
               >
-                {inspection.outcome} · {inspection.findingCode}
-              </span>
-            </div>
-
-            <div className="mono" data-testid="sim-hex-output" style={{ marginBottom: 10, fontSize: '0.9rem' }}>
-              {inspection.spacedHex}
-            </div>
-
-            <PacketByteGrid inspection={inspection} expectedName={scenario.expectedName} testIdPrefix="sim" />
-
-            {inspection.oversized && (
-              <div className="missing-marker" data-testid="sim-oversized-warning" style={{ marginTop: 10 }}>
-                {inspection.explanation}
-              </div>
-            )}
-
-            {!inspection.oversized && (
-              <div className="finding-banner">
-                <strong>{inspection.explanation}</strong>
-              </div>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="inspection-content">
+            {inspection === "uart" ? (
+              <>
+                <span className="eyebrow">SAME LOG IN BOTH BUILDS</span>
+                <pre>{scenario.uartExcerpt}</pre>
+                <p>A self-report is not a radio measurement.</p>
+              </>
+            ) : inspection === "firmware" ? (
+              <>
+                <span className="eyebrow">THE MISSING ADVERTISEMENT FIELD</span>
+                <pre className="patch">{scenario.repairedPatch}</pre>
+                <p>The buyer fixes its code. The lab returns evidence.</p>
+              </>
+            ) : (
+              <>
+                <span className="eyebrow">
+                  {complete
+                    ? "SIMULATED PRIMARY PAYLOAD"
+                    : "EXPECTED NAME: LABSENSOR"}
+                </span>
+                {complete ? (
+                  <>
+                    <div className="packet-bytes">
+                      {packet.bytes.map((byte) => (
+                        <span
+                          key={byte.index}
+                          className={byte.isNameValue ? "name-byte" : ""}
+                          title={byte.label}
+                        >
+                          {byte.hex}
+                        </span>
+                      ))}
+                    </div>
+                    <p className={repaired ? "text-pass" : "text-fail"}>
+                      {packet.findingCode}
+                    </p>
+                  </>
+                ) : (
+                  <div className="awaiting">
+                    Run a test to inspect the captured bytes.
+                    <span>Independent observation, not a console guess.</span>
+                  </div>
+                )}
+              </>
             )}
           </div>
-        </div>
+          <button
+            className="btn btn-primary run-button"
+            disabled={running}
+            onClick={run}
+          >
+            {running
+              ? `${phases[phase]}…`
+              : runs.length >= 2
+                ? "Try a third purchase ↗"
+                : "Run simulated test ↗"}
+          </button>
+          {complete && !repaired && runs.length < 2 && (
+            <button
+              className="text-button"
+              onClick={() => {
+                selectBuild(true);
+                setInspection("firmware");
+              }}
+            >
+              Apply the repair & retest →
+            </button>
+          )}
+          {blocked && (
+            <p role="status" className="cap-message">
+              RunCapExceeded · Two-run limit reached. No third payment or flash.
+            </p>
+          )}
+        </aside>
       </div>
+      <div className="simulation-ledger">
+        <div>
+          <span className="eyebrow">SIMULATED MANDATE</span>
+          <strong>
+            {(0.06 - runs.length * 0.02).toFixed(2)}{" "}
+            <small>TestUSD remaining</small>
+          </strong>
+        </div>
+        <div>
+          <span className="eyebrow">MEASUREMENTS</span>
+          <strong>
+            {runs.length}
+            <small> / 2 runs</small>
+          </strong>
+        </div>
+        <div>
+          <span className="eyebrow">LAB EARNED</span>
+          <strong>
+            {(runs.length * 0.02).toFixed(2)}
+            <small> simulated TestUSD</small>
+          </strong>
+        </div>
+        <button
+          className="text-button"
+          disabled={running}
+          onClick={() => {
+            setRuns([]);
+            setPhase(-1);
+            setRepaired(false);
+            setBlocked(false);
+          }}
+        >
+          Reset experiment ↺
+        </button>
+      </div>
+      {runs.length > 0 && (
+        <p className="experiment-footnote">
+          {runs
+            .map(
+              (pass, i) =>
+                `Run ${i + 1}: ${pass ? "PASS" : "FAIL"} · lab paid 0.02`,
+            )
+            .join("  /  ")}
+          . You pay for a valid measurement, even when your firmware fails.
+        </p>
+      )}
     </div>
   );
 }
