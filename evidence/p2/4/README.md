@@ -9,7 +9,7 @@
 
 ## Scope, Environment & Tool Versions
 
-- **Branch / tested revision:** `feat/p2-milestone-4` (`f127a1e`, branched from `main` at `7e38a99d`)
+- **Branch / tested revision:** `feat/p2-milestone-4` (`456c227`, branched from `main` at `7e38a99d`)
 - **Tool versions (verified `2026-12-06T04:25Z`–`05:14Z`):**
   - `node`: `v25.2.1`
   - `python3`: `Python 3.12.3` (`jsonschema`)
@@ -24,10 +24,10 @@
 | Layer | Environment | Tested Revision | Result | Primary Artifact / Proof |
 | :--- | :--- | :--- | :--- | :--- |
 | Signet funding & Session 4 | `LIVE_TESTNET` (`tachi-signet-1`) | `59d5be6` | Session 3 closed (`911ea969...`, +40,000), single 60,000 mint (`b17aa44a...`), Session 4 opened (`bee3fa97...`, `60000`, `expiresAt: 1796618228`) | [D-P2-013](../../../DECISIONS_P2.md#d-p2-013--m4-session-closeout-single-60000-mint-and-fresh-bounded-session-4) |
-| Schema (`build`, `count`, `D-P1-009`) | `LOCAL_PASS` (TS Ajv + Python `jsonschema`) | `6a497a6` / `f127a1e` | Additive `build`/`count` branches + empty-PDU `ADV_PAYLOAD_MALFORMED` rule pass `bench-record.test.ts`, `verify.py` on M4 local outputs, and 18 prior P1 hardware records | [bench-v1.schema.json](../../../schema/bench-v1.schema.json) |
-| Server `/builds`, `/runs`, `buyer-mcp`, `simulate-cap` | `LOCAL_PASS` (Node) | `f127a1e` | `tsc --noEmit` + `65 / 65` tests pass (`bench-runner`, `bench-jobs`, `lab-service`, `lab-worker`, `buyer`, `buyer-mcp` over actual stdio) | [server/src/lab-service.ts](../../../server/src/lab-service.ts), [server/src/buyer-mcp.ts](../../../server/src/buyer-mcp.ts) |
-| Real-client Anvil E2E (`M2`, `M3`, `M4`) | `LOCAL_PASS` (Anvil EVM only) | `f127a1e` | `test:anvil` passes all 3 harnesses; `anvil-m4-check.ts` verifies stdio MCP FAIL+PASS (+40,000 lab), exact `RunCapExceeded()` (`0xcd270357`) simulation, 2 executions, and +20,000 close | [server/src/anvil-m4-check.ts](../../../server/src/anvil-m4-check.ts) |
-| Contracts (`TestUSD`, `SessionGuard`) | `LOCAL_PASS` (Foundry) | `f127a1e` | `forge fmt --check`, `forge lint` (0 errors), `forge test --fuzz-runs 512` (`26 / 26` pass) | [SessionGuard.sol](../../../contracts/src/SessionGuard.sol) |
+| Schema (`build`, `count`, `D-P1-009`) | `LOCAL_PASS` (TS Ajv + Python `jsonschema`) | `6a497a6` / `456c227` | Additive `build`/`count` branches + `imageSha256: null` + empty-PDU `ADV_PAYLOAD_MALFORMED` rule pass `bench-record.test.ts`, `verify.py` on M4 local outputs, and 18 prior P1 hardware records | [bench-v1.schema.json](../../../schema/bench-v1.schema.json) |
+| Server `/builds`, `/runs`, `buyer-mcp`, `simulate-cap` | `LOCAL_PASS` (Node) | `456c227` | `tsc --noEmit` + `65 / 65` tests pass (`bench-runner`, `bench-jobs`, `lab-service`, `lab-worker`, `buyer`, `buyer-mcp` over actual stdio) | [server/src/lab-service.ts](../../../server/src/lab-service.ts), [server/src/buyer-mcp.ts](../../../server/src/buyer-mcp.ts) |
+| Real-client Anvil E2E (`M2`, `M3`, `M4`) | `LOCAL_PASS` (Anvil EVM only) | `456c227` | `test:anvil` passes all 3 harnesses; `anvil-m4-check.ts` verifies stdio MCP FAIL+PASS (+40,000 lab), exact `RunCapExceeded()` (`0xcd270357`) simulation, 2 executions, and +20,000 close | [server/src/anvil-m4-check.ts](../../../server/src/anvil-m4-check.ts) |
+| Contracts (`TestUSD`, `SessionGuard`) | `LOCAL_PASS` (Foundry) | `456c227` | `forge fmt --check`, `forge lint` (0 errors), `forge test --fuzz-runs 512` (`26 / 26` pass) | [SessionGuard.sol](../../../contracts/src/SessionGuard.sol) |
 | Joined live MCP repair + 3rd cap attempt | **Pending** (`LIVE_TESTNET + LIVE_HARDWARE`) | — | Run sheet published; awaiting P1 online (`bench402.kronzter.dev`) and schema signoff | [M4 Run Sheet](../../../docs/handover/2026-12-06-p2-to-p1-m4-run-sheet.md) |
 
 ---
