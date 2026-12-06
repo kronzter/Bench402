@@ -4,8 +4,10 @@ import {
   FIXTURE_PROFILE,
   REPO_ROOT,
   getHardwareProfileSync,
+  parseBuild,
   parseHealth,
   parseRun,
+  type BenchBuildRecord,
   type BenchBusyRecord,
   type BenchFailRecord,
   type BenchHealthRecord,
@@ -18,6 +20,7 @@ import {
 
 export const DEFAULT_HEALTH_TIMEOUT_MS = 10_000;
 export const DEFAULT_RUN_TIMEOUT_MS = 120_000;
+export const DEFAULT_BUILD_TIMEOUT_MS = 195_000;
 export const DEFAULT_MAX_STDOUT_BYTES = 1024 * 1024;
 export const DEFAULT_MAX_STDERR_BYTES = 64 * 1024;
 
@@ -52,6 +55,7 @@ export interface RunnerConfig {
   profile: BenchProfile;
   healthTimeoutMs?: number;
   runTimeoutMs?: number;
+  buildTimeoutMs?: number;
   maxStdoutBytes?: number;
   maxStderrBytes?: number;
   extraEnv?: Record<string, string | undefined>;
@@ -128,10 +132,28 @@ export type RunDispatchOutcome =
       stderr: string;
     };
 
+export type BuildDispatchOutcome =
+  | {
+      kind: 'admitted';
+      record: Extract<BenchBuildRecord, { status: 'ADMITTED' }>;
+      stderr: string;
+    }
+  | {
+      kind: 'rejected';
+      record: Extract<BenchBuildRecord, { status: 'REJECTED' }>;
+      stderr: string;
+    }
+  | {
+      kind: 'unavailable';
+      record: Extract<BenchBuildRecord, { status: 'UNAVAILABLE' }>;
+      stderr: string;
+    };
+
 export interface BenchRunner {
   readonly config: RunnerConfig;
   health(): Promise<HealthOutcome>;
   run(intent: BenchIntent): Promise<RunDispatchOutcome>;
+  build(params: { base: string; diffPath: string; expectedDiffSha256: string }): Promise<BuildDispatchOutcome>;
 }
 
 export function buildChildEnv(
@@ -360,6 +382,66 @@ export function decodeRunResult(
   return { kind: 'busy', jobId: intent.jobId, record, stderr: raw.stderr };
 }
 
+export function decodeBuildResult(
+  raw: RawProcessResult,
+  params: { base: string; expectedDiffSha256: string },
+): BuildDispatchOutcome {
+  const unavailable = (
+    code: 'BUILD_ENV' | 'BUILD_TIMEOUT' | 'LAB_INTERNAL',
+    detail: string,
+  ): BuildDispatchOutcome => ({
+    kind: 'unavailable',
+    record: {
+      version: 1,
+      command: 'build',
+      base: params.base,
+      diffSha256: params.expectedDiffSha256,
+      status: 'UNAVAILABLE',
+      reason: { code, detail },
+    },
+    stderr: raw.stderr,
+  });
+
+  if (raw.spawnError) {
+    return unavailable('BUILD_ENV', `Failed to start build runner: ${raw.spawnError.message}`);
+  }
+  if (raw.timedOut) {
+    return unavailable('BUILD_TIMEOUT', 'Lab build exceeded deadline and was terminated.');
+  }
+  if (raw.stdoutOverflowed) {
+    return unavailable('LAB_INTERNAL', 'Build runner stdout exceeded maximum byte cap.');
+  }
+  if (raw.signal !== null || raw.exitCode !== 0) {
+    return unavailable(
+      'LAB_INTERNAL',
+      raw.signal ? `Build runner terminated by signal ${raw.signal}.` : `Build runner exited with code ${raw.exitCode}.`,
+    );
+  }
+  const trimmed = raw.stdout.trim();
+  if (!trimmed) {
+    return unavailable('LAB_INTERNAL', 'Build runner exited 0 with empty stdout.');
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch (err) {
+    return unavailable('LAB_INTERNAL', `Build runner produced malformed JSON: ${(err as Error).message}`);
+  }
+  let record: BenchBuildRecord;
+  try {
+    record = parseBuild(parsed, params.base, params.expectedDiffSha256);
+  } catch (err) {
+    return unavailable('LAB_INTERNAL', `Build record failed validation: ${(err as Error).message}`);
+  }
+  if (record.status === 'ADMITTED') {
+    return { kind: 'admitted', record, stderr: raw.stderr };
+  }
+  if (record.status === 'REJECTED') {
+    return { kind: 'rejected', record, stderr: raw.stderr };
+  }
+  return { kind: 'unavailable', record, stderr: raw.stderr };
+}
+
 function spawnBounded(
   executable: string,
   args: string[],
@@ -489,6 +571,7 @@ export function createBenchRunner(
   const prefixArgs = config.prefixArgs ?? [];
   const healthTimeoutMs = config.healthTimeoutMs ?? DEFAULT_HEALTH_TIMEOUT_MS;
   const runTimeoutMs = config.runTimeoutMs ?? DEFAULT_RUN_TIMEOUT_MS;
+  const buildTimeoutMs = config.buildTimeoutMs ?? DEFAULT_BUILD_TIMEOUT_MS;
   const maxStdoutBytes = config.maxStdoutBytes ?? DEFAULT_MAX_STDOUT_BYTES;
   const maxStderrBytes = config.maxStderrBytes ?? DEFAULT_MAX_STDERR_BYTES;
 
@@ -532,6 +615,21 @@ export function createBenchRunner(
         maxStderrBytes,
       });
       return decodeRunResult(raw, intent, config.profile);
+    },
+    async build(params: { base: string; diffPath: string; expectedDiffSha256: string }): Promise<BuildDispatchOutcome> {
+      const env = buildChildEnv(options?.baseEnv, config.extraEnv);
+      const args = [...prefixArgs, 'build', '--base', params.base, '--diff', params.diffPath];
+      const raw = await spawnBounded(config.executable, args, {
+        cwd: config.cwd,
+        env,
+        timeoutMs: buildTimeoutMs,
+        maxStdoutBytes,
+        maxStderrBytes,
+      });
+      return decodeBuildResult(raw, {
+        base: params.base,
+        expectedDiffSha256: params.expectedDiffSha256,
+      });
     },
   };
 }

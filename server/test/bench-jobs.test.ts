@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
-import { chmod, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { FIXTURE_PROFILE, REPO_ROOT } from '../src/bench-record.ts';
@@ -53,7 +53,8 @@ async function makePersistentFakeProducer(dir: string) {
   await writeFile(
     scriptPath,
     `
-    import { readFileSync, writeFileSync } from 'node:fs';
+    import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+    import { createHash } from 'node:crypto';
     const statePath = ${JSON.stringify(statePath)};
     const passTpl = ${JSON.stringify(passFixture)};
     const failTpl = ${JSON.stringify(failFixture)};
@@ -107,7 +108,11 @@ async function makePersistentFakeProducer(dir: string) {
     }
 
     state.executions += 1;
-    const base = image.endsWith('fixed.bin') ? structuredClone(passTpl) : structuredClone(failTpl);
+    const isBuiltFile = image !== 'buggy.bin' && image !== 'fixed.bin' && existsSync(image);
+    const base = image.endsWith('fixed.bin') || isBuiltFile ? structuredClone(passTpl) : structuredClone(failTpl);
+    if (isBuiltFile) {
+      base.flashedSha256 = createHash('sha256').update(readFileSync(image)).digest('hex');
+    }
     base.jobId = jobId;
     base.expectedName = expectedName;
     if (base.outcome === 'PASS' && expectedName !== 'LabSensor') {
@@ -452,6 +457,70 @@ test('ID conflict, case-only collision, BUSY then retry, unwritable store, crash
     ]);
     const states = [raceA.state, raceB.state].sort();
     assert.deepEqual(states, ['busy', 'completed']);
+
+    // 10. Controlled built image admission binds base, diffSha256, buildId, and verifies exact file bytes before dispatch
+    const builtStore = join(dir, 'built-store');
+    const builtBin = join(dir, 'built-app.bin');
+    const builtBytes = Buffer.from('esp32s3-built-app-binary-v1');
+    await writeFile(builtBin, builtBytes);
+    const { createHash } = await import('node:crypto');
+    const builtSha = createHash('sha256').update(builtBytes).digest('hex');
+    const builtSvc = createBenchJobService({ storeDir: builtStore, runnerConfig: runnerCfg });
+
+    const builtMeta = {
+      buildId: 'build-8354774b399a-e3b0c44298fc1c14',
+      base: '8354774b399a10b85958f195bffe9b5774083665',
+      diffSha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+    };
+
+    const builtDone = await builtSvc.run({
+      jobId: 'p2-m4-built-01',
+      image: 'built',
+      expectedName: 'LabSensor',
+      built: {
+        ...builtMeta,
+        imagePath: builtBin,
+        admittedSha256: builtSha,
+      },
+    });
+    assert.equal(builtDone.state, 'completed');
+    assert.equal(builtDone.record.outcome, 'PASS');
+    assert.equal(builtDone.record.flashedSha256, builtSha);
+    assert.deepEqual(builtDone.intent.build, builtMeta);
+
+    // Tampered file on disk must refuse before dispatch
+    await writeFile(builtBin, Buffer.from('tampered-bytes'));
+    await assert.rejects(
+      () =>
+        builtSvc.run({
+          jobId: 'p2-m4-built-tamper-01',
+          image: 'built',
+          expectedName: 'LabSensor',
+          built: {
+            ...builtMeta,
+            imagePath: builtBin,
+            admittedSha256: builtSha,
+          },
+        }),
+      /sha-256|digest|mismatch/i,
+    );
+
+    // Missing file on disk must refuse before dispatch
+    await unlink(builtBin);
+    await assert.rejects(
+      () =>
+        builtSvc.run({
+          jobId: 'p2-m4-built-missing-01',
+          image: 'built',
+          expectedName: 'LabSensor',
+          built: {
+            ...builtMeta,
+            imagePath: builtBin,
+            admittedSha256: builtSha,
+          },
+        }),
+      /enoent|missing|no such file/i,
+    );
   } finally {
     // Restore permissions if any
     await chmod(dir, 0o755).catch(() => {});
