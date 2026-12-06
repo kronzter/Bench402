@@ -165,7 +165,7 @@ Template:
 
 ## D-P2-017 · Acknowledge Vercel site (`silica.kronzter.dev`) and place always-on Judge Service + Lab Worker on P1 host
 
-- Date / status: 2026-12-06 · PROPOSED (amends D-P1-013 domain and D-P2-015/M5 hosting split; awaiting P1 operator confirmation)
+- Date / status: 2026-12-06 · AGREED (amends D-P1-013 domain and D-P2-015/M5 hosting split. P1 acknowledged 2026-12-06 on these conditions: the testnet signer files are sent privately, never through Git or chat, and kept outside the repo with owner-only permissions; the `/health` runner probe is cached and skipped during dispatch before external judging, as requested in [the P1 → P2 notes](docs/handover/2026-12-06-p1-to-p2-m5-site-and-notes.md#2-request-cache-the-health-runner-probe); `VITE_CHALLENGE_REPO_URL` points to a challenge repo without `firmware/demo/` or `repair.patch`, not the full `kronzter/Bench402`)
 - Plan says: P2 operates a persistent HTTPS judge service (`judge-cli.ts`, port `4030`) on a separate P2 host, and `D-P1-013` listed `console.kronzter.dev` on Vercel with `VITE_JUDGE_SERVICE_URL` unset.
 - We do instead:
   - Acknowledge `D-P1-013`'s P1-hosted Vercel deployment (`site/` root on `main`) at the live observed domain `https://silica.kronzter.dev` (`console.kronzter.dev` does not resolve in DNS).
