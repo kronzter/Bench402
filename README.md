@@ -1,78 +1,125 @@
-# bench402 · Developer workflow and demo evidence
+# Bench402
 
-A coding agent hires a physical ESP32 bench by ENS name, buys a BLE test on Tachi Signet, and fixes firmware using an independent radio capture. Follow the [milestone tracker](TRACKER.md) for build order, acceptance checks, scope cuts and rehearsal.
+**A2A hardware testing for coding agents.**
 
-Live 1B discovery & Signet proofs (`LIVE_TESTNET`): [1B summary](evidence/p2/1b/README.md), [Sepolia ENSv2 `bench402.eth`](evidence/p2/1b/sepolia/README.md), [Tachi Signet `TestUSD`](evidence/p2/1b/signet/README.md), and [operator runbook](docs/handover/2026-12-05-p2-1b-provisioning.md).
+A coding agent pays a lab agent to run firmware on real ESP32s, uses the measurement to fix a bug, and buys the same test again.
 
-Live public demo & M5 proofs (`LIVE_HARDWARE + LIVE_TESTNET`):
-- **Public console:** https://silica.kronzter.dev (`/`, `/simulator`, `/live`, `/docs`, `/agent-guide.txt`)
-- **Public MCP endpoint:** https://judge.kronzter.dev/mcp (bench health: https://bench402.kronzter.dev/health)
-- **Public challenge repo:** https://github.com/kronzter/bench402-challenge at `d80ec33277609361135def85cb99f47a782b6e06`
-- **M5 evidence & failure drills:** [M5 evidence index](evidence/p2/5/README.md) (Session 7 paid FAIL->PASS MCP replay, Drill 1 post-reserve `INFRA_ERROR` refund, Drill 2 `claimTimeout`, `SessionGuard` Anvil/Foundry suite) and [P2→P1 M5 handover](docs/handover/2026-12-06-p2-to-p1-after-m5.md).
+[Public console](https://silica.kronzter.dev) · [Connect your agent](https://silica.kronzter.dev/docs) · [Challenge repo](https://github.com/kronzter/bench402-challenge) · [Whitepaper](whitepaper.md)
 
-![The bench402 bench: two ESP32-S3 DevKitC-1 boards on the bench host](docs/images/boards.jpg)
+## The problem
 
-The physical bench (`bench402-01`). It has two ESP32-S3 DevKitC-1 boards:
-- **Board A**, the device under test on COM8, is flashed with the buyer's firmware.
-- **Board B**, the scanner on COM9, independently captures Board A's BLE advertising. Its LED turns blue during each scan window.
+A coding agent can write firmware in the cloud, compile it, and pass its software tests. Then you ask, “Did the board actually transmit anything?” Someone has to find the hardware, flash the build, capture what happened, and send the results back. Every new edit can require another trip to the bench.
 
-## Build the smallest inspectable integration
+Bench402 lets the coding agent ask another agent to do that work. The buyer discovers `bench402.eth` through ENSv2 and pays for a physical measurement on Tachi Bitcoin Signet. Once the equipment is set up, the buyer can reproduce a bug, change the source, and verify its repair remotely.
 
-| Task | Recommended implementation | Reason |
-|---|---|---|
-| Board control and classification | ESP-IDF firmware and direct serial access in the private bench runner. Run the hardware job from a repeatable command first. | The same captured packet and recipe should yield the same finding independent of a model. |
-| ENS and Tachi calls | Direct, version-pinned TypeScript clients. Use current ENSv2 deployment references and the Tachi SDK to resolve, reserve, check status and settle. Put secrets in the appropriate buyer or lab process. Share ABI and deployment configuration across clients. | You can reproduce the exact read, transaction and failure path in a test or from the CLI. |
-| Buyer agent interface | A thin MCP wrapper calling the same functions as the CLI. Start with resolve_lab, precheck_firmware and run_on_hardware. The last tool returns the structured receipt and finding or a resumable run ID. Keep payment policy inside the toolkit and contract. | The coding agent gets observations it can act on. One implementation underlies both the agent demo and debugging. |
-| Sponsor tooling and skills | Use ENS machine-readable docs or Tachi’s hosted MCP for development lookups and diagnostic reads when helpful. Use deterministic scripts for deploy, preflight and rehearsal. A custom skill can document a proven, repeated procedure later. | The prize evidence is live discovery and a paid physical job. Tool installation alone supplies neither. |
-| Lab transport and UI | Serve real HTTP 402 quotes and a status endpoint from the lab. Advertise the matching transport in ENS. Only publish an MCP endpoint record if that URL serves MCP. The browser polls the same run ID and never signs on behalf of the lab. | One console can explain both the hardware finding and what the buyer paid for. |
+The current service has one bench and one Bluetooth advertising recipe. It demonstrates a broader idea for agents that need work done on equipment outside their cloud environment.
 
-For SDK behavior check the installed version and primary docs before coding. Treat the custom escrow-reserve scheme as a bench402 HTTP 402 protocol. Claim standard x402 interoperability only after an independent compatible client completes a test. [ENS AI documentation](https://docs.ens.domains/building-with-ai/) · [ENSv2 overview](https://docs.ens.domains/ensv2/overview) · [Tachi EVM guide](https://docs.tachibtc.com/evm/).
+## How it works
 
-## Show your work as you go
+```mermaid
+flowchart TB
+    Buyer["Coding agent"] -->|"Resolve bench402.eth"| ENS["ENSv2 on Sepolia"]
+    ENS -->|"Lab endpoint and payment profile"| Buyer
+    Buyer -->|"Patch and test request over MCP"| Lab["Lab services"]
+    Buyer -->|"Reserve TestUSD"| Guard["SessionGuard on Tachi Signet"]
+    Guard -->|"Verified reservation"| Lab
+    Lab -->|"Flash"| A["ESP32 A"]
+    A -.->|"BLE advertisement"| B["ESP32 B scanner"]
+    B -->|"Captured packet"| Lab
+    Lab -->|"Measurement"| Buyer
+    Lab -->|"Settle with evidence hash or refund"| Guard
+```
 
-After each working milestone, commit the implementation and its smallest reproducible check together. Save the actual command, commit SHA, environment, observed result and any limitation. Keep short, sanitized evidence in the repo and link transaction hashes to the explorer. Record each departure from the plan in [DECISIONS_P1.md](DECISIONS_P1.md) or [DECISIONS_P2.md](DECISIONS_P2.md) with the change. Record human verification of each hardware and on-chain claim. Show which actions the buyer agent took during the demo.
+The buyer is your coding agent. On the lab side, deterministic services admit builds, operate the boards, classify packets, and settle payments. The coding agent uses those observations to decide how to repair the firmware.
 
-| Claim | Evidence to publish after it exists |
-|---|---|
-| ENSv2 found the lab | Public live URL, exact registered name and network, resolver output, timestamp, resolved endpoint used by the buyer, and source permalink to the resolution call. Show the buyer declining a quote with a mismatched payee. |
-| Tachi sold a hardware test | Signet contract address and deployment link, 402 quote, reserve and settle links, run ID, token amount, and source permalink to the payment and verification calls. Link a real failed receipt if captured. |
-| The agent used real evidence | UART and independent BLE capture from each run, firmware hashes, finding, agent tool-call sequence and repair diff. Show payment status separately from test outcome. |
-| The system handled failure | Record one duplicate request and one instrument failure, showing bench count, original run ID and refund state. Distinguish a chain-confirmed refund from one still pending. |
-| Which work the team did | Short chronological commit history, partner-specific developer feedback and limitations. Record the actual error and workaround when an integration costs time. |
+![The Bench402 bench with two ESP32-S3 boards](docs/images/boards.jpg)
 
-## Release checklist
+**Board A** runs the buyer’s firmware. **Board B** independently captures its radio packets. Stable USB identities and A’s radio address keep the measurement attached to the same equipment across runs.
 
-- [ ] Run the public demo in a fresh browser outside the lab network. Use one-click fixtures, bounded testnet sessions and a busy response for a second concurrent visitor. Test the actual link that will be submitted.
-- [ ] Put the live URL, recording and proof from one complete run at the top of this README when they exist. Include exact setup and rehearsal commands verified from a clean checkout. Inspect all links and remove placeholder claims.
-- [ ] Use one clear action per console state. Place physical evidence next to the UART log, chain state next to the quote, and partner source links next to the relevant action. Check mobile width and browser errors.
-- [ ] Re-run the paid pair after the final functional edit. Record commit, test counts and environments. Check that receipts and screenshots contain no keys or tokens used for access.
-- [ ] Submit a working live ENS demo and a Tachi Signet contract with an end-to-end run. Record a 2–4 minute video and describe each partner integration and developer experience separately. Keep the bench reachable for asynchronous judging.
+## See the paid repair
 
-[Official prize requirements](https://ethglobal.com/events/agenticmarkets/prizes) · [Event submission guidance](https://ethglobal.com/events/agenticmarkets/info/details)
+On December 6, 2026, Session 7 ran the complete loop on physical hardware and Tachi Signet. Board A printed `name=LabSensor` and `advertising started`. Board B captured flags only. The agent patched the advertising fields, submitted a new build, and repeated the same five-second test.
 
+| | Baseline · Run 4 | Agent repair · Run 5 |
+| --- | --- | --- |
+| Primary packet | `020106` | `0201060a094c616253656e736f72` |
+| Finding | `FAIL / ADV_NAME_MISSING` | `PASS / ADV_NAME_MATCH` |
+| Flashed image SHA-256 prefix | `efe4178d08c1` | `991b556135de` |
+| Payment | 0.02 TestUSD settled | 0.02 TestUSD settled |
+| Settlement | [FAIL transaction](https://signet.tachibtcscan.com/tx/340afb56d24e3407bfb8e6eba6951e4bb327111486ac77b2bcc343da6bb5d891) | [PASS transaction](https://signet.tachibtcscan.com/tx/7e0f164823a28958add9a88710110b0b1dc400bd9f7ad218bbac5b54de23c844) |
 
-## Local website and own-agent MCP
+The final nine bytes decode to `LabSensor`. The lab earned both fees because both runs delivered valid measurements. With 0.02 still in escrow, a third-reservation simulation returned `RunCapExceeded`. The host count remained at two, and [closing the session](https://signet.tachibtcscan.com/tx/827faee280d4ce4f6bea9221031200e801ffbcf668a34f5bdfde0681d2074427) returned the remaining funds.
+
+[Agent patch](evidence/p2/5/session-7-agent-repair.patch) · [Hardware logs and pair verification](evidence/p1/4/README.md) · [Payments and separate refund/timeout drills](evidence/p2/5/README.md)
+
+## Try it with your agent
+
+Use Node.js 22+ and an MCP-capable coding agent. Clone the challenge checkout, which contains the buggy example used by the lab.
 
 ```bash
+git clone https://github.com/kronzter/bench402-challenge hil402-challenge
+cd hil402-challenge
+git checkout d80ec33277609361135def85cb99f47a782b6e06
+```
+
+Connect to `https://judge.kronzter.dev/mcp` using Streamable HTTP. For Gemini CLI, merge this entry into `~/.gemini/settings.json`, start `gemini` in the challenge checkout, and confirm the connection with `/mcp`.
+
+```json
+{
+  "mcpServers": {
+    "bench402": {
+      "httpUrl": "https://judge.kronzter.dev/mcp"
+    }
+  }
+}
+```
+
+Give the agent the [buyer guide](https://silica.kronzter.dev/agent-guide.txt). It resolves the lab, measures the unchanged example, repairs only `firmware/example/main/ble_adv.c`, and requests a retest. Open the observer path returned by `get_session` to follow your own session. The challenge checkout and lab build base have different commit IDs with matching example sources. Let build admission use its default pinned base.
+
+The operator-funded buyer wallet sponsors each visitor’s session. A session locks 0.06 TestUSD and permits two reservations at 0.02 each. Closing after two settled runs returns 0.02 to the sponsor. Hardware access depends on bench availability and remaining sponsored capacity. The Live page also provides recorded measurements for inspection.
+
+## Partner integrations
+
+| Integration | Role in the purchase | Read more |
+| --- | --- | --- |
+| ENSv2 · Sepolia | Resolve the named lab, its service profile and Tachi payee, then check quote terms against the resolved identity | [ENS integration](docs/project/ens.md) |
+| Tachi · Bitcoin Signet | Reserve test tokens, enforce the session cap, settle with an evidence hash, refund lab failures, and preserve a buyer timeout claim | [Tachi integration](docs/project/tachi.md) |
+
+## Repository
+
+| Location | Contents |
+| --- | --- |
+| `contracts/` | Solidity `SessionGuard`, TestUSD, Foundry tests and deployment artifacts |
+| `server/` | Buyer and lab services, CLI and MCP transports, ENS/Tachi clients, signing journals |
+| `firmware/` | ESP-IDF advertiser, golden beacon, scanner, and Python bench/build runner |
+| `schema/` | Shared bench-record contract and synthetic fixtures |
+| `shared/` | Public MCP tool definitions |
+| `site/` | React/Vite console, packet simulator and recorded evidence inspector |
+| `evidence/` | Dated local, hardware, Sepolia and Tachi Signet results |
+| `docs/project/` | Public protocol, hardware and partner writeups |
+
+## Build and verify locally
+
+```bash
+npm --prefix server ci
+npm --prefix server run check
+npm --prefix server test -- --test-concurrency=4
 npm --prefix site ci
-npm --prefix site run dev -- --host 127.0.0.1 --port 5173
+npm --prefix site run typecheck
+npm --prefix site test
+npm --prefix site run build
 ```
 
-Open http://127.0.0.1:5173. Home, Simulator and Docs need no credentials. Live uses the judge's own coding agent; no hosted Gemini runner or API key is required. Put public `VITE_JUDGE_SERVICE_URL=http://127.0.0.1:4030` and `VITE_CHALLENGE_REPO_URL=https://github.com/kronzter/Bench402` in `site/.env.local`, then restart Vite. `/docs` contains connection commands and the full buyer prompt; `/agent-guide.txt` publishes the same instructions and exact MCP schemas.
+Run `forge test --fuzz-runs 512` from `contracts/` with Foundry installed. Firmware builds use ESP-IDF v5.5.2. The [developer workflow](docs/developer-workflow.md) covers operator configuration, local hosting and additional checks. The [recorded Foundry/Anvil run](evidence/p1/5/README.md) reports 26 passing contract tests and the three local payment integration scripts.
 
-To discover the public judge MCP endpoint by ENS name on Sepolia (reading `agent-endpoint[mcp]` with no hardcoded fallback URL, while leaving `agent-endpoint[http]` discovery on `ens:resolve` unchanged), or verify the guard's recorded `RunSettled` outcome and evidence hash for historical Session 7 Run 4 ([M5 replay](evidence/p2/5/README.md)) once `hil.receipt` and `agent-endpoint[mcp]` are published per the [ENS integrations runbook](docs/handover/2026-12-06-ens-integrations-runbook.md):
+## Status and trust
 
-```bash
-npm --prefix server run ens:connect -- bench402.eth
-npm --prefix server run ens:verify-receipt -- r-0004.bench402.eth   # or parent fallback bench402.eth
-```
+The recorded paid repair, lab-failure refund, and buyer timeout claim have hardware/testnet evidence. Live service availability varies with the bench host and tunnel. The [latest ENS extension evidence](evidence/p2/ens-integrations/README.md) records receipt publication, MCP-record publication, and a separate status-only key demonstration as pending live verification.
 
-Start the persistent MCP/observer backend from another terminal, with existing operator configuration:
+The current release admits a tightly bounded source patch to one example. The lab operator controls the instruments and reports the measurement. Onchain evidence hashes bind payments to saved bytes, and raw capture replay lets a reviewer check the classification. Public sessions are testnet-funded. Buyer and lab signer files currently share the bench host, so host security remains an operator trust assumption.
 
-```bash
-cd server
-npm ci
-node --env-file=../.env --import tsx src/judge-cli.ts
-```
+## Read further
 
-Required backend configuration: `BUYER_SIGNER_FILE`, `BUYER_EVM_ADDRESS`, `LAB_NAME=bench402.eth`, working Sepolia RPC for ENS discovery, deployed guard/token/payee policy and `BENCH402_BUILD_AUTH_TOKEN` matching the remote bench host. Keys stay in restricted files outside the repository. Sponsor funding and test sats are required for physical runs; the lab host/build service and settlement worker must be online. Configure `JUDGE_ALLOWED_ORIGIN` to the frontend origin and `JUDGE_MAX_SPONSORED_SESSIONS` to the event allowance. See [.env.example](.env.example) and [redesign verification](evidence/p2/5/redesign.md).
+[Whitepaper](whitepaper.md) · [Purchase protocol](docs/project/protocol.md) · [Hardware testing](docs/project/hardware-testing.md) · [Developer workflow](docs/developer-workflow.md)
+
+The team originated the idea, features and scope. Codex and Gemini assisted with research, planning review, implementation, debugging, tests and documentation. The team operated the boards and recorded human verification of the paid hardware pair. Each evidence index identifies its environment and remaining verification work. The project also appears as **HIL402** in its earlier design and planning files.
