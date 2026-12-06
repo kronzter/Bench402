@@ -1321,11 +1321,26 @@ function isWorkerAuthorized(request: IncomingMessage, expectedToken?: string): b
   return provided.length === expected.length && timingSafeEqual(provided, expected);
 }
 
+export type RunnerHealthStatus = 'READY' | 'BUSY' | 'UNAVAILABLE';
+export type PublicAvailabilityStatus = 'Available' | 'Busy' | 'Offline' | 'Unknown';
+
+export function mapRunnerHealthToAvailability(
+  dispatchAvailable: boolean,
+  runnerStatus: RunnerHealthStatus | null,
+): PublicAvailabilityStatus {
+  if (!dispatchAvailable) return 'Offline';
+  if (runnerStatus === 'READY') return 'Available';
+  if (runnerStatus === 'BUSY') return 'Busy';
+  if (runnerStatus === 'UNAVAILABLE') return 'Offline';
+  return 'Unknown';
+}
+
 export function createLabHttpServer(options: {
   runsService?: ReturnType<typeof createLabRunsService>;
   hardwareDispatchAvailable?: boolean;
   workerAuthToken?: string;
   buildAuthToken?: string;
+  checkRunnerHealth?: () => Promise<{ status: RunnerHealthStatus; checkedAt: string }>;
 }) {
   const dispatchAvailable = options.hardwareDispatchAvailable ?? Boolean(options.runsService);
   const safeDecodeSegment = (raw: string): string | null => {
@@ -1342,7 +1357,29 @@ export function createLabHttpServer(options: {
       const urlPath = (request.url ?? '/').split('?')[0];
 
       if (request.method === 'GET' && urlPath === '/health') {
-        sendJson(response, 200, { ...BASE_HEALTH, hardwareDispatchAvailable: dispatchAvailable });
+        if (!options.checkRunnerHealth) {
+          sendJson(response, 200, { ...BASE_HEALTH, hardwareDispatchAvailable: dispatchAvailable });
+          return;
+        }
+        try {
+          const probe = await options.checkRunnerHealth();
+          sendJson(response, 200, {
+            ...BASE_HEALTH,
+            hardwareDispatchAvailable: dispatchAvailable,
+            runnerStatus: probe.status,
+            availability: mapRunnerHealthToAvailability(dispatchAvailable, probe.status),
+            lastCheckedAt: probe.checkedAt,
+          });
+        } catch (err) {
+          sendJson(response, 200, {
+            ...BASE_HEALTH,
+            hardwareDispatchAvailable: dispatchAvailable,
+            runnerStatus: null,
+            availability: 'Unknown',
+            lastCheckedAt: new Date().toISOString(),
+            runnerProbeError: err instanceof Error ? err.message : 'Health probe failed',
+          });
+        }
         return;
       }
 

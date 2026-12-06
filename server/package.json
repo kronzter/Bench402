@@ -7,6 +7,7 @@
   },
   "scripts": {
     "start": "node --import tsx src/status.ts",
+    "judge": "node --import tsx src/judge-cli.ts",
     "bench": "node --import tsx src/bench-cli.ts",
     "bench:verify-host": "node --import tsx src/host-verify.ts",
     "buyer": "node --import tsx src/buyer-cli.ts",
@@ -26,6 +27,7 @@
     "test:anvil": "node --import tsx src/anvil-check.ts && node --import tsx src/anvil-m3-check.ts && node --import tsx src/anvil-m4-check.ts"
   },
   "dependencies": {
+    "@google/genai": "^3.7.0",
     "@noble/curves": "2.0.1",
     "@tachibtc/tachi-sdk-ts": "0.3.0",
     "ajv": "8.20.0",
