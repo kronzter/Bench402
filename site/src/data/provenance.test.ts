@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { validateJoinedPaidReplay, validateProvenanceJoin } from './provenance.ts';
-import type { JoinedPaidReplay, RecordedObservation } from './types.ts';
+import {
+  validateChainProofs,
+  validateJoinedPaidReplay,
+  validateProvenanceJoin,
+  validateTransactionProof,
+} from './provenance.ts';
+import { BENCH_PUBLIC_DATA } from './publicData.ts';
+import type { JoinedPaidReplay, OnChainTransactionProof, RecordedObservation } from './types.ts';
 
 function makePaidObservation(): RecordedObservation {
   return {
@@ -224,5 +230,44 @@ describe('validateJoinedPaidReplay', () => {
     const badCount = makeJoinedPaidReplay();
     badCount.physicalCount.count = 3;
     expect(() => validateJoinedPaidReplay(badCount)).toThrow(/count/i);
+  });
+});
+
+describe('validateTransactionProof and validateChainProofs', () => {
+  const validTx: OnChainTransactionProof = {
+    stage: 'reserve',
+    label: 'Reserve Run',
+    network: 'tachi-signet-1',
+    hash: '3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798',
+    explorerUrl:
+      'https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798',
+    contract: '0xef65be3595288ea84e261c83da91c860bc411094',
+    sender: '0x791dac27b928c6e5d44aed88e1e47521a16f1eb4',
+    state: 'committed',
+    blockHeight: '2104994',
+    status: 1,
+    events: [],
+    logs: [],
+  };
+
+  it('rejects a transaction proof whose explorerUrl does not match its network and hash', () => {
+    expect(() => validateTransactionProof(validTx, 'test')).not.toThrow();
+    expect(() =>
+      validateTransactionProof(
+        { ...validTx, explorerUrl: 'https://signet.tachibtcscan.com/tx/deadbeef' },
+        'test',
+      ),
+    ).toThrow(/explorerUrl mismatch/i);
+  });
+
+  it('rejects a committed transaction proof with status != 1 or invalid blockHeight', () => {
+    expect(() => validateTransactionProof({ ...validTx, status: 0 }, 'test')).toThrow(/status=0/i);
+    expect(() => validateTransactionProof({ ...validTx, blockHeight: '0' }, 'test')).toThrow(
+      /blockHeight/i,
+    );
+  });
+
+  it('validates checked-in BENCH_PUBLIC_DATA chainProofs', () => {
+    expect(() => validateChainProofs(BENCH_PUBLIC_DATA.chainProofs)).not.toThrow();
   });
 });

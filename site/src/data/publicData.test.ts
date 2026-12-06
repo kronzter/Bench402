@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import schema from '../../../schema/bench-v1.schema.json';
 import failFixture from '../../../schema/fixtures/bench-fail.json';
 import passFixture from '../../../schema/fixtures/bench-pass.json';
-import { validateProvenanceJoin } from './provenance.ts';
+import { validateChainProofs, validateProvenanceJoin } from './provenance.ts';
 import { BENCH_PUBLIC_DATA } from './publicData.ts';
 import publicDataSource from './publicData.ts?raw';
 
@@ -61,6 +61,37 @@ describe('BENCH_PUBLIC_DATA evidence boundary', () => {
     expect(s7Pass?.isPreparedRepair).toBe(false);
     expect(s7Pass?.build?.imageSha256).toBeDefined();
     expect(s7Pass?.build?.imageSha256).not.toBe(m4Prepared?.build?.imageSha256);
+  });
+
+  it('attaches full Signet and Sepolia transaction proofs with explorer URLs across paid runs and chainProofs', () => {
+    expect(() => validateChainProofs(BENCH_PUBLIC_DATA.chainProofs)).not.toThrow();
+    const paidObservations = BENCH_PUBLIC_DATA.observations.filter((o) => o.payment);
+    expect(paidObservations.length).toBeGreaterThanOrEqual(6);
+    for (const obs of paidObservations) {
+      const txs = obs.payment!.transactions ?? [];
+      expect(txs.length).toBeGreaterThanOrEqual(2);
+      for (const tx of txs) {
+        expect(tx.explorerUrl).toMatch(/^https:\/\/signet\.tachibtcscan\.com\/tx\/[0-9a-f]{64}$/);
+        expect(tx.status).toBe(1);
+        expect(Number(tx.blockHeight)).toBeGreaterThan(0);
+      }
+    }
+
+    const m5Refund = BENCH_PUBLIC_DATA.observations.find((o) => o.id === 'm5-refund-scanner');
+    expect(m5Refund?.payment?.sessionId).toBe('9');
+    expect(m5Refund?.payment?.terminalKind).toBe('refund');
+    expect(m5Refund?.payment?.transactions?.map((t) => t.stage)).toEqual([
+      'openSession',
+      'reserve',
+      'refund',
+      'closeSession',
+    ]);
+
+    const ensPublish = BENCH_PUBLIC_DATA.chainProofs.infrastructure.find(
+      (t) => t.stage === 'ensPublish',
+    );
+    expect(ensPublish?.explorerUrl).toMatch(/^https:\/\/sepolia\.etherscan\.io\/tx\/0x[0-9a-f]{64}$/);
+    expect(BENCH_PUBLIC_DATA.chainProofs.timeoutDrill.transactions).toHaveLength(4);
   });
 
   it('keeps simulator scenario free of real run IDs, receipts, charges, and capture timestamps', () => {

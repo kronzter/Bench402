@@ -70,4 +70,33 @@ test("all four pages fit 390px and support reduced motion; live offline keeps MC
   await expect(
     page.getByRole("heading", { name: "Give your agent the tools." }),
   ).toBeVisible();
+  await page.getByText("Inspect previous hardware measurements").click();
+  await expect(
+    page.getByRole("link", { name: /Reserve \(3d362dc8…f74798\) on Signet Explorer/i }),
+  ).toHaveAttribute(
+    "href",
+    "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+  );
+  await page.getByText(/Evidence, transaction proofs & provenance/i).click();
+  await expect(
+    page.getByTestId("tx-proof-session-7-paid-fail").getByRole("link", {
+      name: /View on Signet Explorer/i,
+    }).first(),
+  ).toHaveAttribute(
+    "href",
+    "https://signet.tachibtcscan.com/tx/3d362dc80700e6fe39f58535ffe3bba8b3fd576776d3ffe4d4eb780fb6f74798",
+  );
+  await page.getByText(/ENSv2 Discovery & Contract Deploy Proofs/i).click();
+  await expect(
+    page.getByRole("link", { name: /View on Sepolia Etherscan/i }),
+  ).toHaveAttribute(
+    "href",
+    "https://sepolia.etherscan.io/tx/0x1b86e34216c361b47dffa73c4f123332a6f65853ab0f80dd8f916c49c4c75af4",
+  );
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth > innerWidth,
+    ),
+    "/live recorded + tx proofs open at 390px",
+  ).toBe(false);
 });
