@@ -1,4 +1,4 @@
-import type { RecordedObservation } from './types.ts';
+import type { JoinedPaidReplay, RecordedObservation } from './types.ts';
 
 /**
  * Verifies provenance joins on a recorded observation:
@@ -67,5 +67,107 @@ export function validateProvenanceJoin(obs: RecordedObservation): void {
     throw new Error(
       `Provenance build digest mismatch in ${obs.id}: build=${obs.build.imageSha256}, flashed=${obs.record.flashedSha256}`,
     );
+  }
+}
+
+/**
+ * Verifies a complete single-session joined paid replay:
+ * - Both observations are valid settled LIVE_HARDWARE + LIVE_TESTNET runs in the same session.
+ * - FAIL (ADV_NAME_MISSING) and agent-authored PASS (ADV_NAME_MATCH) have distinct jobs, runs, and digests.
+ * - Rejects cross-session pairs, substituted digests, prepared repairs presented as agent edits,
+ *   cap simulation mismatches, and physical count mismatches.
+ */
+export function validateJoinedPaidReplay(replay: JoinedPaidReplay): void {
+  const { fail, pass, capProof, physicalCount } = replay;
+  validateProvenanceJoin(fail);
+  validateProvenanceJoin(pass);
+
+  if (
+    fail.environment !== 'LIVE_HARDWARE + LIVE_TESTNET' ||
+    pass.environment !== 'LIVE_HARDWARE + LIVE_TESTNET' ||
+    !fail.payment ||
+    !pass.payment
+  ) {
+    throw new Error('Joined paid replay requires LIVE_HARDWARE + LIVE_TESTNET payment provenance on both runs');
+  }
+  if (
+    fail.payment.terminalKind !== 'settlement' ||
+    fail.payment.terminalState !== 'committed' ||
+    pass.payment.terminalKind !== 'settlement' ||
+    pass.payment.terminalState !== 'committed'
+  ) {
+    throw new Error('Joined paid replay requires committed settlements for both FAIL and PASS runs');
+  }
+  if (fail.record.outcome !== 'FAIL' || fail.record.finding.code !== 'ADV_NAME_MISSING') {
+    throw new Error(`Joined replay baseline must be FAIL / ADV_NAME_MISSING, got ${fail.record.outcome} / ${fail.record.finding.code}`);
+  }
+  if (pass.record.outcome !== 'PASS' || pass.record.finding.code !== 'ADV_NAME_MATCH') {
+    throw new Error(`Joined replay repair must be PASS / ADV_NAME_MATCH, got ${pass.record.outcome} / ${pass.record.finding.code}`);
+  }
+  if (fail.payment.sessionId !== pass.payment.sessionId) {
+    throw new Error(
+      `Rejected cross-session pair: FAIL session ${fail.payment.sessionId} != PASS session ${pass.payment.sessionId}`,
+    );
+  }
+  if (fail.payment.runId === pass.payment.runId || fail.record.jobId === pass.record.jobId) {
+    throw new Error('Joined paid replay requires two distinct runs and job IDs');
+  }
+
+  const failDigest = fail.record.flashedSha256?.toLowerCase();
+  const passDigest = pass.record.flashedSha256?.toLowerCase();
+  if (!failDigest || !passDigest || failDigest === passDigest) {
+    throw new Error('Joined paid replay requires distinct flashed image digests between FAIL and PASS');
+  }
+
+  if (fail.isPreparedRepair || pass.isPreparedRepair) {
+    throw new Error('Rejected prepared repair presented as an agent-authored paid replay');
+  }
+  if (!pass.build || !pass.build.patchText?.trim() || !pass.build.diffSha256.trim()) {
+    throw new Error('Joined paid replay PASS observation is missing agent-authored diff metadata');
+  }
+  if (
+    pass.build.imageSha256.toLowerCase() !== passDigest ||
+    pass.build.imageSha256.toLowerCase() !== pass.payment.admittedSha256.toLowerCase()
+  ) {
+    throw new Error(
+      `Joined replay digest mismatch: build=${pass.build.imageSha256}, flashed=${passDigest}, admitted=${pass.payment.admittedSha256}`,
+    );
+  }
+  if (
+    replay.preparedPatchTexts?.some((p) => p.trim() === pass.build!.patchText!.trim()) ||
+    replay.preparedImageDigests?.some((d) => d.toLowerCase() === passDigest)
+  ) {
+    throw new Error('Rejected prepared repair presented as an agent edit');
+  }
+
+  if (
+    fail.record.recipe !== 'ble.adv' ||
+    pass.record.recipe !== 'ble.adv' ||
+    fail.record.expectedName !== pass.record.expectedName ||
+    JSON.stringify(fail.record.boards) !== JSON.stringify(pass.record.boards)
+  ) {
+    throw new Error('Joined paid replay requires matching recipe, expectedName, and board identities');
+  }
+
+  if (
+    capProof.sessionId !== fail.payment.sessionId ||
+    capProof.simulationOnly !== true ||
+    capProof.revertName !== 'RunCapExceeded' ||
+    capProof.revertData.toLowerCase() !== '0xcd270357' ||
+    capProof.runCount !== 2 ||
+    capProof.remainingAtomic !== '20000'
+  ) {
+    throw new Error('Joined replay cap simulation proof does not match the two-run session');
+  }
+
+  const countDigests = physicalCount.digests.map((d) => d.toLowerCase());
+  if (
+    physicalCount.count !== 2 ||
+    physicalCount.jobIds[0] !== fail.record.jobId ||
+    physicalCount.jobIds[1] !== pass.record.jobId ||
+    countDigests[0] !== failDigest ||
+    countDigests[1] !== passDigest
+  ) {
+    throw new Error('Joined replay physical execution count does not match FAIL + PASS jobs and digests');
   }
 }

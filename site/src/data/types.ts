@@ -196,6 +196,33 @@ export interface BenchIdentityMetadata {
   windowMs: number;
 }
 
+export interface JoinedCapProof {
+  sessionId: string;
+  simulationOnly: true;
+  revertName: 'RunCapExceeded';
+  revertData: '0xcd270357';
+  runCount: number;
+  remainingAtomic: string;
+  quoteHash: string;
+  calldata: string;
+}
+
+export interface JoinedPhysicalCountProof {
+  sinceUtc: string;
+  count: number;
+  jobIds: [string, string];
+  digests: [string, string];
+}
+
+export interface JoinedPaidReplay {
+  fail: RecordedObservation;
+  pass: RecordedObservation;
+  capProof: JoinedCapProof;
+  physicalCount: JoinedPhysicalCountProof;
+  preparedPatchTexts?: string[];
+  preparedImageDigests?: string[];
+}
+
 export interface BenchPublicData {
   generatedFrom: string;
   identity: BenchIdentityMetadata;

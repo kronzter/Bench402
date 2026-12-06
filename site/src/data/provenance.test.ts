@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { validateProvenanceJoin } from './provenance.ts';
-import type { RecordedObservation } from './types.ts';
+import { validateJoinedPaidReplay, validateProvenanceJoin } from './provenance.ts';
+import type { JoinedPaidReplay, RecordedObservation } from './types.ts';
 
 function makePaidObservation(): RecordedObservation {
   return {
@@ -106,5 +106,123 @@ describe('validateProvenanceJoin', () => {
     const wrongSession = makePaidObservation();
     wrongSession.payment!.reservationSessionId = '99';
     expect(() => validateProvenanceJoin(wrongSession)).toThrow(/session/i);
+  });
+});
+
+function makeJoinedPaidReplay(): JoinedPaidReplay {
+  const fail = makePaidObservation();
+  fail.id = 'm5-paid-fail';
+  fail.payment!.sessionId = '4';
+  fail.payment!.quoteSessionId = '4';
+  fail.payment!.reservationSessionId = '4';
+  fail.payment!.runId = '4';
+  fail.payment!.reservationRunId = '4';
+  fail.payment!.settlementRunId = '4';
+
+  const pass = makePaidObservation();
+  pass.id = 'm5-paid-pass';
+  pass.record.jobId = 'p2-m5-live-pass-01';
+  pass.record.outcome = 'PASS';
+  pass.record.flashedSha256 = 'a'.repeat(64);
+  pass.record.capture!.primaryPackets = [
+    {
+      offsetMs: 210,
+      advertiser: '94:A9:90:1C:80:52',
+      payloadHex: '0201060a094c616253656e736f72',
+    },
+  ];
+  pass.record.finding = {
+    code: 'ADV_NAME_MATCH',
+    detail: 'Primary advertisement contains Complete Local Name LabSensor.',
+  };
+  pass.payment!.sessionId = '4';
+  pass.payment!.quoteSessionId = '4';
+  pass.payment!.reservationSessionId = '4';
+  pass.payment!.runId = '5';
+  pass.payment!.reservationRunId = '5';
+  pass.payment!.settlementRunId = '5';
+  pass.payment!.jobId = 'p2-m5-live-pass-01';
+  pass.payment!.quoteJobId = 'p2-m5-live-pass-01';
+  pass.payment!.settlementJobId = 'p2-m5-live-pass-01';
+  pass.payment!.admittedSha256 = 'a'.repeat(64);
+  pass.build = {
+    baseCommit: '8354774b399a10b85958f195bffe9b5774083665',
+    diffSha256: 'b'.repeat(64),
+    imageSha256: 'a'.repeat(64),
+    patchText: '--- a/firmware/example/main/ble_adv.c\n+++ b/firmware/example/main/ble_adv.c\n@@ -1 +1 @@\n-old\n+new\n',
+    sourcePath: 'evidence/p2/5/agent-repair-build.json',
+  };
+
+  return {
+    fail,
+    pass,
+    capProof: {
+      sessionId: '4',
+      simulationOnly: true,
+      revertName: 'RunCapExceeded',
+      revertData: '0xcd270357',
+      runCount: 2,
+      remainingAtomic: '20000',
+      quoteHash: '0x' + 'cc'.repeat(32),
+      calldata: '0xdeadbeef',
+    },
+    physicalCount: {
+      sinceUtc: '2026-12-06T12:00:00Z',
+      count: 2,
+      jobIds: ['p2-m3-live-fail-01', 'p2-m5-live-pass-01'],
+      digests: [
+        '517025618dc1329f5cef76d0f81ad21e9f6be087c8cf39beeace1585bb06d58c',
+        'a'.repeat(64),
+      ],
+    },
+    preparedPatchTexts: ['--- prepared\n+++ prepared\n'],
+    preparedImageDigests: ['f'.repeat(64)],
+  };
+}
+
+describe('validateJoinedPaidReplay', () => {
+  it('accepts a joined paid FAIL + agent-authored PASS + cap proof + physical count', () => {
+    expect(() => validateJoinedPaidReplay(makeJoinedPaidReplay())).not.toThrow();
+  });
+
+  it('rejects a cross-session pair', () => {
+    const replay = makeJoinedPaidReplay();
+    replay.pass.payment!.sessionId = '5';
+    replay.pass.payment!.quoteSessionId = '5';
+    replay.pass.payment!.reservationSessionId = '5';
+    expect(() => validateJoinedPaidReplay(replay)).toThrow(/cross-session|session/i);
+  });
+
+  it('rejects a substituted build or flashed digest', () => {
+    const replay = makeJoinedPaidReplay();
+    replay.pass.build!.imageSha256 = 'c'.repeat(64);
+    expect(() => validateJoinedPaidReplay(replay)).toThrow(/digest/i);
+  });
+
+  it('rejects a prepared repair presented as an agent edit', () => {
+    const flagged = makeJoinedPaidReplay();
+    flagged.pass.isPreparedRepair = true;
+    expect(() => validateJoinedPaidReplay(flagged)).toThrow(/prepared repair/i);
+
+    const matchingPatch = makeJoinedPaidReplay();
+    matchingPatch.pass.build!.patchText = '--- prepared\n+++ prepared\n';
+    expect(() => validateJoinedPaidReplay(matchingPatch)).toThrow(/prepared repair/i);
+
+    const matchingDigest = makeJoinedPaidReplay();
+    matchingDigest.pass.record.flashedSha256 = 'f'.repeat(64);
+    matchingDigest.pass.payment!.admittedSha256 = 'f'.repeat(64);
+    matchingDigest.pass.build!.imageSha256 = 'f'.repeat(64);
+    matchingDigest.physicalCount.digests[1] = 'f'.repeat(64);
+    expect(() => validateJoinedPaidReplay(matchingDigest)).toThrow(/prepared repair/i);
+  });
+
+  it('rejects cap proof or physical count mismatch', () => {
+    const badCap = makeJoinedPaidReplay();
+    badCap.capProof.sessionId = '9';
+    expect(() => validateJoinedPaidReplay(badCap)).toThrow(/cap/i);
+
+    const badCount = makeJoinedPaidReplay();
+    badCount.physicalCount.count = 3;
+    expect(() => validateJoinedPaidReplay(badCount)).toThrow(/count/i);
   });
 });
